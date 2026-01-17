@@ -1,0 +1,1 @@
+PostgreSQL: postgresql://postgres:suifeng@localhost:5432/ai_novel
