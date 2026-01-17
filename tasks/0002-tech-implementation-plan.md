@@ -64,6 +64,7 @@ CREATE INDEX idx_novel_projects_updated_at ON novel_projects(updated_at);
 CREATE TABLE worldviews (
     id SERIAL PRIMARY KEY,
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
+    version INTEGER NOT NULL DEFAULT 1 COMMENT '版本号',
     era_background TEXT COMMENT '时代背景',
     geography TEXT COMMENT '地理环境',
     social_structure TEXT COMMENT '社会结构',
@@ -72,8 +73,7 @@ CREATE TABLE worldviews (
     is_active BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否为当前激活的世界观',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (project_id) REFERENCES novel_projects(id) ON DELETE CASCADE
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
@@ -85,7 +85,8 @@ CREATE INDEX idx_worldviews_created_at ON worldviews(created_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `project_id`: 关联的小说项目ID，外键
+- `project_id`: 关联的小说项目ID
+- `version`: 版本号，每次更新时递增
 - `era_background`: 时代背景
 - `geography`: 地理环境
 - `social_structure`: 社会结构
@@ -96,6 +97,8 @@ CREATE INDEX idx_worldviews_created_at ON worldviews(created_at);
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
 
+**版本管理说明**: 更新世界观时，将旧版本标记为删除，创建新版本，version递增，并更新关联记录
+
 ---
 
 #### 2.1.3 场景库表 (scenes)
@@ -104,13 +107,13 @@ CREATE INDEX idx_worldviews_created_at ON worldviews(created_at);
 CREATE TABLE scenes (
     id SERIAL PRIMARY KEY,
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
+    version INTEGER NOT NULL DEFAULT 1 COMMENT '版本号',
     name VARCHAR(255) NOT NULL COMMENT '场景名称',
     description TEXT COMMENT '场景描述',
     scene_type VARCHAR(100) COMMENT '场景类型（城市、宗门、战场、秘境等）',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (project_id) REFERENCES novel_projects(id) ON DELETE CASCADE
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
@@ -122,13 +125,16 @@ CREATE INDEX idx_scenes_created_at ON scenes(created_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `project_id`: 关联的小说项目ID，外键
+- `project_id`: 关联的小说项目ID
+- `version`: 版本号，每次更新时递增
 - `name`: 场景名称，必填
 - `description`: 场景描述
 - `scene_type`: 场景类型
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
+
+**版本管理说明**: 更新场景时，将旧版本标记为删除，创建新版本，version递增，并更新关联记录
 
 ---
 
@@ -138,6 +144,7 @@ CREATE INDEX idx_scenes_created_at ON scenes(created_at);
 CREATE TABLE characters (
     id SERIAL PRIMARY KEY,
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
+    version INTEGER NOT NULL DEFAULT 1 COMMENT '版本号',
     name VARCHAR(255) NOT NULL COMMENT '角色姓名',
     age INTEGER COMMENT '年龄',
     appearance TEXT COMMENT '外貌描述',
@@ -148,8 +155,7 @@ CREATE TABLE characters (
     relationships TEXT COMMENT '人物关系网络（JSON格式）',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (project_id) REFERENCES novel_projects(id) ON DELETE CASCADE
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
@@ -160,7 +166,8 @@ CREATE INDEX idx_characters_created_at ON characters(created_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `project_id`: 关联的小说项目ID，外键
+- `project_id`: 关联的小说项目ID
+- `version`: 版本号，每次更新时递增
 - `name`: 角色姓名，必填
 - `age`: 年龄
 - `appearance`: 外貌描述
@@ -173,6 +180,8 @@ CREATE INDEX idx_characters_created_at ON characters(created_at);
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
 
+**版本管理说明**: 更新角色时，将旧版本标记为删除，创建新版本，version递增，并更新关联记录
+
 ---
 
 #### 2.1.5 大纲表 (outlines)
@@ -183,26 +192,30 @@ CREATE TABLE outlines (
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
     content TEXT NOT NULL COMMENT '大纲内容',
     structure JSONB COMMENT '大纲结构（JSON格式）',
+    is_active BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否为当前激活的大纲',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (project_id) REFERENCES novel_projects(id) ON DELETE CASCADE
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
 CREATE INDEX idx_outlines_project_id ON outlines(project_id);
+CREATE INDEX idx_outlines_is_active ON outlines(is_active);
 CREATE INDEX idx_outlines_deleted_at ON outlines(deleted_at);
 CREATE INDEX idx_outlines_created_at ON outlines(created_at);
 ```
 
 **字段说明**:
 - `id`: 主键，自增
-- `project_id`: 关联的小说项目ID，外键
+- `project_id`: 关联的小说项目ID
 - `content`: 大纲内容，必填
 - `structure`: 大纲结构（JSONB格式，存储结构化数据）
+- `is_active`: 是否激活，同一项目只能有一个激活的大纲
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
+
+**大纲说明**: 大纲是故事的整体结构和主要情节规划，描述故事的开端、发展、高潮、结局等核心情节，但不精确到每一章的具体内容。细纲才是精确到每一章的详细安排。
 
 ---
 
@@ -213,13 +226,12 @@ CREATE TABLE detailed_outlines (
     id SERIAL PRIMARY KEY,
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
     outline_id INTEGER COMMENT '关联的大纲ID（可选）',
+    version INTEGER NOT NULL DEFAULT 1 COMMENT '版本号',
     chapter_number INTEGER NOT NULL COMMENT '章节序号',
     content TEXT NOT NULL COMMENT '细纲内容',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (project_id) REFERENCES novel_projects(id) ON DELETE CASCADE,
-    FOREIGN KEY (outline_id) REFERENCES outlines(id) ON DELETE SET NULL
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
@@ -231,13 +243,16 @@ CREATE INDEX idx_detailed_outlines_deleted_at ON detailed_outlines(deleted_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `project_id`: 关联的小说项目ID，外键
-- `outline_id`: 关联的大纲ID，外键（可为空）
+- `project_id`: 关联的小说项目ID
+- `outline_id`: 关联的大纲ID（可为空）
+- `version`: 版本号，每次更新时递增
 - `chapter_number`: 章节序号，必填
 - `content`: 细纲内容，必填
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
+
+**版本管理说明**: 更新细纲时，将旧版本标记为删除，创建新版本，version递增，并更新关联记录
 
 ---
 
@@ -249,15 +264,13 @@ CREATE TABLE chapters (
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
     outline_id INTEGER COMMENT '关联的大纲ID（可选）',
     detailed_outline_id INTEGER COMMENT '关联的细纲ID（可选）',
+    version INTEGER NOT NULL DEFAULT 1 COMMENT '版本号',
     chapter_number INTEGER NOT NULL COMMENT '章节序号',
     title VARCHAR(255) NOT NULL COMMENT '章节标题',
     content TEXT COMMENT '章节内容',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (project_id) REFERENCES novel_projects(id) ON DELETE CASCADE,
-    FOREIGN KEY (outline_id) REFERENCES outlines(id) ON DELETE SET NULL,
-    FOREIGN KEY (detailed_outline_id) REFERENCES detailed_outlines(id) ON DELETE SET NULL
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
@@ -270,15 +283,18 @@ CREATE INDEX idx_chapters_deleted_at ON chapters(deleted_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `project_id`: 关联的小说项目ID，外键
-- `outline_id`: 关联的大纲ID，外键（可为空）
-- `detailed_outline_id`: 关联的细纲ID，外键（可为空）
+- `project_id`: 关联的小说项目ID
+- `outline_id`: 关联的大纲ID（可为空）
+- `detailed_outline_id`: 关联的细纲ID（可为空）
+- `version`: 版本号，每次更新时递增
 - `chapter_number`: 章节序号，必填
 - `title`: 章节标题，必填
 - `content`: 章节内容
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
+
+**版本管理说明**: 更新章节时，将旧版本标记为删除，创建新版本，version递增，并更新关联记录
 
 ---
 
@@ -306,7 +322,7 @@ CREATE INDEX idx_ai_api_configs_deleted_at ON ai_api_configs(deleted_at);
 - `id`: 主键，自增
 - `provider_name`: 服务商名称，必填
 - `api_url`: API URL，必填
-- `api_key`: API Key，必填（加密存储）
+- `api_key`: API Key，必填
 - `is_enabled`: 是否启用
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
@@ -355,9 +371,7 @@ CREATE TABLE ai_chat_sessions (
     session_name VARCHAR(255) COMMENT '会话名称',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
-    deleted_at TIMESTAMP COMMENT '删除时间（软删除）',
-    FOREIGN KEY (template_id) REFERENCES ai_chat_templates(id) ON DELETE SET NULL,
-    FOREIGN KEY (api_config_id) REFERENCES ai_api_configs(id) ON DELETE CASCADE
+    deleted_at TIMESTAMP COMMENT '删除时间（软删除）'
 );
 
 -- 索引
@@ -369,12 +383,14 @@ CREATE INDEX idx_ai_chat_sessions_created_at ON ai_chat_sessions(created_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `template_id`: 使用的模板ID，外键（可为空）
-- `api_config_id`: 使用的API配置ID，外键，必填
+- `template_id`: 使用的模板ID（可为空）
+- `api_config_id`: 使用的API配置ID，必填
 - `session_name`: 会话名称
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
+
+**注意**: 模型选择通过参数动态传递，不存储在表中
 
 ---
 
@@ -386,8 +402,7 @@ CREATE TABLE ai_chat_messages (
     session_id INTEGER NOT NULL COMMENT '会话ID',
     role VARCHAR(50) NOT NULL COMMENT '角色（user、assistant、system）',
     content TEXT NOT NULL COMMENT '消息内容',
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    FOREIGN KEY (session_id) REFERENCES ai_chat_sessions(id) ON DELETE CASCADE
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间'
 );
 
 -- 索引
@@ -397,7 +412,7 @@ CREATE INDEX idx_ai_chat_messages_created_at ON ai_chat_messages(created_at);
 
 **字段说明**:
 - `id`: 主键，自增
-- `session_id`: 会话ID，外键，必填
+- `session_id`: 会话ID，必填
 - `role`: 角色（user、assistant、system），必填
 - `content`: 消息内容，必填
 - `created_at`: 创建时间
@@ -411,7 +426,7 @@ novel_projects (小说项目)
     ├── worldviews (世界观) [1:N]
     ├── scenes (场景) [1:N]
     ├── characters (角色) [1:N]
-    ├── outlines (大纲) [1:N]
+    ├── outlines (大纲) [1:N，通过is_active标记激活]
     ├── detailed_outlines (细纲) [1:N]
     │       └── chapters (章节) [1:N]
     └── chapters (章节) [1:N]
@@ -421,6 +436,8 @@ ai_api_configs (AI配置)
             ├── ai_chat_templates (对话模板) [N:1]
             └── ai_chat_messages (对话消息) [1:N]
 ```
+
+**注意**: 本项目不使用外键约束，表之间通过ID字段关联
 
 ---
 
@@ -678,6 +695,7 @@ sort_order: desc
     "data": {
         "id": 1,
         "project_id": 1,
+        "version": 1,
         "era_background": "古代修仙时代",
         "geography": "九州大陆，分为东、南、西、北、中五大区域",
         "social_structure": "宗门、家族、散修三级体系",
@@ -713,6 +731,7 @@ sort_order: desc
     "data": {
         "id": 1,
         "project_id": 1,
+        "version": 1,
         "era_background": "古代修仙时代",
         "geography": "九州大陆，分为东、南、西、北、中五大区域",
         "social_structure": "宗门、家族、散修三级体系",
@@ -757,15 +776,16 @@ sort_order: desc
     "code": 200,
     "message": "更新成功",
     "data": {
-        "id": 1,
+        "id": 2,
         "project_id": 1,
+        "version": 2,
         "era_background": "古代修仙时代（更新）",
         "geography": "九州大陆，分为东、南、西、北、中五大区域",
         "social_structure": "宗门、家族、散修三级体系",
         "culture_customs": "崇尚实力，弱肉强食",
         "internal_rules": "炼气、筑基、金丹、元婴、化神五大境界",
         "is_active": false,
-        "created_at": "2026-01-17T10:00:00Z",
+        "created_at": "2026-01-17T10:05:00Z",
         "updated_at": "2026-01-17T10:05:00Z"
     }
 }
@@ -774,10 +794,12 @@ sort_order: desc
 **服务端处理流程**:
 1. 验证worldview_id是否存在
 2. 验证请求参数
-3. 如果is_active从false变为true，将该项目的其他世界观设置为false
-4. 更新世界观信息（自动更新updated_at）
-5. 保存到数据库
-6. 返回更新后的世界观信息
+3. 将旧版本标记为删除（设置deleted_at）
+4. 创建新版本，version递增
+5. 如果is_active从false变为true，将该项目的其他世界观设置为false
+6. 保存新版本到数据库
+7. 更新关联记录（如果有其他表引用了旧版本，更新为新版本ID）
+8. 返回新版本的世界观信息
 
 ---
 
@@ -828,6 +850,7 @@ sort_order: desc
             {
                 "id": 1,
                 "project_id": 1,
+                "version": 1,
                 "era_background": "古代修仙时代",
                 "geography": "九州大陆，分为东、南、西、北、中五大区域",
                 "social_structure": "宗门、家族、散修三级体系",
@@ -880,6 +903,7 @@ sort_order: desc
     "data": {
         "id": 1,
         "project_id": 1,
+        "version": 1,
         "name": "青云宗",
         "description": "位于东域的顶级修仙宗门，以剑道闻名",
         "scene_type": "宗门",
@@ -912,6 +936,7 @@ sort_order: desc
     "data": {
         "id": 1,
         "project_id": 1,
+        "version": 1,
         "name": "青云宗",
         "description": "位于东域的顶级修仙宗门，以剑道闻名",
         "scene_type": "宗门",
@@ -950,12 +975,13 @@ sort_order: desc
     "code": 200,
     "message": "更新成功",
     "data": {
-        "id": 1,
+        "id": 2,
         "project_id": 1,
+        "version": 2,
         "name": "青云宗（更新）",
         "description": "位于东域的顶级修仙宗门，以剑道闻名，传承万年",
         "scene_type": "宗门",
-        "created_at": "2026-01-17T10:00:00Z",
+        "created_at": "2026-01-17T10:05:00Z",
         "updated_at": "2026-01-17T10:05:00Z"
     }
 }
@@ -964,9 +990,11 @@ sort_order: desc
 **服务端处理流程**:
 1. 验证scene_id是否存在
 2. 验证请求参数
-3. 更新场景信息（自动更新updated_at）
-4. 保存到数据库
-5. 返回更新后的场景信息
+3. 将旧版本标记为删除（设置deleted_at）
+4. 创建新版本，version递增
+5. 保存新版本到数据库
+6. 更新关联记录（如果有其他表引用了旧版本，更新为新版本ID）
+7. 返回新版本的场景信息
 
 ---
 
@@ -1018,6 +1046,7 @@ scene_type: 宗门（可选，按场景类型过滤）
             {
                 "id": 1,
                 "project_id": 1,
+                "version": 1,
                 "name": "青云宗",
                 "description": "位于东域的顶级修仙宗门，以剑道闻名",
                 "scene_type": "宗门",
@@ -1072,6 +1101,7 @@ scene_type: 宗门（可选，按场景类型过滤）
     "data": {
         "id": 1,
         "project_id": 1,
+        "version": 1,
         "name": "林凡",
         "age": 18,
         "appearance": "身材修长，面容清秀，眼神坚毅",
@@ -1110,6 +1140,7 @@ scene_type: 宗门（可选，按场景类型过滤）
     "data": {
         "id": 1,
         "project_id": 1,
+        "version": 1,
         "name": "林凡",
         "age": 18,
         "appearance": "身材修长，面容清秀，眼神坚毅",
@@ -1179,9 +1210,11 @@ scene_type: 宗门（可选，按场景类型过滤）
 1. 验证character_id是否存在
 2. 验证请求参数
 3. 将relationships转换为JSON字符串
-4. 更新角色信息（自动更新updated_at）
-5. 保存到数据库
-6. 返回更新后的角色信息
+4. 将旧版本标记为删除（设置deleted_at）
+5. 创建新版本，version递增
+6. 保存新版本到数据库
+7. 更新关联记录（如果有其他表引用了旧版本，更新为新版本ID）
+8. 返回新版本的角色信息
 
 ---
 
@@ -1232,6 +1265,7 @@ sort_order: desc
             {
                 "id": 1,
                 "project_id": 1,
+                "version": 1,
                 "name": "林凡",
                 "age": 18,
                 "appearance": "身材修长，面容清秀，眼神坚毅",
@@ -1278,7 +1312,8 @@ sort_order: desc
             {"number": 1, "title": "少年林凡", "summary": "林凡的身世和成长"},
             {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
         ]
-    }
+    },
+    "is_active": true
 }
 ```
 
@@ -1297,6 +1332,7 @@ sort_order: desc
                 {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
             ]
         },
+        "is_active": true,
         "created_at": "2026-01-17T10:00:00Z",
         "updated_at": "2026-01-17T10:00:00Z"
     }
@@ -1306,10 +1342,11 @@ sort_order: desc
 **服务端处理流程**:
 1. 验证project_id是否存在
 2. 验证请求参数（content必填）
-3. 将structure转换为JSONB
-4. 创建Outline对象
-5. 保存到数据库
-6. 返回创建的大纲信息
+3. 如果is_active为true，将该项目的其他大纲设置为false
+4. 将structure转换为JSONB
+5. 创建Outline对象
+6. 保存到数据库
+7. 返回创建的大纲信息
 
 ---
 
@@ -1334,6 +1371,7 @@ sort_order: desc
                 {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
             ]
         },
+        "is_active": true,
         "created_at": "2026-01-17T10:00:00Z",
         "updated_at": "2026-01-17T10:00:00Z"
     }
@@ -1364,7 +1402,8 @@ sort_order: desc
             {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"},
             {"number": 3, "title": "宗门试炼", "summary": "林凡参加宗门试炼"}
         ]
-    }
+    },
+    "is_active": false
 }
 ```
 
@@ -1384,6 +1423,7 @@ sort_order: desc
                 {"number": 3, "title": "宗门试炼", "summary": "林凡参加宗门试炼"}
             ]
         },
+        "is_active": false,
         "created_at": "2026-01-17T10:00:00Z",
         "updated_at": "2026-01-17T10:05:00Z"
     }
@@ -1393,10 +1433,11 @@ sort_order: desc
 **服务端处理流程**:
 1. 验证outline_id是否存在
 2. 验证请求参数
-3. 将structure转换为JSONB
-4. 更新大纲信息（自动更新updated_at）
-5. 保存到数据库
-6. 返回更新后的大纲信息
+3. 如果is_active从false变为true，将该项目的其他大纲设置为false
+4. 将structure转换为JSONB
+5. 更新大纲信息（自动更新updated_at）
+6. 保存到数据库
+7. 返回更新后的大纲信息
 
 ---
 
@@ -1454,6 +1495,7 @@ sort_order: desc
                         {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
                     ]
                 },
+                "is_active": true,
                 "created_at": "2026-01-17T10:00:00Z",
                 "updated_at": "2026-01-17T10:00:00Z"
             }
@@ -1501,6 +1543,7 @@ sort_order: desc
         "id": 1,
         "project_id": 1,
         "outline_id": 1,
+        "version": 1,
         "chapter_number": 1,
         "content": "第一章：少年林凡\n\n1. 开场：林凡在山村中独自修炼\n2. 发展：村长告知林凡身世\n3. 转折：林凡决定离开山村闯荡\n4. 结尾：林凡踏上修仙之路",
         "created_at": "2026-01-17T10:00:00Z",
@@ -1534,6 +1577,7 @@ sort_order: desc
         "id": 1,
         "project_id": 1,
         "outline_id": 1,
+        "version": 1,
         "chapter_number": 1,
         "content": "第一章：少年林凡\n\n1. 开场：林凡在山村中独自修炼\n2. 发展：村长告知林凡身世\n3. 转折：林凡决定离开山村闯荡\n4. 结尾：林凡踏上修仙之路",
         "created_at": "2026-01-17T10:00:00Z",
@@ -1571,12 +1615,13 @@ sort_order: desc
     "code": 200,
     "message": "更新成功",
     "data": {
-        "id": 1,
+        "id": 2,
         "project_id": 1,
         "outline_id": 1,
+        "version": 2,
         "chapter_number": 1,
         "content": "第一章：少年林凡（更新）\n\n1. 开场：林凡在山村中独自修炼\n2. 发展：村长告知林凡身世\n3. 转折：林凡决定离开山村闯荡\n4. 结尾：林凡踏上修仙之路，遇到神秘老人",
-        "created_at": "2026-01-17T10:00:00Z",
+        "created_at": "2026-01-17T10:05:00Z",
         "updated_at": "2026-01-17T10:05:00Z"
     }
 }
@@ -1585,9 +1630,11 @@ sort_order: desc
 **服务端处理流程**:
 1. 验证detailed_outline_id是否存在
 2. 验证请求参数
-3. 更新细纲信息（自动更新updated_at）
-4. 保存到数据库
-5. 返回更新后的细纲信息
+3. 将旧版本标记为删除（设置deleted_at）
+4. 创建新版本，version递增
+5. 保存新版本到数据库
+6. 更新关联记录（如果有其他表引用了旧版本，更新为新版本ID）
+7. 返回新版本的细纲信息
 
 ---
 
@@ -1617,6 +1664,7 @@ outline_id: 1（可选，按大纲ID过滤）
                 "id": 1,
                 "project_id": 1,
                 "outline_id": 1,
+                "version": 1,
                 "chapter_number": 1,
                 "content": "第一章：少年林凡\n\n1. 开场：林凡在山村中独自修炼\n2. 发展：村长告知林凡身世\n3. 转折：林凡决定离开山村闯荡\n4. 结尾：林凡踏上修仙之路",
                 "created_at": "2026-01-17T10:00:00Z",
@@ -1669,6 +1717,7 @@ outline_id: 1（可选，按大纲ID过滤）
         "project_id": 1,
         "outline_id": 1,
         "detailed_outline_id": 1,
+        "version": 1,
         "chapter_number": 1,
         "title": "第一章：少年林凡",
         "content": "清晨的阳光洒在青云山脚下的一个小村庄里，林凡正在村后的山上修炼...",
@@ -1704,6 +1753,7 @@ outline_id: 1（可选，按大纲ID过滤）
         "project_id": 1,
         "outline_id": 1,
         "detailed_outline_id": 1,
+        "version": 1,
         "chapter_number": 1,
         "title": "第一章：少年林凡",
         "content": "清晨的阳光洒在青云山脚下的一个小村庄里，林凡正在村后的山上修炼...",
@@ -1744,14 +1794,15 @@ outline_id: 1（可选，按大纲ID过滤）
     "code": 200,
     "message": "更新成功",
     "data": {
-        "id": 1,
+        "id": 2,
         "project_id": 1,
         "outline_id": 1,
         "detailed_outline_id": 1,
+        "version": 2,
         "chapter_number": 1,
         "title": "第一章：少年林凡（更新）",
         "content": "清晨的阳光洒在青云山脚下的一个小村庄里，林凡正在村后的山上修炼。他今年十八岁，身材修长，面容清秀...",
-        "created_at": "2026-01-17T10:00:00Z",
+        "created_at": "2026-01-17T10:05:00Z",
         "updated_at": "2026-01-17T10:05:00Z"
     }
 }
@@ -1760,9 +1811,11 @@ outline_id: 1（可选，按大纲ID过滤）
 **服务端处理流程**:
 1. 验证chapter_id是否存在
 2. 验证请求参数
-3. 更新章节信息（自动更新updated_at）
-4. 保存到数据库
-5. 返回更新后的章节信息
+3. 将旧版本标记为删除（设置deleted_at）
+4. 创建新版本，version递增
+5. 保存新版本到数据库
+6. 更新关联记录（如果有其他表引用了旧版本，更新为新版本ID）
+7. 返回新版本的章节信息
 
 ---
 
@@ -1792,6 +1845,7 @@ sort_order: asc
                 "project_id": 1,
                 "outline_id": 1,
                 "detailed_outline_id": 1,
+                "version": 1,
                 "chapter_number": 1,
                 "title": "第一章：少年林凡",
                 "content": "清晨的阳光洒在青云山脚下的一个小村庄里，林凡正在村后的山上修炼...",
@@ -1852,10 +1906,9 @@ sort_order: asc
 
 **服务端处理流程**:
 1. 验证请求参数（provider_name、api_url、api_key必填）
-2. 对api_key进行加密存储
-3. 创建AiApiConfig对象
-4. 保存到数据库
-5. 返回创建的配置信息（api_key部分隐藏）
+2. 创建AiApiConfig对象
+3. 保存到数据库
+4. 返回创建的配置信息（api_key部分隐藏）
 
 ---
 
@@ -1936,10 +1989,9 @@ page_size: 20
 **服务端处理流程**:
 1. 验证config_id是否存在
 2. 验证请求参数
-3. 对api_key进行加密存储
-4. 更新配置信息（自动更新updated_at）
-5. 保存到数据库
-6. 返回更新后的配置信息
+3. 更新配置信息（自动更新updated_at）
+4. 保存到数据库
+5. 返回更新后的配置信息
 
 ---
 
@@ -1997,9 +2049,8 @@ page_size: 20
 **服务端处理流程**:
 1. 验证config_id是否存在
 2. 从数据库获取API配置
-3. 解密api_key
-4. 调用AI服务商的API获取模型列表
-5. 返回模型列表
+3. 调用AI服务商的API获取模型列表
+4. 返回模型列表
 
 ---
 
@@ -2129,6 +2180,7 @@ page_size: 20
 **请求参数**:
 ```json
 {
+    "model_name": "gpt-4",
     "content": "帮我设计一个主角角色"
 }
 ```
@@ -2575,81 +2627,82 @@ page_size: 50
 
 ```
 ai_novel_v2/
-├── app/
-│   ├── __init__.py
-│   ├── main.py                 # FastAPI应用入口
-│   ├── config.py               # 配置管理
-│   ├── database.py             # 数据库连接
-│   ├── models/                 # 数据库模型
+├── backend/                    # 后端项目
+│   ├── app/
 │   │   ├── __init__.py
-│   │   ├── novel_project.py
-│   │   ├── worldview.py
-│   │   ├── scene.py
-│   │   ├── character.py
-│   │   ├── outline.py
-│   │   ├── detailed_outline.py
-│   │   ├── chapter.py
-│   │   ├── ai_api_config.py
-│   │   ├── ai_chat_template.py
-│   │   ├── ai_chat_session.py
-│   │   └── ai_chat_message.py
-│   ├── schemas/                # Pydantic模型（请求/响应）
+│   │   ├── main.py                 # FastAPI应用入口
+│   │   ├── config.py               # 配置管理
+│   │   ├── database.py             # 数据库连接
+│   │   ├── models/                 # 数据库模型
+│   │   │   ├── __init__.py
+│   │   │   ├── novel_project.py
+│   │   │   ├── worldview.py
+│   │   │   ├── scene.py
+│   │   │   ├── character.py
+│   │   │   ├── outline.py
+│   │   │   ├── detailed_outline.py
+│   │   │   ├── chapter.py
+│   │   │   ├── ai_api_config.py
+│   │   │   ├── ai_chat_template.py
+│   │   │   ├── ai_chat_session.py
+│   │   │   └── ai_chat_message.py
+│   │   ├── schemas/                # Pydantic模型（请求/响应）
+│   │   │   ├── __init__.py
+│   │   │   ├── novel_project.py
+│   │   │   ├── worldview.py
+│   │   │   ├── scene.py
+│   │   │   ├── character.py
+│   │   │   ├── outline.py
+│   │   │   ├── detailed_outline.py
+│   │   │   ├── chapter.py
+│   │   │   ├── ai_api_config.py
+│   │   │   ├── ai_chat_template.py
+│   │   │   ├── ai_chat_session.py
+│   │   │   └── ai_chat_message.py
+│   │   ├── routers/                # API路由
+│   │   │   ├── __init__.py
+│   │   │   ├── projects.py
+│   │   │   ├── worldviews.py
+│   │   │   ├── scenes.py
+│   │   │   ├── characters.py
+│   │   │   ├── outlines.py
+│   │   │   ├── detailed_outlines.py
+│   │   │   ├── chapters.py
+│   │   │   └── ai.py
+│   │   ├── services/               # 业务逻辑服务
+│   │   │   ├── __init__.py
+│   │   │   ├── project_service.py
+│   │   │   ├── worldview_service.py
+│   │   │   ├── scene_service.py
+│   │   │   ├── character_service.py
+│   │   │   ├── outline_service.py
+│   │   │   ├── detailed_outline_service.py
+│   │   │   ├── chapter_service.py
+│   │   │   └── ai_service.py
+│   │   ├── utils/                  # 工具函数
+│   │   │   ├── __init__.py
+│   │   │   ├── prompt_builder.py   # 提示词构建
+│   │   │   └── response.py         # 响应封装
+│   │   └── middleware/             # 中间件
+│   │       ├── __init__.py
+│   │       └── error_handler.py    # 错误处理
+│   ├── tests/                      # 测试
 │   │   ├── __init__.py
-│   │   ├── novel_project.py
-│   │   ├── worldview.py
-│   │   ├── scene.py
-│   │   ├── character.py
-│   │   ├── outline.py
-│   │   ├── detailed_outline.py
-│   │   ├── chapter.py
-│   │   ├── ai_api_config.py
-│   │   ├── ai_chat_template.py
-│   │   ├── ai_chat_session.py
-│   │   └── ai_chat_message.py
-│   ├── routers/                # API路由
-│   │   ├── __init__.py
-│   │   ├── projects.py
-│   │   ├── worldviews.py
-│   │   ├── scenes.py
-│   │   ├── characters.py
-│   │   ├── outlines.py
-│   │   ├── detailed_outlines.py
-│   │   ├── chapters.py
-│   │   └── ai.py
-│   ├── services/               # 业务逻辑服务
-│   │   ├── __init__.py
-│   │   ├── project_service.py
-│   │   ├── worldview_service.py
-│   │   ├── scene_service.py
-│   │   ├── character_service.py
-│   │   ├── outline_service.py
-│   │   ├── detailed_outline_service.py
-│   │   ├── chapter_service.py
-│   │   └── ai_service.py
-│   ├── utils/                  # 工具函数
-│   │   ├── __init__.py
-│   │   ├── encryption.py       # 加密解密
-│   │   ├── prompt_builder.py   # 提示词构建
-│   │   └── response.py         # 响应封装
-│   └── middleware/             # 中间件
-│       ├── __init__.py
-│       └── error_handler.py    # 错误处理
-├── tests/                      # 测试
-│   ├── __init__.py
-│   ├── conftest.py             # pytest配置
-│   ├── test_projects.py
-│   ├── test_worldviews.py
-│   ├── test_scenes.py
-│   ├── test_characters.py
-│   ├── test_outlines.py
-│   ├── test_detailed_outlines.py
-│   ├── test_chapters.py
-│   └── test_ai.py
-├── alembic/                    # 数据库迁移
-│   ├── versions/
-│   └── env.py
-├── requirements.txt            # 依赖包
-├── .env                        # 环境变量
+│   │   ├── conftest.py             # pytest配置
+│   │   ├── test_projects.py
+│   │   ├── test_worldviews.py
+│   │   ├── test_scenes.py
+│   │   ├── test_characters.py
+│   │   ├── test_outlines.py
+│   │   ├── test_detailed_outlines.py
+│   │   ├── test_chapters.py
+│   │   └── test_ai.py
+│   ├── alembic/                    # 数据库迁移
+│   │   ├── versions/
+│   │   └── env.py
+│   ├── requirements.txt            # 依赖包
+│   └── .env                        # 环境变量
+├── frontend/                   # 前端项目（预留）
 ├── .env.example                # 环境变量示例
 └── README.md                   # 项目说明
 ```
@@ -2663,7 +2716,7 @@ ai_novel_v2/
 ```python
 from sqlalchemy import Column, Integer, String, Text, DateTime
 from sqlalchemy.sql import func
-from app.database import Base
+from backend.app.database import Base
 
 class NovelProject(Base):
     """
@@ -2735,9 +2788,9 @@ class NovelProjectResponse(BaseModel):
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from app.database import get_db
-from app.schemas.novel_project import NovelProjectCreate, NovelProjectUpdate, NovelProjectResponse
-from app.services.project_service import ProjectService
+from backend.app.database import get_db
+from backend.app.schemas.novel_project import NovelProjectCreate, NovelProjectUpdate, NovelProjectResponse
+from backend.app.services.project_service import ProjectService
 
 router = APIRouter(prefix="/api/v1/projects", tags=["小说项目管理"])
 
@@ -2788,8 +2841,8 @@ def get_project(
 
 ```python
 from sqlalchemy.orm import Session
-from app.models.novel_project import NovelProject
-from app.schemas.novel_project import NovelProjectCreate, NovelProjectUpdate
+from backend.app.models.novel_project import NovelProject
+from backend.app.schemas.novel_project import NovelProjectCreate, NovelProjectUpdate
 
 class ProjectService:
     """
@@ -2857,7 +2910,7 @@ class ProjectService:
 1. 克隆项目
 ```bash
 git clone <repository-url>
-cd ai_novel_v2
+cd ai_novel_v2/backend
 ```
 
 2. 创建虚拟环境
@@ -2914,49 +2967,24 @@ pytest --cov=app --cov-report=html
 
 ## 8. 安全考虑
 
-### 8.1 API Key加密
-- 使用Fernet对称加密存储API Key
-- 加密密钥存储在环境变量中
-- 返回API配置时隐藏部分Key
-
-### 8.2 输入验证
+### 8.1 输入验证
 - 使用Pydantic进行请求参数验证
 - 防止SQL注入（使用ORM）
 - 防止XSS攻击（转义输出）
 
-### 8.3 日志记录
+### 8.2 日志记录
 - 记录所有API请求
 - 不记录敏感信息（API Key、密码等）
 - 记录错误和异常
 
 ---
 
-## 9. 性能优化
-
-### 9.1 数据库优化
-- 为常用查询字段添加索引
-- 使用连接池管理数据库连接
-- 使用分页查询避免大数据量返回
-
-### 9.2 缓存策略
-- 考虑使用Redis缓存常用数据
-- 缓存AI API的模型列表
-- 缓存项目的基本信息
-
-### 9.3 AI调用优化
-- 设置超时时间
-- 实现重试机制
-- 限制并发调用数量
-
----
-
-## 10. 待确认事项
+## 9. 待确认事项
 
 1. **AI生成超时设置**: 建议设置为60秒
 2. **AI重试策略**: 建议最多重试3次，每次间隔5秒
 3. **分页默认值**: 建议默认每页20条，最大100条
-4. **数据库连接池**: 建议设置为5-20个连接
-5. **是否支持Docker部署**: 待确认
+4. **是否支持Docker部署**: 待确认
 
 ---
 
