@@ -4,8 +4,9 @@
 """
 
 from datetime import datetime
-from typing import Optional, Dict, Any
-from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, Dict, Any, Union
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+import json
 
 
 class CharacterCreate(BaseModel):
@@ -97,6 +98,29 @@ class CharacterResponse(BaseModel):
     relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
     created_at: datetime = Field(..., description="创建时间")
     updated_at: datetime = Field(..., description="更新时间")
+    
+    @field_validator('relationships', mode='before')
+    @classmethod
+    def parse_relationships(cls, v: Union[str, Dict[str, Any], None]) -> Optional[Dict[str, Any]]:
+        """
+        解析relationships字段，支持JSON字符串和字典格式
+        
+        Args:
+            v: relationships字段的值，可以是JSON字符串或字典
+            
+        Returns:
+            解析后的字典，如果输入为None或空字符串则返回None
+        """
+        if v is None:
+            return None
+        if isinstance(v, str):
+            if v.strip() == '':
+                return None
+            try:
+                return json.loads(v)
+            except json.JSONDecodeError:
+                return None
+        return v
 
 
 class CharacterListResponse(BaseModel):

@@ -3,7 +3,7 @@
 提供世界观的增删改查接口
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -24,7 +24,6 @@ router = APIRouter()
 
 @router.post(
     "/projects/{project_id}/worldviews",
-    response_model=WorldviewResponse,
     summary="创建世界观",
     description="为指定项目创建世界观，包含时代背景、地理环境、社会结构等信息"
 )
@@ -53,14 +52,19 @@ def create_worldview(
     
     try:
         worldview = WorldviewService.create_worldview(db, project_id, worldview_data)
-        return success_response(data=worldview, message="创建成功", code=201)
+        # 将SQLAlchemy模型转换为Pydantic模型
+        worldview_response = WorldviewResponse.model_validate(worldview)
+        return Response(
+            content=success_response(data=worldview_response, message="创建成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/worldviews/{worldview_id}",
-    response_model=WorldviewResponse,
     summary="获取世界观详情",
     description="根据世界观ID获取世界观的详细信息"
 )
@@ -70,27 +74,28 @@ def get_worldview(
 ):
     """
     获取世界观详情
-    
+
     Args:
         worldview_id: 世界观ID
         db: 数据库会话
-        
+
     Returns:
         世界观详细信息
-        
+
     Raises:
         HTTPException: 世界观不存在时抛出404错误
     """
     worldview = WorldviewService.get_worldview_by_id(db, worldview_id)
     if not worldview:
         raise HTTPException(status_code=404, detail="世界观不存在")
-    
-    return success_response(data=worldview, message="success")
+
+    # 将SQLAlchemy模型转换为Pydantic模型
+    worldview_response = WorldviewResponse.model_validate(worldview)
+    return success_response(data=worldview_response, message="获取成功", code=200)
 
 
 @router.put(
     "/worldviews/{worldview_id}",
-    response_model=WorldviewResponse,
     summary="更新世界观",
     description="根据世界观ID更新世界观信息（创建新版本）"
 )
@@ -101,23 +106,25 @@ def update_worldview(
 ):
     """
     更新世界观
-    
+
     Args:
         worldview_id: 世界观ID
         worldview_data: 更新世界观的请求数据
         db: 数据库会话
-        
+
     Returns:
         新版本的世界观信息
-        
+
     Raises:
         HTTPException: 世界观不存在或更新失败时抛出错误
     """
     worldview = WorldviewService.update_worldview(db, worldview_id, worldview_data)
     if not worldview:
         raise HTTPException(status_code=404, detail="世界观不存在")
-    
-    return success_response(data=worldview, message="更新成功")
+
+    # 将SQLAlchemy模型转换为Pydantic模型
+    worldview_response = WorldviewResponse.model_validate(worldview)
+    return success_response(data=worldview_response, message="更新成功", code=200)
 
 
 @router.delete(
@@ -151,7 +158,6 @@ def delete_worldview(
 
 @router.get(
     "/projects/{project_id}/worldviews",
-    response_model=WorldviewListResponse,
     summary="查询历史世界观列表",
     description="获取指定项目的历史世界观列表，支持分页和排序"
 )
@@ -165,7 +171,7 @@ def get_worldviews(
 ):
     """
     查询历史世界观列表
-    
+
     Args:
         project_id: 项目ID
         page: 页码
@@ -173,31 +179,36 @@ def get_worldviews(
         sort_by: 排序字段
         sort_order: 排序方向
         db: 数据库会话
-        
+
     Returns:
         世界观列表（包含分页信息）
-        
+
     Raises:
         HTTPException: 项目不存在时抛出404错误
     """
     # 检查项目是否存在
     if not ProjectService.project_exists(db, project_id):
         raise HTTPException(status_code=404, detail="项目不存在")
-    
+
     query_params = WorldviewQueryParams(
         page=page,
         page_size=page_size,
         sort_by=sort_by,
         sort_order=sort_order
     )
-    
+
     worldviews, total = WorldviewService.get_worldviews_by_project(db, project_id, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": worldviews,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    worldview_items = [WorldviewResponse.model_validate(w) for w in worldviews]
+
+    list_response = WorldviewListResponse(
+        items=worldview_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)

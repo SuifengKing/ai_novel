@@ -3,7 +3,7 @@
 提供章节的增删改查接口
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -24,7 +24,6 @@ router = APIRouter()
 
 @router.post(
     "/projects/{project_id}/chapters",
-    response_model=ChapterResponse,
     summary="创建章节",
     description="为指定项目创建章节，包含章节序号、标题和内容"
 )
@@ -35,32 +34,36 @@ def create_chapter(
 ):
     """
     创建章节
-    
+
     Args:
         project_id: 项目ID
         chapter_data: 创建章节的请求数据
         db: 数据库会话
-        
+
     Returns:
         创建成功的章节信息
-        
+
     Raises:
         HTTPException: 项目不存在或创建失败时抛出错误
     """
     # 检查项目是否存在
     if not ProjectService.project_exists(db, project_id):
         raise HTTPException(status_code=404, detail="项目不存在")
-    
+
     try:
         chapter = ChapterService.create_chapter(db, project_id, chapter_data)
-        return success_response(data=chapter, message="创建成功", code=201)
+        chapter_response = ChapterResponse.model_validate(chapter)
+        return Response(
+            content=success_response(data=chapter_response, message="创建成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/chapters/{chapter_id}",
-    response_model=ChapterResponse,
     summary="获取章节详情",
     description="根据章节ID获取章节的详细信息"
 )
@@ -70,27 +73,27 @@ def get_chapter(
 ):
     """
     获取章节详情
-    
+
     Args:
         chapter_id: 章节ID
         db: 数据库会话
-        
+
     Returns:
         章节详细信息
-        
+
     Raises:
         HTTPException: 章节不存在时抛出404错误
     """
     chapter = ChapterService.get_chapter_by_id(db, chapter_id)
     if not chapter:
         raise HTTPException(status_code=404, detail="章节不存在")
-    
-    return success_response(data=chapter, message="success")
+
+    chapter_response = ChapterResponse.model_validate(chapter)
+    return success_response(data=chapter_response, message="获取成功", code=200)
 
 
 @router.put(
     "/chapters/{chapter_id}",
-    response_model=ChapterResponse,
     summary="更新章节",
     description="根据章节ID更新章节信息（创建新版本）"
 )
@@ -101,28 +104,57 @@ def update_chapter(
 ):
     """
     更新章节
-    
+
     Args:
         chapter_id: 章节ID
         chapter_data: 更新章节的请求数据
         db: 数据库会话
-        
+
     Returns:
         新版本的章节信息
-        
+
     Raises:
         HTTPException: 章节不存在或更新失败时抛出错误
     """
     chapter = ChapterService.update_chapter(db, chapter_id, chapter_data)
     if not chapter:
         raise HTTPException(status_code=404, detail="章节不存在")
-    
-    return success_response(data=chapter, message="更新成功")
+
+    chapter_response = ChapterResponse.model_validate(chapter)
+    return success_response(data=chapter_response, message="更新成功", code=200)
+
+
+@router.delete(
+    "/chapters/{chapter_id}",
+    summary="删除章节",
+    description="根据章节ID删除章节（软删除）"
+)
+def delete_chapter(
+    chapter_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    删除章节
+
+    Args:
+        chapter_id: 章节ID
+        db: 数据库会话
+
+    Returns:
+        删除成功的响应
+
+    Raises:
+        HTTPException: 章节不存在或删除失败时抛出错误
+    """
+    success = ChapterService.delete_chapter(db, chapter_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="章节不存在")
+
+    return success_response(data=None, message="删除成功", code=200)
 
 
 @router.get(
     "/projects/{project_id}/chapters",
-    response_model=ChapterListResponse,
     summary="获取章节列表",
     description="获取指定项目的章节列表，支持分页、排序和大纲/细纲过滤"
 )
@@ -138,7 +170,7 @@ def get_chapters(
 ):
     """
     获取章节列表
-    
+
     Args:
         project_id: 项目ID
         page: 页码
@@ -148,17 +180,17 @@ def get_chapters(
         outline_id: 大纲ID过滤
         detailed_outline_id: 细纲ID过滤
         db: 数据库会话
-        
+
     Returns:
         章节列表（包含分页信息）
-        
+
     Raises:
         HTTPException: 项目不存在时抛出404错误
     """
     # 检查项目是否存在
     if not ProjectService.project_exists(db, project_id):
         raise HTTPException(status_code=404, detail="项目不存在")
-    
+
     query_params = ChapterQueryParams(
         page=page,
         page_size=page_size,
@@ -167,14 +199,19 @@ def get_chapters(
         outline_id=outline_id,
         detailed_outline_id=detailed_outline_id
     )
-    
+
     chapters, total = ChapterService.get_chapters_by_project(db, project_id, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": chapters,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    chapter_items = [ChapterResponse.model_validate(c) for c in chapters]
+
+    list_response = ChapterListResponse(
+        items=chapter_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)

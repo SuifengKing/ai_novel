@@ -3,7 +3,7 @@
 提供场景的增删改查接口
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -24,7 +24,6 @@ router = APIRouter()
 
 @router.post(
     "/projects/{project_id}/scenes",
-    response_model=SceneResponse,
     summary="新建场景",
     description="为指定项目创建场景，包含场景名称、描述、类型等信息"
 )
@@ -35,32 +34,36 @@ def create_scene(
 ):
     """
     新建场景
-    
+
     Args:
         project_id: 项目ID
         scene_data: 创建场景的请求数据
         db: 数据库会话
-        
+
     Returns:
         创建成功的场景信息
-        
+
     Raises:
         HTTPException: 项目不存在或创建失败时抛出错误
     """
     # 检查项目是否存在
     if not ProjectService.project_exists(db, project_id):
         raise HTTPException(status_code=404, detail="项目不存在")
-    
+
     try:
         scene = SceneService.create_scene(db, project_id, scene_data)
-        return success_response(data=scene, message="创建成功", code=201)
+        scene_response = SceneResponse.model_validate(scene)
+        return Response(
+            content=success_response(data=scene_response, message="创建成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/scenes/{scene_id}",
-    response_model=SceneResponse,
     summary="获取场景详情",
     description="根据场景ID获取场景的详细信息"
 )
@@ -70,27 +73,27 @@ def get_scene(
 ):
     """
     获取场景详情
-    
+
     Args:
         scene_id: 场景ID
         db: 数据库会话
-        
+
     Returns:
         场景详细信息
-        
+
     Raises:
         HTTPException: 场景不存在时抛出404错误
     """
     scene = SceneService.get_scene_by_id(db, scene_id)
     if not scene:
         raise HTTPException(status_code=404, detail="场景不存在")
-    
-    return success_response(data=scene, message="success")
+
+    scene_response = SceneResponse.model_validate(scene)
+    return success_response(data=scene_response, message="获取成功", code=200)
 
 
 @router.put(
     "/scenes/{scene_id}",
-    response_model=SceneResponse,
     summary="更新场景",
     description="根据场景ID更新场景信息（创建新版本）"
 )
@@ -101,23 +104,24 @@ def update_scene(
 ):
     """
     更新场景
-    
+
     Args:
         scene_id: 场景ID
         scene_data: 更新场景的请求数据
         db: 数据库会话
-        
+
     Returns:
         新版本的场景信息
-        
+
     Raises:
         HTTPException: 场景不存在或更新失败时抛出错误
     """
     scene = SceneService.update_scene(db, scene_id, scene_data)
     if not scene:
         raise HTTPException(status_code=404, detail="场景不存在")
-    
-    return success_response(data=scene, message="更新成功")
+
+    scene_response = SceneResponse.model_validate(scene)
+    return success_response(data=scene_response, message="更新成功", code=200)
 
 
 @router.delete(
@@ -131,27 +135,26 @@ def delete_scene(
 ):
     """
     删除场景
-    
+
     Args:
         scene_id: 场景ID
         db: 数据库会话
-        
+
     Returns:
         删除成功的响应
-        
+
     Raises:
         HTTPException: 场景不存在或删除失败时抛出错误
     """
     success = SceneService.delete_scene(db, scene_id)
     if not success:
         raise HTTPException(status_code=404, detail="场景不存在")
-    
-    return success_response(data=None, message="删除成功")
+
+    return success_response(data=None, message="删除成功", code=200)
 
 
 @router.get(
     "/projects/{project_id}/scenes",
-    response_model=SceneListResponse,
     summary="查询场景列表",
     description="获取指定项目的场景列表，支持分页、排序和类型过滤"
 )
@@ -166,7 +169,7 @@ def get_scenes(
 ):
     """
     查询场景列表
-    
+
     Args:
         project_id: 项目ID
         page: 页码
@@ -175,17 +178,17 @@ def get_scenes(
         sort_order: 排序方向
         scene_type: 场景类型过滤
         db: 数据库会话
-        
+
     Returns:
         场景列表（包含分页信息）
-        
+
     Raises:
         HTTPException: 项目不存在时抛出404错误
     """
     # 检查项目是否存在
     if not ProjectService.project_exists(db, project_id):
         raise HTTPException(status_code=404, detail="项目不存在")
-    
+
     query_params = SceneQueryParams(
         page=page,
         page_size=page_size,
@@ -193,14 +196,19 @@ def get_scenes(
         sort_order=sort_order,
         scene_type=scene_type
     )
-    
+
     scenes, total = SceneService.get_scenes_by_project(db, project_id, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": scenes,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    scene_items = [SceneResponse.model_validate(s) for s in scenes]
+
+    list_response = SceneListResponse(
+        items=scene_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)

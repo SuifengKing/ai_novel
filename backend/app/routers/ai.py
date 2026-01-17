@@ -3,7 +3,7 @@ AI功能API路由
 提供AI配置、对话和生成器功能接口
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 import json
 
@@ -47,7 +47,6 @@ router = APIRouter()
 
 @router.post(
     "/ai/api-configs",
-    response_model=AIAPIConfigResponse,
     summary="创建AI API配置",
     description="创建新的AI API配置，包含服务商名称、API URL和API Key"
 )
@@ -58,14 +57,18 @@ def create_ai_config(
     """创建AI API配置"""
     try:
         config = AIService.create_ai_config(db, config_data)
-        return success_response(data=config, message="创建成功", code=201)
+        config_response = AIAPIConfigResponse.model_validate(config)
+        return Response(
+            content=success_response(data=config_response, message="创建成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/ai/api-configs",
-    response_model=AIAPIConfigListResponse,
     summary="获取AI配置列表",
     description="获取AI API配置列表，支持分页、排序和过滤"
 )
@@ -87,22 +90,26 @@ def get_ai_configs(
         provider_name=provider_name,
         is_enabled=is_enabled
     )
-    
+
     configs, total = AIService.get_ai_configs(db, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": configs,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    config_items = [AIAPIConfigResponse.model_validate(c) for c in configs]
+
+    list_response = AIAPIConfigListResponse(
+        items=config_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)
 
 
 @router.put(
     "/ai/api-configs/{config_id}",
-    response_model=AIAPIConfigResponse,
     summary="更新AI配置",
     description="根据配置ID更新AI配置信息"
 )
@@ -115,8 +122,9 @@ def update_ai_config(
     config = AIService.update_ai_config(db, config_id, config_data)
     if not config:
         raise HTTPException(status_code=404, detail="配置不存在")
-    
-    return success_response(data=config, message="更新成功")
+
+    config_response = AIAPIConfigResponse.model_validate(config)
+    return success_response(data=config_response, message="更新成功", code=200)
 
 
 @router.delete(
@@ -132,13 +140,12 @@ def delete_ai_config(
     success = AIService.delete_ai_config(db, config_id)
     if not success:
         raise HTTPException(status_code=404, detail="配置不存在")
-    
-    return success_response(data=None, message="删除成功")
+
+    return success_response(data=None, message="删除成功", code=200)
 
 
 @router.get(
     "/ai/api-configs/{config_id}/models",
-    response_model=ModelListResponse,
     summary="获取模型列表",
     description="从AI服务商API获取可用的模型列表"
 )
@@ -149,10 +156,11 @@ def get_models(
     """获取模型列表"""
     try:
         models = AIService.get_models_from_api(db, config_id)
-        return success_response(data={
-            "models": models,
-            "total": len(models)
-        }, message="success")
+        model_list_response = ModelListResponse(
+            models=models,
+            total=len(models)
+        )
+        return success_response(data=model_list_response, message="获取成功", code=200)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -161,7 +169,6 @@ def get_models(
 
 @router.post(
     "/ai/chat-templates",
-    response_model=AIChatTemplateResponse,
     summary="创建对话模板",
     description="创建新的AI对话模板，包含角色设定和系统提示词"
 )
@@ -172,14 +179,18 @@ def create_chat_template(
     """创建对话模板"""
     try:
         template = AIService.create_chat_template(db, template_data)
-        return success_response(data=template, message="创建成功", code=201)
+        template_response = AIChatTemplateResponse.model_validate(template)
+        return Response(
+            content=success_response(data=template_response, message="创建成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/ai/chat-templates",
-    response_model=AIChatTemplateListResponse,
     summary="获取对话模板列表",
     description="获取AI对话模板列表，支持分页、排序和过滤"
 )
@@ -199,22 +210,26 @@ def get_chat_templates(
         sort_order=sort_order,
         name=name
     )
-    
+
     templates, total = AIService.get_chat_templates(db, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": templates,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    template_items = [AIChatTemplateResponse.model_validate(t) for t in templates]
+
+    list_response = AIChatTemplateListResponse(
+        items=template_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)
 
 
 @router.put(
     "/ai/chat-templates/{template_id}",
-    response_model=AIChatTemplateResponse,
     summary="更新对话模板",
     description="根据模板ID更新对话模板信息"
 )
@@ -227,8 +242,9 @@ def update_chat_template(
     template = AIService.update_chat_template(db, template_id, template_data)
     if not template:
         raise HTTPException(status_code=404, detail="模板不存在")
-    
-    return success_response(data=template, message="更新成功")
+
+    template_response = AIChatTemplateResponse.model_validate(template)
+    return success_response(data=template_response, message="更新成功", code=200)
 
 
 @router.delete(
@@ -244,15 +260,14 @@ def delete_chat_template(
     success = AIService.delete_chat_template(db, template_id)
     if not success:
         raise HTTPException(status_code=404, detail="模板不存在")
-    
-    return success_response(data=None, message="删除成功")
+
+    return success_response(data=None, message="删除成功", code=200)
 
 
 # ==================== AI对话会话管理 ====================
 
 @router.post(
     "/ai/chat-sessions",
-    response_model=AIChatSessionResponse,
     summary="创建对话会话",
     description="创建新的AI对话会话"
 )
@@ -263,14 +278,18 @@ def create_chat_session(
     """创建对话会话"""
     try:
         session = AIService.create_chat_session(db, session_data)
-        return success_response(data=session, message="创建成功", code=201)
+        session_response = AIChatSessionResponse.model_validate(session)
+        return Response(
+            content=success_response(data=session_response, message="创建成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/ai/chat-sessions",
-    response_model=AIChatSessionListResponse,
     summary="获取对话会话列表",
     description="获取AI对话会话列表，支持分页、排序和过滤"
 )
@@ -292,22 +311,26 @@ def get_chat_sessions(
         template_id=template_id,
         api_config_id=api_config_id
     )
-    
+
     sessions, total = AIService.get_chat_sessions(db, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": sessions,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    session_items = [AIChatSessionResponse.model_validate(s) for s in sessions]
+
+    list_response = AIChatSessionListResponse(
+        items=session_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)
 
 
 @router.put(
     "/ai/chat-sessions/{session_id}",
-    response_model=AIChatSessionResponse,
     summary="更新对话会话",
     description="根据会话ID更新对话会话信息"
 )
@@ -320,8 +343,9 @@ def update_chat_session(
     session = AIService.update_chat_session(db, session_id, session_data)
     if not session:
         raise HTTPException(status_code=404, detail="会话不存在")
-    
-    return success_response(data=session, message="更新成功")
+
+    session_response = AIChatSessionResponse.model_validate(session)
+    return success_response(data=session_response, message="更新成功", code=200)
 
 
 @router.delete(
@@ -337,15 +361,14 @@ def delete_chat_session(
     success = AIService.delete_chat_session(db, session_id)
     if not success:
         raise HTTPException(status_code=404, detail="会话不存在")
-    
-    return success_response(data=None, message="删除成功")
+
+    return success_response(data=None, message="删除成功", code=200)
 
 
 # ==================== AI对话消息管理 ====================
 
 @router.post(
     "/ai/chat-sessions/{session_id}/messages",
-    response_model=AIChatMessageResponse,
     summary="发送消息",
     description="向指定对话会话发送消息，支持多轮对话"
 )
@@ -358,26 +381,30 @@ def send_message(
     try:
         # 保存用户消息
         user_message = AIService.create_chat_message(db, session_id, message_data)
-        
+
         # TODO: 调用AI API获取回复
         # 这里需要实现实际的AI调用逻辑
         # 当前返回模拟数据
-        
+
         # 保存AI回复（模拟）
         ai_message_data = AIChatMessageCreate(
             role="assistant",
             content="这是一个模拟的AI回复，实际使用时需要调用AI API"
         )
         ai_message = AIService.create_chat_message(db, session_id, ai_message_data)
-        
-        return success_response(data=ai_message, message="消息发送成功", code=201)
+
+        ai_message_response = AIChatMessageResponse.model_validate(ai_message)
+        return Response(
+            content=success_response(data=ai_message_response, message="消息发送成功", code=201).model_dump_json(),
+            status_code=201,
+            media_type="application/json"
+        )
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get(
     "/ai/chat-sessions/{session_id}/messages",
-    response_model=AIChatMessageListResponse,
     summary="获取对话历史",
     description="获取指定对话会话的消息历史"
 )
@@ -398,14 +425,19 @@ def get_chat_messages(
         sort_order=sort_order,
         role=role
     )
-    
+
     messages, total = AIService.get_chat_messages_by_session(db, session_id, query_params)
     total_pages = (total + page_size - 1) // page_size
-    
-    return success_response(data={
-        "items": messages,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": total_pages
-    }, message="success")
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    message_items = [AIChatMessageResponse.model_validate(m) for m in messages]
+
+    list_response = AIChatMessageListResponse(
+        items=message_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)
