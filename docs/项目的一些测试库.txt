@@ -1,1 +1,5 @@
 PostgreSQL: postgresql://postgres:suifeng@localhost:5432/ai_novel
+OpenAI API: 
+	服务商：iFlow
+	URL： https://apis.iflow.cn/v1
+	API KEY：sk-9fa3d9052dd14978c90c63c7dd954c26

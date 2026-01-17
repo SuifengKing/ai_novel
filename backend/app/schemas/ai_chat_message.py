@@ -17,9 +17,13 @@ class AIChatMessageCreate(BaseModel):
     Attributes:
         role: 角色（user、assistant、system），必填
         content: 消息内容，必填
+        model_name: 模型名称（如 gpt-3.5-turbo、gpt-4），可选，默认为 gpt-3.5-turbo
     """
+    model_config = ConfigDict(protected_namespaces=())
+    
     role: str = Field(..., pattern="^(user|assistant|system)$", description="角色")
     content: str = Field(..., min_length=1, description="消息内容")
+    model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称，如 gpt-3.5-turbo、gpt-4")
 
 
 class AIChatMessageResponse(BaseModel):

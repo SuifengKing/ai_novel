@@ -138,21 +138,38 @@ class AIService:
             List[Dict[str, Any]]: 模型列表
             
         Note:
-            这里需要根据不同的服务商实现具体的API调用逻辑
-            当前返回模拟数据，实际使用时需要替换为真实的API调用
+            使用真实的OpenAI API调用获取模型列表
+            模型名称通过参数传递，不写死在代码中
         """
         config = AIService.get_ai_config_by_id(db, config_id)
         if not config:
             raise Exception("AI配置不存在")
         
-        # 模拟返回模型列表
-        # 实际使用时需要根据不同的服务商调用对应的API
-        models = [
-            {"id": "gpt-4", "name": "GPT-4", "description": "OpenAI最先进的语言模型"},
-            {"id": "gpt-3.5-turbo", "name": "GPT-3.5 Turbo", "description": "快速且经济的语言模型"}
-        ]
-        
-        return models
+        # 使用OpenAI库调用真实的API获取模型列表
+        try:
+            from openai import OpenAI
+            
+            # 创建OpenAI客户端，使用配置中的API URL和API Key
+            client = OpenAI(
+                api_key=config.api_key,
+                base_url=config.api_url
+            )
+            
+            # 调用API获取模型列表
+            models_response = client.models.list()
+            
+            # 将模型列表转换为标准格式
+            models = []
+            for model in models_response.data:
+                models.append({
+                    "id": model.id,
+                    "name": model.id,  # 使用模型ID作为名称
+                    "description": f"模型: {model.id}"
+                })
+            
+            return models
+        except Exception as e:
+            raise Exception(f"获取模型列表失败: {str(e)}")
     
     # ==================== AI对话模板管理 ====================
     

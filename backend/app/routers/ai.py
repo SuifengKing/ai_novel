@@ -6,6 +6,7 @@ AI功能API路由
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 import json
+from openai import OpenAI
 
 from app.database import get_db
 from app.services.ai_service import AIService
@@ -378,29 +379,146 @@ def send_message(
     db: Session = Depends(get_db)
 ):
     """发送消息"""
+    import logging
+
+    # 配置日志
+    logger = logging.getLogger(__name__)
+
     try:
         # 保存用户消息
+        logger.info(f"[Session {session_id}] 开始处理用户消息")
         user_message = AIService.create_chat_message(db, session_id, message_data)
+        logger.info(f"[Session {session_id}] 用户消息已保存，消息ID: {user_message.id}")
 
-        # TODO: 调用AI API获取回复
-        # 这里需要实现实际的AI调用逻辑
-        # 当前返回模拟数据
+        # 获取对话会话信息
+        session = AIService.get_chat_session_by_id(db, session_id)
+        if not session:
+            logger.error(f"[Session {session_id}] 会话不存在")
+            raise HTTPException(status_code=404, detail="会话不存在")
+        logger.info(f"[Session {session_id}] 会话信息获取成功，API配置ID: {session.api_config_id}")
 
-        # 保存AI回复（模拟）
+        # 获取API配置
+        api_config = AIService.get_ai_config_by_id(db, session.api_config_id)
+        if not api_config:
+            logger.error(f"[Session {session_id}] API配置不存在，配置ID: {session.api_config_id}")
+            raise HTTPException(status_code=404, detail="API配置不存在")
+        logger.info(f"[Session {session_id}] API配置获取成功，服务商: {api_config.provider_name}")
+
+        # 获取对话历史（用于上下文）
+        messages, _ = AIService.get_chat_messages_by_session(
+            db,
+            session_id,
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="asc")
+        )
+        logger.info(f"[Session {session_id}] 获取到 {len(messages)} 条历史消息")
+
+        # 构建消息历史
+        chat_history = []
+        if session.template_id:
+            # 获取模板的系统提示词
+            template = AIService.get_chat_template_by_id(db, session.template_id)
+            if template and template.system_prompt:
+                chat_history.append({
+                    "role": "system",
+                    "content": template.system_prompt
+                })
+                logger.info(f"[Session {session_id}] 已添加系统提示词，模板ID: {session.template_id}")
+
+        # 添加历史消息
+        for msg in messages:
+            chat_history.append({
+                "role": msg.role,
+                "content": msg.content
+            })
+
+        # 调用OpenAI API
+        logger.info(f"[Session {session_id}] 准备调用OpenAI API")
+        logger.info(f"[Session {session_id}] 请求参数 - 模型: {message_data.model_name}, 消息数: {len(chat_history)}, 温度: 0.7")
+        logger.info(f"[Session {session_id}] API URL: {api_config.api_url}")
+
+        client = OpenAI(
+            api_key=api_config.api_key,
+            base_url=api_config.api_url
+        )
+
+        try:
+            logger.info(f"[Session {session_id}] 开始发送请求到OpenAI API...")
+            response = client.chat.completions.create(
+                model=message_data.model_name,
+                messages=chat_history,
+                temperature=0.7
+            )
+            logger.info(f"[Session {session_id}] OpenAI API调用成功")
+
+            # 检查响应是否包含choices
+            if not hasattr(response, 'choices') or response.choices is None:
+                logger.error(f"[Session {session_id}] API响应中缺少choices字段")
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"AI API返回了无效的响应：响应中缺少choices字段。完整响应: {response}"
+                )
+
+            if len(response.choices) == 0:
+                logger.error(f"[Session {session_id}] API响应中的choices为空列表")
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"AI API返回了无效的响应：choices为空列表。完整响应: {response}"
+                )
+
+            logger.info(f"[Session {session_id}] API返回了 {len(response.choices)} 个选择")
+            logger.info(f"[Session {session_id}] 第一个选择的finish_reason: {response.choices[0].finish_reason}")
+
+            # 获取AI回复内容
+            if not hasattr(response.choices[0], 'message'):
+                logger.error(f"[Session {session_id}] API响应中的choice缺少message字段")
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"AI API返回了无效的响应：choice中缺少message字段。完整响应: {response}"
+                )
+
+            ai_content = response.choices[0].message.content
+            if ai_content is None:
+                logger.warning(f"[Session {session_id}] AI返回的内容为None")
+                ai_content = ""
+
+            logger.info(f"[Session {session_id}] AI回复内容长度: {len(ai_content)} 字符")
+
+        except HTTPException:
+            raise
+        except Exception as api_error:
+            logger.error(f"[Session {session_id}] OpenAI API调用失败: {str(api_error)}")
+            import traceback
+            logger.error(f"[Session {session_id}] API错误堆栈: {traceback.format_exc()}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"AI API调用失败: {str(api_error)}"
+            )
+
+        # 保存AI回复
+        logger.info(f"[Session {session_id}] 准备保存AI回复")
         ai_message_data = AIChatMessageCreate(
             role="assistant",
-            content="这是一个模拟的AI回复，实际使用时需要调用AI API"
+            content=ai_content
         )
         ai_message = AIService.create_chat_message(db, session_id, ai_message_data)
+        logger.info(f"[Session {session_id}] AI回复已保存，消息ID: {ai_message.id}")
 
         ai_message_response = AIChatMessageResponse.model_validate(ai_message)
+        logger.info(f"[Session {session_id}] 消息处理完成")
+
         return Response(
             content=success_response(data=ai_message_response, message="消息发送成功", code=201).model_dump_json(),
             status_code=201,
             media_type="application/json"
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        import traceback
+        logger.error(f"[Session {session_id}] 处理消息时发生未预期的错误: {str(e)}")
+        logger.error(f"[Session {session_id}] 错误堆栈: {traceback.format_exc()}")
+        error_detail = f"{str(e)}\n{traceback.format_exc()}"
+        raise HTTPException(status_code=400, detail=error_detail)
 
 
 @router.get(

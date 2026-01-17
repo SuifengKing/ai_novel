@@ -645,3 +645,221 @@ class TestAIChatSession:
         assert items[0]["session_name"] == "会话1"
         assert items[1]["session_name"] == "会话2"
         assert items[2]["session_name"] == "会话3"
+
+
+class TestRealAIChat:
+    """真实AI对话测试类 - 使用真实的OpenAI API配置"""
+
+    def test_get_models_from_real_api(self, client: TestClient):
+        """
+        测试从真实的OpenAI API获取模型列表
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            此测试使用真实的OpenAI API配置（从docs/项目的一些测试库.txt读取）
+            验证获取模型列表功能是否正常工作
+        """
+        # 创建真实的AI配置（使用测试库中的配置）
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        assert config_response.status_code == 201
+        config_id = config_response.json()["data"]["id"]
+
+        # 获取模型列表
+        models_response = client.get(f"/api/v1/ai/api-configs/{config_id}/models")
+
+        # 打印响应内容用于调试
+        print(f"\n=== 获取模型列表测试 ===")
+        print(f"响应状态码: {models_response.status_code}")
+        print(f"响应内容: {models_response.json()}")
+
+        # 验证响应状态码
+        assert models_response.status_code == 200
+
+        # 验证响应数据
+        data = models_response.json()
+        assert data["code"] == 200
+        assert data["message"] == "获取成功"
+        assert "data" in data
+        assert "models" in data["data"]
+        assert "total" in data["data"]
+
+        # 验证模型列表不为空
+        models = data["data"]["models"]
+        assert len(models) > 0
+        assert data["data"]["total"] > 0
+
+        # 验证每个模型都有必需的字段
+        for model in models:
+            assert "id" in model
+            assert "name" in model
+
+        # 打印模型列表
+        print(f"\n可用模型列表（共{len(models)}个）:")
+        for model in models:
+            print(f"  - {model['id']}")
+
+    def test_send_message_with_real_openai_api(self, client: TestClient):
+        """
+        测试使用真实的OpenAI API发送消息
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            此测试使用真实的OpenAI API配置（从docs/项目的一些测试库.txt读取）
+            需要确保API配置正确且可用
+            模型名称通过参数传递，不写死在代码中
+            使用API支持的模型：glm-4.6
+        """
+        # 创建真实的AI配置（使用测试库中的配置）
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        assert config_response.status_code == 201
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建对话模板
+        template_data = {
+            "name": "小说创作助手",
+            "role_setting": "你是一个专业的小说创作助手",
+            "system_prompt": "请以专业的角度回答用户关于小说创作的问题"
+        }
+        template_response = client.post("/api/v1/ai/chat-templates", json=template_data)
+        assert template_response.status_code == 201
+        template_id = template_response.json()["data"]["id"]
+
+        # 创建对话会话
+        session_data = {
+            "session_name": "真实API测试会话",
+            "template_id": template_id,
+            "api_config_id": config_id
+        }
+        session_response = client.post("/api/v1/ai/chat-sessions", json=session_data)
+        assert session_response.status_code == 201
+        session_id = session_response.json()["data"]["id"]
+
+        # 发送第一条消息（使用参数传递模型名称，不写死）
+        # 使用API支持的模型：glm-4.6
+        message_data = {
+            "role": "user",
+            "content": "你好，请简单介绍一下你自己",
+            "model_name": "glm-4.6"
+        }
+        message_response = client.post(f"/api/v1/ai/chat-sessions/{session_id}/messages", json=message_data)
+
+        # 打印响应内容用于调试
+        print(f"\n=== 真实API测试 - 第一条消息 ===")
+        print(f"响应状态码: {message_response.status_code}")
+        print(f"响应内容: {message_response.json()}")
+
+        # 验证响应状态码
+        assert message_response.status_code == 201
+
+        # 验证响应数据
+        data = message_response.json()
+        assert data["code"] == 201
+        assert data["message"] == "消息发送成功"
+        assert "data" in data
+        assert "id" in data["data"]
+        assert data["data"]["role"] == "assistant"
+        assert len(data["data"]["content"]) > 0  # 确保AI返回了内容
+
+        # 发送第二条消息（测试多轮对话）
+        message_data2 = {
+            "role": "user",
+            "content": "你能帮我构思一个修仙小说的开头吗？",
+            "model_name": "glm-4.6"
+        }
+        message_response2 = client.post(f"/api/v1/ai/chat-sessions/{session_id}/messages", json=message_data2)
+
+        print(f"\n=== 真实API测试 - 第二条消息 ===")
+        print(f"响应状态码: {message_response2.status_code}")
+        print(f"响应内容: {message_response2.json()}")
+
+        # 验证响应
+        assert message_response2.status_code == 201
+        data2 = message_response2.json()
+        assert data2["code"] == 201
+        assert len(data2["data"]["content"]) > 0
+
+        # 获取对话历史
+        history_response = client.get(f"/api/v1/ai/chat-sessions/{session_id}/messages")
+
+        print(f"\n=== 真实API测试 - 对话历史 ===")
+        print(f"响应状态码: {history_response.status_code}")
+        print(f"响应内容: {history_response.json()}")
+
+        # 验证对话历史
+        assert history_response.status_code == 200
+        history_data = history_response.json()
+        assert history_data["code"] == 200
+        assert len(history_data["data"]["items"]) == 4  # 2条用户消息 + 2条AI回复
+
+    def test_send_message_with_different_model(self, client: TestClient):
+        """
+        测试使用不同的模型发送消息
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            验证模型名称通过参数传递，不写死在代码中
+            使用API支持的模型：glm-4.6
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建对话模板
+        template_data = {
+            "name": "测试模板",
+            "role_setting": "你是一个测试助手",
+            "system_prompt": "请简短回答"
+        }
+        template_response = client.post("/api/v1/ai/chat-templates", json=template_data)
+        template_id = template_response.json()["data"]["id"]
+
+        # 创建对话会话
+        session_data = {
+            "session_name": "模型测试会话",
+            "template_id": template_id,
+            "api_config_id": config_id
+        }
+        session_response = client.post("/api/v1/ai/chat-sessions", json=session_data)
+        session_id = session_response.json()["data"]["id"]
+
+        # 使用API支持的模型发送消息
+        message_data = {
+            "role": "user",
+            "content": "1+1等于几？",
+            "model_name": "glm-4.6"
+        }
+        message_response = client.post(f"/api/v1/ai/chat-sessions/{session_id}/messages", json=message_data)
+
+        print(f"\n=== 模型测试 - glm-4.6 ===")
+        print(f"响应状态码: {message_response.status_code}")
+        print(f"响应内容: {message_response.json()}")
+
+        # 验证响应
+        assert message_response.status_code == 201
+        data = message_response.json()
+        assert data["code"] == 201
+        assert len(data["data"]["content"]) > 0
