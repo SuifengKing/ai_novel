@@ -58,19 +58,23 @@ export default function DetailedOutline() {
   };
 
   // 创建新细纲
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!projectId) return;
 
-    try {
-      await createDetailedOutline(Number(projectId), {
-        outline_id: undefined,
-        chapter_number: 1,
-        content: '',
-      });
-      toast.success('创建成功');
-    } catch (error) {
-      toast.error('创建失败');
-    }
+    // 创建一个临时的本地细纲对象，不调用API
+    const tempDetailedOutline = {
+      id: Date.now(), // 使用时间戳作为临时ID
+      project_id: Number(projectId),
+      outline_id: undefined,
+      version: 1,
+      chapter_number: detailedOutlines.length + 1,
+      content: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setCurrentDetailedOutline(tempDetailedOutline);
+    setActiveTab('editor');
   };
 
   // 删除细纲
@@ -162,9 +166,17 @@ export default function DetailedOutline() {
           <DetailedOutlineEditor
             detailedOutline={currentDetailedOutline}
             outlines={outlines}
+            isNew={!detailedOutlines.find(d => d.id === currentDetailedOutline.id)}
             onUpdate={async (data) => {
               try {
-                await updateDetailedOutline(currentDetailedOutline.id, data);
+                // 如果是新建的细纲（临时ID），先调用创建API
+                if (!detailedOutlines.find(d => d.id === currentDetailedOutline.id)) {
+                  const newDetailedOutline = await createDetailedOutline(Number(projectId), data);
+                  setCurrentDetailedOutline(newDetailedOutline);
+                } else {
+                  // 否则调用更新API
+                  await updateDetailedOutline(currentDetailedOutline.id, data);
+                }
                 toast.success('保存成功');
               } catch (error) {
                 toast.error('保存失败');
@@ -187,11 +199,12 @@ export default function DetailedOutline() {
 interface DetailedOutlineEditorProps {
   detailedOutline: any;
   outlines: any[];
+  isNew: boolean;
   onUpdate: (data: any) => void;
   onBack: () => void;
 }
 
-function DetailedOutlineEditor({ detailedOutline, outlines, onUpdate, onBack }: DetailedOutlineEditorProps) {
+function DetailedOutlineEditor({ detailedOutline, outlines, isNew, onUpdate, onBack }: DetailedOutlineEditorProps) {
   const [formData, setFormData] = useState(detailedOutline);
 
   const handleSave = async () => {
@@ -205,7 +218,9 @@ function DetailedOutlineEditor({ detailedOutline, outlines, onUpdate, onBack }: 
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <Button onClick={handleSave}>保存</Button>
+        <Button onClick={handleSave}>
+          {isNew ? '创建并保存' : '保存'}
+        </Button>
       </div>
 
       {/* 表单 */}

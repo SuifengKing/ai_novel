@@ -56,19 +56,22 @@ export default function Scene() {
   };
 
   // 创建新场景
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!projectId) return;
 
-    try {
-      await createScene(Number(projectId), {
-        name: '新场景',
-        description: '',
-        scene_type: '',
-      });
-      toast.success('创建成功');
-    } catch (error) {
-      toast.error('创建失败');
-    }
+    // 创建一个临时的本地场景对象，不调用API
+    const tempScene = {
+      id: Date.now(), // 使用时间戳作为临时ID
+      project_id: Number(projectId),
+      name: '新场景',
+      description: '',
+      scene_type: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setCurrentScene(tempScene);
+    setActiveTab('editor');
   };
 
   // 删除场景
@@ -196,9 +199,17 @@ export default function Scene() {
         {activeTab === 'editor' && currentScene && (
           <SceneEditor
             scene={currentScene}
+            isNew={!scenes.find(s => s.id === currentScene.id)}
             onUpdate={async (data) => {
               try {
-                await updateScene(currentScene.id, data);
+                // 如果是新建的场景（临时ID），先调用创建API
+                if (!scenes.find(s => s.id === currentScene.id)) {
+                  const newScene = await createScene(Number(projectId), data);
+                  setCurrentScene(newScene);
+                } else {
+                  // 否则调用更新API
+                  await updateScene(currentScene.id, data);
+                }
                 toast.success('保存成功');
               } catch (error) {
                 toast.error('保存失败');
@@ -220,11 +231,12 @@ export default function Scene() {
  */
 interface SceneEditorProps {
   scene: any;
+  isNew: boolean;
   onUpdate: (data: any) => void;
   onBack: () => void;
 }
 
-function SceneEditor({ scene, onUpdate, onBack }: SceneEditorProps) {
+function SceneEditor({ scene, isNew, onUpdate, onBack }: SceneEditorProps) {
   const [formData, setFormData] = useState(scene);
 
   const handleChange = (field: string, value: any) => {
@@ -242,7 +254,9 @@ function SceneEditor({ scene, onUpdate, onBack }: SceneEditorProps) {
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <Button onClick={handleSave}>保存</Button>
+        <Button onClick={handleSave}>
+          {isNew ? '创建并保存' : '保存'}
+        </Button>
       </div>
 
       {/* 表单 */}

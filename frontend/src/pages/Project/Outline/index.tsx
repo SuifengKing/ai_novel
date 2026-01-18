@@ -54,19 +54,22 @@ export default function Outline() {
   };
 
   // 创建新大纲
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!projectId) return;
 
-    try {
-      await createOutline(Number(projectId), {
-        content: '',
-        structure: null,
-        is_active: false,
-      });
-      toast.success('创建成功');
-    } catch (error) {
-      toast.error('创建失败');
-    }
+    // 创建一个临时的本地大纲对象，不调用API
+    const tempOutline = {
+      id: Date.now(), // 使用时间戳作为临时ID
+      project_id: Number(projectId),
+      content: '',
+      structure: null,
+      is_active: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setCurrentOutline(tempOutline);
+    setActiveTab('editor');
   };
 
   // 删除大纲
@@ -157,9 +160,17 @@ export default function Outline() {
         {activeTab === 'editor' && currentOutline && (
           <OutlineEditor
             outline={currentOutline}
+            isNew={!outlines.find(o => o.id === currentOutline.id)}
             onUpdate={async (data) => {
               try {
-                await updateOutline(currentOutline.id, data);
+                // 如果是新建的大纲（临时ID），先调用创建API
+                if (!outlines.find(o => o.id === currentOutline.id)) {
+                  const newOutline = await createOutline(Number(projectId), data);
+                  setCurrentOutline(newOutline);
+                } else {
+                  // 否则调用更新API
+                  await updateOutline(currentOutline.id, data);
+                }
                 toast.success('保存成功');
               } catch (error) {
                 toast.error('保存失败');
@@ -181,11 +192,12 @@ export default function Outline() {
  */
 interface OutlineEditorProps {
   outline: any;
+  isNew: boolean;
   onUpdate: (data: any) => void;
   onBack: () => void;
 }
 
-function OutlineEditor({ outline, onUpdate, onBack }: OutlineEditorProps) {
+function OutlineEditor({ outline, isNew, onUpdate, onBack }: OutlineEditorProps) {
   const [formData, setFormData] = useState(outline);
 
   const handleSave = async () => {
@@ -206,7 +218,9 @@ function OutlineEditor({ outline, onUpdate, onBack }: OutlineEditorProps) {
           >
             {formData.is_active ? '已激活' : '设为当前'}
           </Button>
-          <Button onClick={handleSave}>保存</Button>
+          <Button onClick={handleSave}>
+            {isNew ? '创建并保存' : '保存'}
+          </Button>
         </div>
       </div>
 

@@ -60,21 +60,24 @@ export default function Chapter() {
   };
 
   // 创建新章节
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!projectId) return;
 
-    try {
-      await createChapter(Number(projectId), {
-        outline_id: undefined,
-        detailed_outline_id: undefined,
-        chapter_number: chapters.length + 1,
-        title: `第 ${chapters.length + 1} 章`,
-        content: '',
-      });
-      toast.success('创建成功');
-    } catch (error) {
-      toast.error('创建失败');
-    }
+    // 创建一个临时的本地章节对象，不调用API
+    const tempChapter = {
+      id: Date.now(), // 使用时间戳作为临时ID
+      project_id: Number(projectId),
+      outline_id: undefined,
+      detailed_outline_id: undefined,
+      chapter_number: chapters.length + 1,
+      title: `第 ${chapters.length + 1} 章`,
+      content: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setCurrentChapter(tempChapter);
+    setActiveTab('editor');
   };
 
   // 删除章节
@@ -165,9 +168,20 @@ export default function Chapter() {
             chapter={currentChapter}
             detailedOutlines={detailedOutlines}
             chapters={chapters}
+            isNew={!chapters.find(c => c.id === currentChapter.id)}
             onUpdate={async (data) => {
               try {
-                await updateChapter(currentChapter.id, data);
+                // 如果是新建的章节（临时ID），先调用创建API
+                if (!chapters.find(c => c.id === currentChapter.id)) {
+                  const newChapter = await createChapter(Number(projectId), {
+                    ...data,
+                    chapter_number: currentChapter.chapter_number,
+                  });
+                  setCurrentChapter(newChapter);
+                } else {
+                  // 否则调用更新API
+                  await updateChapter(currentChapter.id, data);
+                }
                 toast.success('保存成功');
               } catch (error) {
                 toast.error('保存失败');

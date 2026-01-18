@@ -55,24 +55,27 @@ export default function Character() {
   };
 
   // 创建新角色
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!projectId) return;
 
-    try {
-      await createCharacter(Number(projectId), {
-        name: '新角色',
-        age: undefined,
-        appearance: '',
-        personality: '',
-        background_story: '',
-        abilities: '',
-        growth_arc: '',
-        relationships: {},
-      });
-      toast.success('创建成功');
-    } catch (error) {
-      toast.error('创建失败');
-    }
+    // 创建一个临时的本地角色对象，不调用API
+    const tempCharacter = {
+      id: Date.now(), // 使用时间戳作为临时ID
+      project_id: Number(projectId),
+      name: '新角色',
+      age: undefined,
+      appearance: '',
+      personality: '',
+      background_story: '',
+      abilities: '',
+      growth_arc: '',
+      relationships: {},
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setCurrentCharacter(tempCharacter);
+    setActiveTab('editor');
   };
 
   // 删除角色
@@ -196,9 +199,17 @@ export default function Character() {
         {activeTab === 'editor' && currentCharacter && (
           <CharacterEditor
             character={currentCharacter}
+            isNew={!characters.find(c => c.id === currentCharacter.id)}
             onUpdate={async (data) => {
               try {
-                await updateCharacter(currentCharacter.id, data);
+                // 如果是新建的角色（临时ID），先调用创建API
+                if (!characters.find(c => c.id === currentCharacter.id)) {
+                  const newCharacter = await createCharacter(Number(projectId), data);
+                  setCurrentCharacter(newCharacter);
+                } else {
+                  // 否则调用更新API
+                  await updateCharacter(currentCharacter.id, data);
+                }
                 toast.success('保存成功');
               } catch (error) {
                 toast.error('保存失败');
@@ -220,11 +231,12 @@ export default function Character() {
  */
 interface CharacterEditorProps {
   character: any;
+  isNew: boolean;
   onUpdate: (data: any) => void;
   onBack: () => void;
 }
 
-function CharacterEditor({ character, onUpdate, onBack }: CharacterEditorProps) {
+function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditorProps) {
   const [formData, setFormData] = useState(character);
 
   const handleChange = (field: string, value: any) => {
@@ -242,7 +254,9 @@ function CharacterEditor({ character, onUpdate, onBack }: CharacterEditorProps) 
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <Button onClick={handleSave}>保存</Button>
+        <Button onClick={handleSave}>
+          {isNew ? '创建并保存' : '保存'}
+        </Button>
       </div>
 
       {/* 表单 */}

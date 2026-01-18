@@ -15,6 +15,7 @@ interface ChapterEditorWrapperProps {
   chapter: Chapter;
   detailedOutlines: any[];
   chapters: Chapter[];
+  isNew: boolean;
   onUpdate: (data: any) => void;
   onBack: () => void;
   onSelectChapter: (id: number) => void;
@@ -24,6 +25,7 @@ export const ChapterEditorWrapper: React.FC<ChapterEditorWrapperProps> = ({
   chapter,
   detailedOutlines,
   chapters,
+  isNew,
   onUpdate,
   onBack,
   onSelectChapter,
@@ -94,7 +96,7 @@ export const ChapterEditorWrapper: React.FC<ChapterEditorWrapperProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? '保存中...' : '保存'}
+            {isSaving ? '保存中...' : (isNew ? '创建并保存' : '保存')}
           </Button>
         </div>
       </div>

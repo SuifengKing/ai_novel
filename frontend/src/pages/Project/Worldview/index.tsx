@@ -54,22 +54,26 @@ export default function Worldview() {
   };
 
   // 创建新世界观
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!projectId) return;
 
-    try {
-      await createWorldview(Number(projectId), {
-        era_background: '',
-        geography: '',
-        social_structure: '',
-        culture_customs: '',
-        internal_rules: '',
-        is_active: false,
-      });
-      toast.success('创建成功');
-    } catch (error) {
-      toast.error('创建失败');
-    }
+    // 创建一个临时的本地世界观对象，不调用API
+    const tempWorldview = {
+      id: Date.now(), // 使用时间戳作为临时ID
+      project_id: Number(projectId),
+      version: 1,
+      era_background: '',
+      geography: '',
+      social_structure: '',
+      culture_customs: '',
+      internal_rules: '',
+      is_active: false,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    setCurrentWorldview(tempWorldview);
+    setActiveTab('editor');
   };
 
   // 删除世界观
@@ -169,9 +173,17 @@ export default function Worldview() {
         {activeTab === 'editor' && currentWorldview && (
           <WorldviewEditor
             worldview={currentWorldview}
+            isNew={!worldviews.find(w => w.id === currentWorldview.id)}
             onUpdate={async (data) => {
               try {
-                await updateWorldview(currentWorldview.id, data);
+                // 如果是新建的世界观（临时ID），先调用创建API
+                if (!worldviews.find(w => w.id === currentWorldview.id)) {
+                  const newWorldview = await createWorldview(Number(projectId), data);
+                  setCurrentWorldview(newWorldview);
+                } else {
+                  // 否则调用更新API
+                  await updateWorldview(currentWorldview.id, data);
+                }
                 toast.success('保存成功');
               } catch (error) {
                 toast.error('保存失败');
@@ -193,11 +205,12 @@ export default function Worldview() {
  */
 interface WorldviewEditorProps {
   worldview: any;
+  isNew: boolean;
   onUpdate: (data: any) => void;
   onBack: () => void;
 }
 
-function WorldviewEditor({ worldview, onUpdate, onBack }: WorldviewEditorProps) {
+function WorldviewEditor({ worldview, isNew, onUpdate, onBack }: WorldviewEditorProps) {
   const [activeTab, setActiveTab] = useState('era_background');
   const [formData, setFormData] = useState(worldview);
 
@@ -220,7 +233,9 @@ function WorldviewEditor({ worldview, onUpdate, onBack }: WorldviewEditorProps) 
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <Button onClick={handleSave}>保存</Button>
+        <Button onClick={handleSave}>
+          {isNew ? '创建并保存' : '保存'}
+        </Button>
       </div>
 
       {/* 标签页 */}
