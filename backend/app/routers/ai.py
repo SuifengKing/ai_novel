@@ -3,7 +3,8 @@ AI功能API路由
 提供AI配置、对话和生成器功能接口
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, Body
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 import json
 from openai import OpenAI
@@ -37,6 +38,20 @@ from app.schemas.ai_chat_message import (
     AIChatMessageResponse,
     AIChatMessageListResponse,
     AIChatMessageQueryParams
+)
+from app.schemas.ai_generator import (
+    InspirationGeneratorRequest,
+    InspirationGeneratorResponse,
+    WorldviewGeneratorRequest,
+    WorldviewGeneratorResponse,
+    CharacterGeneratorRequest,
+    CharacterGeneratorResponse,
+    OutlineGeneratorRequest,
+    OutlineGeneratorResponse,
+    DetailedOutlineGeneratorRequest,
+    DetailedOutlineGeneratorResponse,
+    ChapterGeneratorRequest,
+    ChapterGeneratorResponse
 )
 from app.utils.response import success_response
 
@@ -559,3 +574,322 @@ def get_chat_messages(
     )
 
     return success_response(data=list_response, message="获取成功", code=200)
+
+
+# ==================== AI生成器功能 ====================
+
+@router.post(
+    "/ai/inspiration-generator",
+    summary="灵感生成器",
+    description="根据用户输入的想法或关键词，生成故事情节或角色设定"
+)
+def generate_inspirations(
+    request_data: InspirationGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    灵感生成器
+    
+    根据用户输入的想法或关键词，生成多个富有创意的故事情节或角色设定
+    """
+    try:
+        # 调用服务生成灵感
+        inspirations = AIService.generate_inspirations(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            input_text=request_data.input,
+            count=request_data.count,
+            model_name=request_data.model_name or "gpt-3.5-turbo"
+        )
+        
+        # 构建响应
+        response_data = InspirationGeneratorResponse(inspirations=inspirations)
+        
+        return success_response(
+            data=response_data,
+            message="灵感生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/ai/worldview-generator",
+    summary="世界观生成器",
+    description="根据项目信息，生成完整的世界观设定"
+)
+def generate_worldview(
+    request_data: WorldviewGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    世界观生成器
+    
+    根据项目信息，生成包含时代背景、地理环境、社会结构、文化风俗和内部逻辑规则的世界观设定
+    """
+    try:
+        # 调用服务生成世界观
+        worldview = AIService.generate_worldview(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            project_id=request_data.project_id,
+            model_name=request_data.model_name or "gpt-3.5-turbo"
+        )
+        
+        # 构建响应
+        response_data = WorldviewGeneratorResponse(**worldview)
+        
+        return success_response(
+            data=response_data,
+            message="世界观生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/ai/character-generator",
+    summary="角色生成器",
+    description="根据项目信息和世界观，生成丰满立体的角色档案"
+)
+def generate_character(
+    request_data: CharacterGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    角色生成器
+    
+    根据项目信息和世界观设定，生成包含姓名、外貌、性格、背景等信息的角色档案
+    """
+    try:
+        # 调用服务生成角色
+        character = AIService.generate_character(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            project_id=request_data.project_id,
+            character_type=request_data.character_type or "protagonist",
+            model_name=request_data.model_name or "gpt-3.5-turbo"
+        )
+        
+        # 构建响应
+        response_data = CharacterGeneratorResponse(**character)
+        
+        return success_response(
+            data=response_data,
+            message="角色生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/ai/outline-generator",
+    summary="大纲生成器",
+    description="根据项目信息、世界观和角色，生成完整的故事大纲"
+)
+def generate_outline(
+    request_data: OutlineGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    大纲生成器
+    
+    根据项目信息、世界观设定和角色信息，生成包含故事开端、发展、高潮和结局的大纲
+    """
+    try:
+        # 调用服务生成大纲
+        outline = AIService.generate_outline(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            project_id=request_data.project_id,
+            character_ids=request_data.character_ids or [],
+            model_name=request_data.model_name or "gpt-3.5-turbo"
+        )
+        
+        # 构建响应
+        response_data = OutlineGeneratorResponse(**outline)
+        
+        return success_response(
+            data=response_data,
+            message="大纲生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/ai/detailed-outline-generator",
+    summary="细纲生成器",
+    description="根据大纲信息，生成详细的章节细纲"
+)
+def generate_detailed_outline(
+    request_data: DetailedOutlineGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    细纲生成器
+    
+    根据大纲信息，为指定数量的章节生成详细的细纲，包含章节标题、场景设置、情节发展等
+    """
+    try:
+        # 调用服务生成细纲
+        detailed_outlines = AIService.generate_detailed_outline(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            project_id=request_data.project_id,
+            outline_id=request_data.outline_id,
+            chapter_count=request_data.chapter_count,
+            model_name=request_data.model_name or "gpt-3.5-turbo"
+        )
+        
+        # 构建响应
+        response_data = DetailedOutlineGeneratorResponse(detailed_outlines=detailed_outlines)
+        
+        return success_response(
+            data=response_data,
+            message="细纲生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/ai/chapter-generator",
+    summary="章节生成器",
+    description="根据细纲和前文内容，生成完整的章节内容"
+)
+def generate_chapter(
+    request_data: ChapterGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    章节生成器
+    
+    根据细纲内容和前几章的上下文，撰写完整的章节内容
+    """
+    try:
+        # 调用服务生成章节
+        chapter = AIService.generate_chapter(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            project_id=request_data.project_id,
+            detailed_outline_id=request_data.detailed_outline_id,
+            context_chapter_count=request_data.context_chapter_count,
+            model_name=request_data.model_name or "gpt-3.5-turbo"
+        )
+        
+        # 构建响应
+        response_data = ChapterGeneratorResponse(**chapter)
+        
+        return success_response(
+            data=response_data,
+            message="章节生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
+    "/ai/chapter-generator-stream",
+    summary="章节生成器（流式输出）",
+    description="根据细纲和前文内容，实时生成完整的章节内容，使用流式输出"
+)
+def generate_chapter_stream(
+    api_config_id: int = Body(..., embed=True, description="AI配置ID"),
+    project_id: int = Body(..., embed=True, description="项目ID"),
+    detailed_outline_id: int = Body(..., embed=True, description="细纲ID"),
+    context_chapter_count: int = Body(0, embed=True, ge=0, le=10, description="前几章数量"),
+    model_name: str = Body("gpt-3.5-turbo", embed=True, description="模型名称"),
+    db: Session = Depends(get_db)
+):
+    """
+    章节生成器（流式输出）
+    
+    根据细纲内容和前几章的上下文，实时撰写完整的章节内容
+    使用流式输出，可以边生成边显示，避免超时
+    """
+    try:
+        # 获取项目信息
+        from app.services.project_service import ProjectService
+        project = ProjectService.get_project_by_id(db, project_id)
+        if not project:
+            raise HTTPException(status_code=404, detail="项目不存在")
+        
+        project_info = {
+            'name': project.name,
+            'genre': project.genre or ''
+        }
+        
+        # 获取世界观列表
+        from app.services.worldview_service import WorldviewService
+        from app.schemas.ai_chat_message import AIChatMessageQueryParams
+        worldviews, _ = WorldviewService.get_worldviews_by_project(
+            db,
+            project_id,
+            AIChatMessageQueryParams(page=1, page_size=1, sort_by="created_at", sort_order="desc")
+        )
+        worldview = worldviews[0] if worldviews else None
+        worldview_dict = {
+            'era_background': worldview.era_background if worldview else '',
+            'internal_rules': worldview.internal_rules if worldview else ''
+        }
+        
+        # 获取细纲信息
+        from app.services.detailed_outline_service import DetailedOutlineService
+        detailed_outline = DetailedOutlineService.get_detailed_outline_by_id(db, detailed_outline_id)
+        if not detailed_outline:
+            raise HTTPException(status_code=404, detail="细纲不存在")
+        
+        detailed_outline_content = detailed_outline.content or ''
+        
+        # 获取前几章内容作为上下文
+        from app.services.chapter_service import ChapterService
+        from app.schemas.chapter import ChapterQueryParams
+        previous_chapters = []
+        if context_chapter_count > 0:
+            previous_chapters, _ = ChapterService.get_chapters_by_project(
+                db,
+                project_id,
+                ChapterQueryParams(page=1, page_size=context_chapter_count, sort_by="chapter_number", sort_order="desc")
+            )
+        previous_content = ''
+        for i, chapter in enumerate(previous_chapters[-context_chapter_count:] if context_chapter_count > 0 else []):
+            if chapter.content:
+                previous_content += f"\n\n第{chapter.chapter_number}章：{chapter.title}\n{chapter.content}"
+        
+        # 构建提示词
+        from app.utils.prompt_builder import PromptBuilder
+        prompt = PromptBuilder.build_chapter_prompt(
+            project_info, worldview_dict, [], detailed_outline_content, previous_content
+        )
+        
+        # 生成流式响应
+        def generate():
+            """生成流式响应"""
+            try:
+                for chunk in AIService.call_ai_api_stream(db, api_config_id, model_name, prompt):
+                    # 发送内容片段
+                    yield chunk
+            except Exception as e:
+                yield f"\n\n[错误]: {str(e)}"
+        
+        # 返回流式响应
+        return StreamingResponse(
+            generate(),
+            media_type="text/plain",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no"
+            }
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))

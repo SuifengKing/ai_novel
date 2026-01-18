@@ -863,3 +863,347 @@ class TestRealAIChat:
         data = message_response.json()
         assert data["code"] == 201
         assert len(data["data"]["content"]) > 0
+
+
+class TestAIGenerators:
+    """AI生成器测试类 - 测试所有生成器功能"""
+
+    def test_inspiration_generator(self, client: TestClient):
+        """
+        测试灵感生成器
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            使用真实的OpenAI API生成灵感
+            验证生成的灵感列表不为空
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 调用灵感生成器
+        request_data = {
+            "api_config_id": config_id,
+            "input": "一个关于修仙的故事",
+            "count": 3,
+            "model_name": "glm-4.6"
+        }
+        response = client.post("/api/v1/ai/inspiration-generator", json=request_data)
+
+        print(f"\n=== 灵感生成器测试 ===")
+        print(f"响应状态码: {response.status_code}")
+        print(f"响应内容: {response.json()}")
+
+        # 验证响应
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == 200
+        assert "data" in data
+        assert "inspirations" in data["data"]
+        assert len(data["data"]["inspirations"]) > 0
+
+        # 验证每个灵感都有必需的字段
+        for inspiration in data["data"]["inspirations"]:
+            assert "type" in inspiration
+            assert "content" in inspiration
+            assert len(inspiration["content"]) > 0
+
+    def test_worldview_generator(self, client: TestClient):
+        """
+        测试世界观生成器
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            使用真实的OpenAI API生成世界观
+            验证生成的世界观包含所有必需字段
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建项目
+        project_data = {
+            "name": "修仙测试项目",
+            "theme": "修仙世界",
+            "genre": "玄幻",
+            "description": "一个关于修仙的故事"
+        }
+        project_response = client.post("/api/v1/projects", json=project_data)
+        project_id = project_response.json()["data"]["id"]
+
+        # 调用世界观生成器
+        request_data = {
+            "api_config_id": config_id,
+            "project_id": project_id,
+            "model_name": "glm-4.6"
+        }
+        response = client.post("/api/v1/ai/worldview-generator", json=request_data)
+
+        print(f"\n=== 世界观生成器测试 ===")
+        print(f"响应状态码: {response.status_code}")
+        print(f"响应内容: {response.json()}")
+
+        # 验证响应
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == 200
+        assert "data" in data
+        assert "era_background" in data["data"]
+        assert "geography" in data["data"]
+        assert "social_structure" in data["data"]
+        assert "culture_customs" in data["data"]
+        assert "internal_rules" in data["data"]
+
+    def test_character_generator(self, client: TestClient):
+        """
+        测试角色生成器
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            使用真实的OpenAI API生成角色
+            验证生成的角色包含所有必需字段
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建项目
+        project_data = {
+            "name": "修仙测试项目",
+            "theme": "修仙世界",
+            "genre": "玄幻",
+            "description": "一个关于修仙的故事"
+        }
+        project_response = client.post("/api/v1/projects", json=project_data)
+        project_id = project_response.json()["data"]["id"]
+
+        # 调用角色生成器
+        request_data = {
+            "api_config_id": config_id,
+            "project_id": project_id,
+            "character_type": "protagonist",
+            "model_name": "glm-4.6"
+        }
+        response = client.post("/api/v1/ai/character-generator", json=request_data)
+
+        print(f"\n=== 角色生成器测试 ===")
+        print(f"响应状态码: {response.status_code}")
+        print(f"响应内容: {response.json()}")
+
+        # 验证响应
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == 200
+        assert "data" in data
+        assert "name" in data["data"]
+        assert "appearance" in data["data"]
+        assert "personality" in data["data"]
+        assert "background_story" in data["data"]
+        assert len(data["data"]["name"]) > 0
+
+    def test_outline_generator(self, client: TestClient):
+        """
+        测试大纲生成器
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            使用真实的OpenAI API生成大纲
+            验证生成的大纲包含内容和结构
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建项目
+        project_data = {
+            "name": "修仙测试项目",
+            "theme": "修仙世界",
+            "genre": "玄幻",
+            "description": "一个关于修仙的故事"
+        }
+        project_response = client.post("/api/v1/projects", json=project_data)
+        project_id = project_response.json()["data"]["id"]
+
+        # 调用大纲生成器
+        request_data = {
+            "api_config_id": config_id,
+            "project_id": project_id,
+            "character_ids": [],
+            "model_name": "glm-4.6"
+        }
+        response = client.post("/api/v1/ai/outline-generator", json=request_data)
+
+        print(f"\n=== 大纲生成器测试 ===")
+        print(f"响应状态码: {response.status_code}")
+        print(f"响应内容: {response.json()}")
+
+        # 验证响应
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == 200
+        assert "data" in data
+        assert "content" in data["data"]
+        assert "structure" in data["data"]
+        assert len(data["data"]["content"]) > 0
+
+    def test_detailed_outline_generator(self, client: TestClient):
+        """
+        测试细纲生成器
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            使用真实的OpenAI API生成细纲
+            验证生成的细纲列表不为空
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建项目
+        project_data = {
+            "name": "修仙测试项目",
+            "theme": "修仙世界",
+            "genre": "玄幻",
+            "description": "一个关于修仙的故事"
+        }
+        project_response = client.post("/api/v1/projects", json=project_data)
+        project_id = project_response.json()["data"]["id"]
+
+        # 创建大纲
+        outline_data = {
+            "title": "测试大纲",
+            "content": "这是一个测试大纲"
+        }
+        outline_response = client.post(f"/api/v1/projects/{project_id}/outlines", json=outline_data)
+        outline_id = outline_response.json()["data"]["id"]
+
+        # 调用细纲生成器（生成2章）
+        request_data = {
+            "api_config_id": config_id,
+            "project_id": project_id,
+            "outline_id": outline_id,
+            "chapter_count": 2,
+            "model_name": "glm-4.6"
+        }
+        response = client.post("/api/v1/ai/detailed-outline-generator", json=request_data)
+
+        print(f"\n=== 细纲生成器测试 ===")
+        print(f"响应状态码: {response.status_code}")
+        print(f"响应内容: {response.json()}")
+
+        # 验证响应
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == 200
+        assert "data" in data
+        assert "detailed_outlines" in data["data"]
+        assert len(data["data"]["detailed_outlines"]) == 2
+
+        # 验证每个细纲都有必需的字段
+        for detailed_outline in data["data"]["detailed_outlines"]:
+            assert "chapter_number" in detailed_outline
+            assert "content" in detailed_outline
+            assert len(detailed_outline["content"]) > 0
+
+    def test_chapter_generator(self, client: TestClient):
+        """
+        测试章节生成器
+
+        Args:
+            client: 测试客户端
+
+        Note:
+            使用真实的OpenAI API生成章节
+            验证生成的章节包含标题和内容
+        """
+        # 创建AI配置
+        config_data = {
+            "provider_name": "iFlow",
+            "api_url": "https://apis.iflow.cn/v1",
+            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
+            "is_enabled": True
+        }
+        config_response = client.post("/api/v1/ai/api-configs", json=config_data)
+        config_id = config_response.json()["data"]["id"]
+
+        # 创建项目
+        project_data = {
+            "name": "修仙测试项目",
+            "theme": "修仙世界",
+            "genre": "玄幻",
+            "description": "一个关于修仙的故事"
+        }
+        project_response = client.post("/api/v1/projects", json=project_data)
+        project_id = project_response.json()["data"]["id"]
+
+        # 创建细纲
+        detailed_outline_data = {
+            "chapter_number": 1,
+            "content": "第一章：少年林凡\n\n林凡是一个山村少年，拥有罕见的修炼天赋。"
+        }
+        detailed_outline_response = client.post(f"/api/v1/projects/{project_id}/detailed-outlines", json=detailed_outline_data)
+        detailed_outline_id = detailed_outline_response.json()["data"]["id"]
+
+        # 调用章节生成器
+        request_data = {
+            "api_config_id": config_id,
+            "project_id": project_id,
+            "detailed_outline_id": detailed_outline_id,
+            "context_chapter_count": 0,
+            "model_name": "glm-4.6"
+        }
+        response = client.post("/api/v1/ai/chapter-generator", json=request_data)
+
+        print(f"\n=== 章节生成器测试 ===")
+        print(f"响应状态码: {response.status_code}")
+        print(f"响应内容: {response.json()}")
+
+        # 验证响应
+        assert response.status_code == 200
+        data = response.json()
+        assert data["code"] == 200
+        assert "data" in data
+        assert "chapter_number" in data["data"]
+        assert "title" in data["data"]
+        assert "content" in data["data"]
+        assert len(data["data"]["content"]) > 0
