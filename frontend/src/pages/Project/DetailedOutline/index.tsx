@@ -1,0 +1,265 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useDetailedOutlineStore } from '@/stores/detailedOutlineStore';
+import { useOutlineStore } from '@/stores/outlineStore';
+import Button from '@/components/common/Button';
+import Card from '@/components/common/Card';
+import Loading from '@/components/common/Loading';
+import { formatDate } from '@/utils/date';
+import toast from '@/utils/toast';
+
+/**
+ * 细纲管理页面
+ */
+export default function DetailedOutline() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
+
+  const {
+    detailedOutlines,
+    currentDetailedOutline,
+    loading,
+    error,
+    fetchDetailedOutlines,
+    fetchDetailedOutline,
+    createDetailedOutline,
+    updateDetailedOutline,
+    deleteDetailedOutline,
+    setCurrentDetailedOutline,
+  } = useDetailedOutlineStore();
+
+  const { outlines, fetchOutlines } = useOutlineStore();
+
+  // 加载细纲列表和大纲列表
+  useEffect(() => {
+    if (projectId) {
+      fetchDetailedOutlines(Number(projectId));
+      fetchOutlines(Number(projectId));
+    }
+  }, [projectId, fetchDetailedOutlines, fetchOutlines]);
+
+  // 显示错误
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // 选择细纲
+  const handleSelect = async (id: number) => {
+    try {
+      await fetchDetailedOutline(id);
+      setActiveTab('editor');
+    } catch (error) {
+      toast.error('加载细纲失败');
+    }
+  };
+
+  // 创建新细纲
+  const handleCreate = async () => {
+    if (!projectId) return;
+
+    try {
+      await createDetailedOutline(Number(projectId), {
+        outline_id: undefined,
+        chapter_number: 1,
+        content: '',
+      });
+      toast.success('创建成功');
+    } catch (error) {
+      toast.error('创建失败');
+    }
+  };
+
+  // 删除细纲
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteDetailedOutline(id);
+      toast.success('删除成功');
+    } catch (error) {
+      toast.error('删除失败');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loading />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 头部操作栏 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">细纲管理</h1>
+        <Button onClick={handleCreate}>新建细纲</Button>
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1 overflow-auto p-6 bg-gray-50 dark:bg-gray-900">
+        {activeTab === 'list' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {detailedOutlines.map((detailedOutline) => (
+              <Card
+                key={detailedOutline.id}
+                className="cursor-pointer hover:shadow-xl hover:border-blue-400 transition-all duration-300 transform hover:-translate-y-1"
+                onClick={() => handleSelect(detailedOutline.id)}
+              >
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">📄</span>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          第 {detailedOutline.chapter_number} 章
+                        </h3>
+                      </div>
+                      {detailedOutline.outline_id && (
+                        <span className="inline-block px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded dark:bg-purple-900 dark:text-purple-200">
+                          关联大纲 #{detailedOutline.outline_id}
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(detailedOutline.id);
+                      }}
+                    >
+                      删除
+                    </Button>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                      {detailedOutline.content || '暂无内容'}
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      创建时间：{formatDate(detailedOutline.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+            {detailedOutlines.length === 0 && (
+              <div className="col-span-full text-center py-16 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                <div className="text-6xl mb-4">📄</div>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">暂无细纲</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">点击上方按钮创建第一个细纲</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'editor' && currentDetailedOutline && (
+          <DetailedOutlineEditor
+            detailedOutline={currentDetailedOutline}
+            outlines={outlines}
+            onUpdate={async (data) => {
+              try {
+                await updateDetailedOutline(currentDetailedOutline.id, data);
+                toast.success('保存成功');
+              } catch (error) {
+                toast.error('保存失败');
+              }
+            }}
+            onBack={() => {
+              setActiveTab('list');
+              setCurrentDetailedOutline(null);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 细纲编辑器组件
+ */
+interface DetailedOutlineEditorProps {
+  detailedOutline: any;
+  outlines: any[];
+  onUpdate: (data: any) => void;
+  onBack: () => void;
+}
+
+function DetailedOutlineEditor({ detailedOutline, outlines, onUpdate, onBack }: DetailedOutlineEditorProps) {
+  const [formData, setFormData] = useState(detailedOutline);
+
+  const handleSave = async () => {
+    await onUpdate(formData);
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+      {/* 头部 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+          ← 返回列表
+        </Button>
+        <Button onClick={handleSave}>保存</Button>
+      </div>
+
+      {/* 表单 */}
+      <div className="flex-1 overflow-auto p-6">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              关联大纲
+            </label>
+            <select
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.outline_id || ''}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  outline_id: e.target.value ? Number(e.target.value) : undefined,
+                })
+              }
+            >
+              <option value="">选择大纲...</option>
+              {outlines.map((outline) => (
+                <option key={outline.id} value={outline.id}>
+                  大纲 #{outline.id}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              章节编号
+            </label>
+            <input
+              type="number"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.chapter_number}
+              onChange={(e) => setFormData({ ...formData, chapter_number: Number(e.target.value) })}
+              placeholder="请输入章节编号"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              细纲内容
+            </label>
+            <textarea
+              className="w-full h-96 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.content}
+              onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+              placeholder="详细描述本章节的情节发展、人物互动、场景转换等..."
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

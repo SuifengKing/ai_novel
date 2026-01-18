@@ -1,0 +1,224 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useOutlineStore } from '@/stores/outlineStore';
+import Button from '@/components/common/Button';
+import Card from '@/components/common/Card';
+import Loading from '@/components/common/Loading';
+import { formatDate } from '@/utils/date';
+import toast from '@/utils/toast';
+
+/**
+ * 大纲管理页面
+ */
+export default function Outline() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
+
+  const {
+    outlines,
+    currentOutline,
+    loading,
+    error,
+    fetchOutlines,
+    fetchOutline,
+    createOutline,
+    updateOutline,
+    deleteOutline,
+    setCurrentOutline,
+  } = useOutlineStore();
+
+  // 加载大纲列表
+  useEffect(() => {
+    if (projectId) {
+      fetchOutlines(Number(projectId));
+    }
+  }, [projectId, fetchOutlines]);
+
+  // 显示错误
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // 选择大纲
+  const handleSelect = async (id: number) => {
+    try {
+      await fetchOutline(id);
+      setActiveTab('editor');
+    } catch (error) {
+      toast.error('加载大纲失败');
+    }
+  };
+
+  // 创建新大纲
+  const handleCreate = async () => {
+    if (!projectId) return;
+
+    try {
+      await createOutline(Number(projectId), {
+        content: '',
+        structure: null,
+        is_active: false,
+      });
+      toast.success('创建成功');
+    } catch (error) {
+      toast.error('创建失败');
+    }
+  };
+
+  // 删除大纲
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteOutline(id);
+      toast.success('删除成功');
+    } catch (error) {
+      toast.error('删除失败');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loading />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 头部操作栏 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">大纲管理</h1>
+        <Button onClick={handleCreate}>新建大纲</Button>
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1 overflow-auto p-6 bg-gray-50 dark:bg-gray-900">
+        {activeTab === 'list' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {outlines.map((outline) => (
+              <Card
+                key={outline.id}
+                className="cursor-pointer hover:shadow-xl hover:border-blue-400 transition-all duration-300 transform hover:-translate-y-1"
+                onClick={() => handleSelect(outline.id)}
+              >
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">📝</span>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          大纲 #{outline.id}
+                        </h3>
+                      </div>
+                      {outline.is_active && (
+                        <span className="inline-block px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded dark:bg-green-900 dark:text-green-200">
+                          当前激活
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(outline.id);
+                      }}
+                    >
+                      删除
+                    </Button>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                      {outline.content || '暂无内容'}
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      创建时间：{formatDate(outline.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+            {outlines.length === 0 && (
+              <div className="col-span-full text-center py-16 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                <div className="text-6xl mb-4">📝</div>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">暂无大纲</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">点击上方按钮创建第一个大纲</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'editor' && currentOutline && (
+          <OutlineEditor
+            outline={currentOutline}
+            onUpdate={async (data) => {
+              try {
+                await updateOutline(currentOutline.id, data);
+                toast.success('保存成功');
+              } catch (error) {
+                toast.error('保存失败');
+              }
+            }}
+            onBack={() => {
+              setActiveTab('list');
+              setCurrentOutline(null);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 大纲编辑器组件
+ */
+interface OutlineEditorProps {
+  outline: any;
+  onUpdate: (data: any) => void;
+  onBack: () => void;
+}
+
+function OutlineEditor({ outline, onUpdate, onBack }: OutlineEditorProps) {
+  const [formData, setFormData] = useState(outline);
+
+  const handleSave = async () => {
+    await onUpdate(formData);
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+      {/* 头部 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+          ← 返回列表
+        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant={formData.is_active ? 'primary' : 'secondary'}
+            onClick={() => setFormData({ ...formData, is_active: !formData.is_active })}
+          >
+            {formData.is_active ? '已激活' : '设为当前'}
+          </Button>
+          <Button onClick={handleSave}>保存</Button>
+        </div>
+      </div>
+
+      {/* 编辑区域 */}
+      <div className="flex-1 p-6">
+        <textarea
+          className="w-full h-full min-h-[600px] p-4 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white font-mono text-sm leading-relaxed"
+          value={formData.content || ''}
+          onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+          placeholder="请输入大纲内容，支持Markdown格式..."
+        />
+      </div>
+    </div>
+  );
+}

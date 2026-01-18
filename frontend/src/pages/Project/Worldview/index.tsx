@@ -1,0 +1,259 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useWorldviewStore } from '@/stores/worldviewStore';
+import Button from '@/components/common/Button';
+import Card from '@/components/common/Card';
+import Loading from '@/components/common/Loading';
+import { formatDate } from '@/utils/date';
+import toast from '@/utils/toast';
+
+/**
+ * 世界观管理页面
+ */
+export default function Worldview() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
+
+  const {
+    worldviews,
+    currentWorldview,
+    loading,
+    error,
+    fetchWorldviews,
+    fetchWorldview,
+    createWorldview,
+    updateWorldview,
+    deleteWorldview,
+    setCurrentWorldview,
+  } = useWorldviewStore();
+
+  // 加载世界观列表
+  useEffect(() => {
+    if (projectId) {
+      fetchWorldviews(Number(projectId));
+    }
+  }, [projectId, fetchWorldviews]);
+
+  // 显示错误
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // 选择世界观
+  const handleSelect = async (id: number) => {
+    try {
+      await fetchWorldview(id);
+      setActiveTab('editor');
+    } catch (error) {
+      toast.error('加载世界观失败');
+    }
+  };
+
+  // 创建新世界观
+  const handleCreate = async () => {
+    if (!projectId) return;
+
+    try {
+      await createWorldview(Number(projectId), {
+        era_background: '',
+        geography: '',
+        social_structure: '',
+        culture_customs: '',
+        internal_rules: '',
+        is_active: false,
+      });
+      toast.success('创建成功');
+    } catch (error) {
+      toast.error('创建失败');
+    }
+  };
+
+  // 删除世界观
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteWorldview(id);
+      toast.success('删除成功');
+    } catch (error) {
+      toast.error('删除失败');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loading />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 头部操作栏 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">世界观管理</h1>
+        <Button onClick={handleCreate}>新建世界观</Button>
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1 overflow-auto p-6 bg-gray-50 dark:bg-gray-900">
+        {activeTab === 'list' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {worldviews.map((worldview) => (
+              <Card
+                key={worldview.id}
+                className="cursor-pointer hover:shadow-xl hover:border-blue-400 transition-all duration-300 transform hover:-translate-y-1"
+                onClick={() => handleSelect(worldview.id)}
+              >
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">🌍</span>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          世界观 #{worldview.id}
+                        </h3>
+                      </div>
+                      {worldview.is_active && (
+                        <span className="inline-block px-2 py-1 text-xs font-medium text-green-800 bg-green-100 rounded-full dark:bg-green-900 dark:text-green-200">
+                          当前激活
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(worldview.id);
+                      }}
+                    >
+                      删除
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">时代背景</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                        {worldview.era_background || '暂无内容'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">地理环境</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                        {worldview.geography || '暂无内容'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      创建时间：{formatDate(worldview.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+            {worldviews.length === 0 && (
+              <div className="col-span-full text-center py-16 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                <div className="text-6xl mb-4">📝</div>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">暂无世界观</p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">点击上方按钮创建第一个世界观</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'editor' && currentWorldview && (
+          <WorldviewEditor
+            worldview={currentWorldview}
+            onUpdate={async (data) => {
+              try {
+                await updateWorldview(currentWorldview.id, data);
+                toast.success('保存成功');
+              } catch (error) {
+                toast.error('保存失败');
+              }
+            }}
+            onBack={() => {
+              setActiveTab('list');
+              setCurrentWorldview(null);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 世界观编辑器组件
+ */
+interface WorldviewEditorProps {
+  worldview: any;
+  onUpdate: (data: any) => void;
+  onBack: () => void;
+}
+
+function WorldviewEditor({ worldview, onUpdate, onBack }: WorldviewEditorProps) {
+  const [activeTab, setActiveTab] = useState('era_background');
+  const [formData, setFormData] = useState(worldview);
+
+  const tabs = [
+    { key: 'era_background', label: '时代背景', icon: '🏛️' },
+    { key: 'geography', label: '地理环境', icon: '🗺️' },
+    { key: 'social_structure', label: '社会结构', icon: '🏛️' },
+    { key: 'culture_customs', label: '文化风俗', icon: '🎭' },
+    { key: 'internal_rules', label: '内部逻辑规则', icon: '⚙️' },
+  ];
+
+  const handleSave = async () => {
+    await onUpdate(formData);
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+      {/* 头部 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+          ← 返回列表
+        </Button>
+        <Button onClick={handleSave}>保存</Button>
+      </div>
+
+      {/* 标签页 */}
+      <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-6">
+        <nav className="flex space-x-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.key}
+              className={`py-3 px-4 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
+                activeTab === tab.key
+                  ? 'border-blue-500 text-blue-600 dark:text-blue-400 bg-white dark:bg-gray-800 rounded-t-lg'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
+              }`}
+              onClick={() => setActiveTab(tab.key)}
+            >
+              <span>{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {/* 编辑区域 */}
+      <div className="flex-1 p-6">
+        <div className="h-full">
+          <textarea
+            className="w-full h-full min-h-[500px] p-4 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white dark:border-gray-600 text-sm leading-relaxed"
+            value={formData[activeTab] || ''}
+            onChange={(e) => setFormData({ ...formData, [activeTab]: e.target.value })}
+            placeholder={`请输入${tabs.find((t) => t.key === activeTab)?.label}...`}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

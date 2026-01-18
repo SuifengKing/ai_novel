@@ -1,9 +1,18 @@
 /**
- * 类型定义统一导出
+ * 菜单项类型
  */
+export interface MenuItem {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  path: string;
+}
 
-// 项目相关类型
+// 导出所有类型
 export * from './project';
-
-// AI相关类型
+export * from './worldview';
+export * from './character';
+export * from './scene';
+export * from './outline';
+export * from './chapter';
 export * from './ai';

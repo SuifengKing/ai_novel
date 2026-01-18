@@ -1,0 +1,292 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useSceneStore } from '@/stores/sceneStore';
+import Button from '@/components/common/Button';
+import Card from '@/components/common/Card';
+import Loading from '@/components/common/Loading';
+import { formatDate } from '@/utils/date';
+import toast from '@/utils/toast';
+
+/**
+ * 场景管理页面
+ */
+export default function Scene() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState('');
+
+  const {
+    scenes,
+    currentScene,
+    loading,
+    error,
+    fetchScenes,
+    fetchScene,
+    createScene,
+    updateScene,
+    deleteScene,
+    setCurrentScene,
+  } = useSceneStore();
+
+  // 加载场景列表
+  useEffect(() => {
+    if (projectId) {
+      fetchScenes(Number(projectId));
+    }
+  }, [projectId, fetchScenes]);
+
+  // 显示错误
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // 选择场景
+  const handleSelect = async (id: number) => {
+    try {
+      await fetchScene(id);
+      setActiveTab('editor');
+    } catch (error) {
+      toast.error('加载场景失败');
+    }
+  };
+
+  // 创建新场景
+  const handleCreate = async () => {
+    if (!projectId) return;
+
+    try {
+      await createScene(Number(projectId), {
+        name: '新场景',
+        description: '',
+        scene_type: '',
+      });
+      toast.success('创建成功');
+    } catch (error) {
+      toast.error('创建失败');
+    }
+  };
+
+  // 删除场景
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteScene(id);
+      toast.success('删除成功');
+    } catch (error) {
+      toast.error('删除失败');
+    }
+  };
+
+  // 过滤场景
+  const filteredScenes = scenes.filter((scene) => {
+    const matchesSearch = scene.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesType = !filterType || scene.scene_type === filterType;
+    return matchesSearch && matchesType;
+  });
+
+  // 获取场景类型列表
+  const sceneTypes = Array.from(new Set(scenes.map((s) => s.scene_type).filter(Boolean)));
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loading />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 头部操作栏 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">场景管理</h1>
+        <Button onClick={handleCreate}>新建场景</Button>
+      </div>
+
+      {/* 搜索和筛选栏 */}
+      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex gap-4">
+        <input
+          type="text"
+          className="flex-1 max-w-md px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+          placeholder="搜索场景名称..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <select
+          className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+          value={filterType}
+          onChange={(e) => setFilterType(e.target.value)}
+        >
+          <option value="">所有类型</option>
+          {sceneTypes.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1 overflow-auto p-6 bg-gray-50 dark:bg-gray-900">
+        {activeTab === 'list' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredScenes.map((scene) => (
+              <Card
+                key={scene.id}
+                className="cursor-pointer hover:shadow-xl hover:border-blue-400 transition-all duration-300 transform hover:-translate-y-1"
+                onClick={() => handleSelect(scene.id)}
+              >
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">🏞️</span>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          {scene.name}
+                        </h3>
+                      </div>
+                      {scene.scene_type && (
+                        <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded mr-2 dark:bg-blue-900 dark:text-blue-200">
+                          {scene.scene_type}
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(scene.id);
+                      }}
+                    >
+                      删除
+                    </Button>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                      {scene.description || '暂无描述'}
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      创建时间：{formatDate(scene.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+            {filteredScenes.length === 0 && (
+              <div className="col-span-full text-center py-16 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                <div className="text-6xl mb-4">🏞️</div>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">
+                  {searchTerm || filterType ? '未找到匹配的场景' : '暂无场景'}
+                </p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">
+                  {searchTerm || filterType ? '尝试其他筛选条件' : '点击上方按钮创建第一个场景'}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'editor' && currentScene && (
+          <SceneEditor
+            scene={currentScene}
+            onUpdate={async (data) => {
+              try {
+                await updateScene(currentScene.id, data);
+                toast.success('保存成功');
+              } catch (error) {
+                toast.error('保存失败');
+              }
+            }}
+            onBack={() => {
+              setActiveTab('list');
+              setCurrentScene(null);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 场景编辑器组件
+ */
+interface SceneEditorProps {
+  scene: any;
+  onUpdate: (data: any) => void;
+  onBack: () => void;
+}
+
+function SceneEditor({ scene, onUpdate, onBack }: SceneEditorProps) {
+  const [formData, setFormData] = useState(scene);
+
+  const handleChange = (field: string, value: any) => {
+    setFormData({ ...formData, [field]: value });
+  };
+
+  const handleSave = async () => {
+    await onUpdate(formData);
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+      {/* 头部 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+          ← 返回列表
+        </Button>
+        <Button onClick={handleSave}>保存</Button>
+      </div>
+
+      {/* 表单 */}
+      <div className="flex-1 overflow-auto p-6">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              场景名称 <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.name}
+              onChange={(e) => handleChange('name', e.target.value)}
+              placeholder="请输入场景名称"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              场景类型
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.scene_type}
+              onChange={(e) => handleChange('scene_type', e.target.value)}
+              placeholder="例如：室内、室外、战斗、对话等"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              场景描述
+            </label>
+            <textarea
+              className="w-full h-96 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.description}
+              onChange={(e) => handleChange('description', e.target.value)}
+              placeholder="详细描述场景的环境、氛围、细节等..."
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

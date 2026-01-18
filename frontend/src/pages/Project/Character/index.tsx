@@ -1,0 +1,360 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { useCharacterStore } from '@/stores/characterStore';
+import Button from '@/components/common/Button';
+import Card from '@/components/common/Card';
+import Loading from '@/components/common/Loading';
+import { formatDate } from '@/utils/date';
+import toast from '@/utils/toast';
+
+/**
+ * 角色管理页面
+ */
+export default function Character() {
+  const { projectId } = useParams<{ projectId: string }>();
+  const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const {
+    characters,
+    currentCharacter,
+    loading,
+    error,
+    fetchCharacters,
+    fetchCharacter,
+    createCharacter,
+    updateCharacter,
+    deleteCharacter,
+    setCurrentCharacter,
+  } = useCharacterStore();
+
+  // 加载角色列表
+  useEffect(() => {
+    if (projectId) {
+      fetchCharacters(Number(projectId));
+    }
+  }, [projectId, fetchCharacters]);
+
+  // 显示错误
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
+
+  // 选择角色
+  const handleSelect = async (id: number) => {
+    try {
+      await fetchCharacter(id);
+      setActiveTab('editor');
+    } catch (error) {
+      toast.error('加载角色失败');
+    }
+  };
+
+  // 创建新角色
+  const handleCreate = async () => {
+    if (!projectId) return;
+
+    try {
+      await createCharacter(Number(projectId), {
+        name: '新角色',
+        age: undefined,
+        appearance: '',
+        personality: '',
+        background_story: '',
+        abilities: '',
+        growth_arc: '',
+        relationships: {},
+      });
+      toast.success('创建成功');
+    } catch (error) {
+      toast.error('创建失败');
+    }
+  };
+
+  // 删除角色
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteCharacter(id);
+      toast.success('删除成功');
+    } catch (error) {
+      toast.error('删除失败');
+    }
+  };
+
+  // 过滤角色
+  const filteredCharacters = characters.filter((char) =>
+    char.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loading />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* 头部操作栏 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">角色管理</h1>
+        <Button onClick={handleCreate}>新建角色</Button>
+      </div>
+
+      {/* 搜索栏 */}
+      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+        <input
+          type="text"
+          className="w-full max-w-md px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+          placeholder="搜索角色名称..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1 overflow-auto p-6 bg-gray-50 dark:bg-gray-900">
+        {activeTab === 'list' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredCharacters.map((character) => (
+              <Card
+                key={character.id}
+                className="cursor-pointer hover:shadow-xl hover:border-blue-400 transition-all duration-300 transform hover:-translate-y-1"
+                onClick={() => handleSelect(character.id)}
+              >
+                <div className="p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="text-2xl">👤</span>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                          {character.name}
+                        </h3>
+                      </div>
+                      {character.age && (
+                        <span className="inline-block px-2 py-1 text-xs font-medium text-blue-800 bg-blue-100 rounded-full dark:bg-blue-900 dark:text-blue-200">
+                          {character.age}岁
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(character.id);
+                      }}
+                    >
+                      删除
+                    </Button>
+                  </div>
+                  <div className="space-y-2">
+                    {character.appearance && (
+                      <div>
+                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">外貌</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                          {character.appearance}
+                        </p>
+                      </div>
+                    )}
+                    {character.personality && (
+                      <div>
+                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">性格</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+                          {character.personality}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      创建时间：{formatDate(character.created_at)}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+            {filteredCharacters.length === 0 && (
+              <div className="col-span-full text-center py-16 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+                <div className="text-6xl mb-4">👥</div>
+                <p className="text-gray-500 dark:text-gray-400 mb-2">
+                  {searchTerm ? '未找到匹配的角色' : '暂无角色'}
+                </p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">
+                  {searchTerm ? '尝试其他关键词' : '点击上方按钮创建第一个角色'}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'editor' && currentCharacter && (
+          <CharacterEditor
+            character={currentCharacter}
+            onUpdate={async (data) => {
+              try {
+                await updateCharacter(currentCharacter.id, data);
+                toast.success('保存成功');
+              } catch (error) {
+                toast.error('保存失败');
+              }
+            }}
+            onBack={() => {
+              setActiveTab('list');
+              setCurrentCharacter(null);
+            }}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 角色编辑器组件
+ */
+interface CharacterEditorProps {
+  character: any;
+  onUpdate: (data: any) => void;
+  onBack: () => void;
+}
+
+function CharacterEditor({ character, onUpdate, onBack }: CharacterEditorProps) {
+  const [formData, setFormData] = useState(character);
+
+  const handleChange = (field: string, value: any) => {
+    setFormData({ ...formData, [field]: value });
+  };
+
+  const handleSave = async () => {
+    await onUpdate(formData);
+  };
+
+  return (
+    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+      {/* 头部 */}
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
+          ← 返回列表
+        </Button>
+        <Button onClick={handleSave}>保存</Button>
+      </div>
+
+      {/* 表单 */}
+      <div className="flex-1 overflow-auto p-6">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                角色名称 <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                placeholder="请输入角色名称"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                年龄
+              </label>
+              <input
+                type="number"
+                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.age || ''}
+                onChange={(e) => handleChange('age', e.target.value ? Number(e.target.value) : undefined)}
+                placeholder="请输入年龄"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              外貌描述
+            </label>
+            <textarea
+              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.appearance}
+              onChange={(e) => handleChange('appearance', e.target.value)}
+              placeholder="描述角色的外貌特征，如身高、体型、衣着等..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              性格特点
+            </label>
+            <textarea
+              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.personality}
+              onChange={(e) => handleChange('personality', e.target.value)}
+              placeholder="描述角色的性格特点，如开朗、内向、勇敢等..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              背景故事
+            </label>
+            <textarea
+              className="w-full h-48 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.background_story}
+              onChange={(e) => handleChange('background_story', e.target.value)}
+              placeholder="描述角色的背景故事，如出身、经历、遭遇等..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              能力/技能
+            </label>
+            <textarea
+              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.abilities}
+              onChange={(e) => handleChange('abilities', e.target.value)}
+              placeholder="描述角色的能力或技能..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              成长弧线
+            </label>
+            <textarea
+              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              value={formData.growth_arc}
+              onChange={(e) => handleChange('growth_arc', e.target.value)}
+              placeholder="描述角色的成长轨迹和变化..."
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              人物关系
+            </label>
+            <textarea
+              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white font-mono text-sm"
+              value={JSON.stringify(formData.relationships, null, 2)}
+              onChange={(e) => {
+                try {
+                  handleChange('relationships', JSON.parse(e.target.value));
+                } catch {
+                  // 忽略JSON解析错误
+                }
+              }}
+              placeholder='{"朋友": ["角色A", "角色B"], "敌人": ["角色C"]}'
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

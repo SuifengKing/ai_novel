@@ -1,24 +1,48 @@
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ToastContainer } from './components/common/Toast';
+import Home from './pages/Home';
+import ProjectLayout from './pages/Project';
+import BasicInfo from './pages/Project/BasicInfo';
+import Worldview from './pages/Project/Worldview';
+import Character from './pages/Project/Character';
+import Scene from './pages/Project/Scene';
+import Outline from './pages/Project/Outline';
+import DetailedOutline from './pages/Project/DetailedOutline';
+import Chapter from './pages/Project/Chapter';
+import AIChat from './pages/Project/AIChat';
+import Inspiration from './pages/Project/Inspiration';
+import AIGenerator from './pages/Project/AIGenerator';
+import AIPolish from './pages/Project/AIPolish';
 
 /**
  * 应用根组件
  */
 function App() {
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Toast通知容器 */}
-      <ToastContainer />
+    <Router>
+      <div className="min-h-screen bg-gray-50">
+        {/* Toast通知容器 */}
+        <ToastContainer />
 
-      {/* 主内容区域 */}
-      <div className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-4">
-          AI小说创作工具
-        </h1>
-        <p className="text-gray-600">
-          欢迎使用AI小说创作工具！项目正在开发中...
-        </p>
+        {/* 路由配置 */}
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/project/:projectId/*" element={<ProjectLayout />}>
+            <Route path="basic-info" element={<BasicInfo />} />
+            <Route path="worldview" element={<Worldview />} />
+            <Route path="character" element={<Character />} />
+            <Route path="scene" element={<Scene />} />
+            <Route path="outline" element={<Outline />} />
+            <Route path="detailed-outline" element={<DetailedOutline />} />
+            <Route path="chapter" element={<Chapter />} />
+            <Route path="ai-chat" element={<AIChat />} />
+            <Route path="inspiration" element={<Inspiration />} />
+            <Route path="ai-generator" element={<AIGenerator />} />
+            <Route path="ai-polish" element={<AIPolish />} />
+          </Route>
+        </Routes>
       </div>
-    </div>
+    </Router>
   );
 }
 
