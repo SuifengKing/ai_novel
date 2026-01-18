@@ -6,23 +6,17 @@ import { Preferences } from '@/components/features/settings/Preferences';
 import { Theme } from '@/components/features/settings/Theme';
 import { DataManagement } from '@/components/features/settings/DataManagement';
 import { useUIStore } from '@/stores/uiStore';
+import { useAIAPIConfigStore } from '@/stores/aiAPIConfigStore';
+import toast from '@/utils/toast';
 
 /**
- * ÉèÖÃÒ³Ãæ
+ * è®¾ç½®é¡µé¢
  */
 export default function Settings() {
   const { setTheme } = useUIStore();
   const [activeTab, setActiveTab] = useState<'ai' | 'preferences' | 'theme' | 'data'>('ai');
   
-  const [aiConfigs, setAIConfigs] = useState<AIConfigType[]>([
-    {
-      id: 1,
-      provider_name: 'OpenAI',
-      api_url: 'https://api.openai.com/v1',
-      api_key: 'sk-xxxxxxxxxxxxxxxxxxxxxxxx',
-      is_enabled: true,
-    },
-  ]);
+  const { apiConfigs, loading, fetchAPIConfigs, createAPIConfig, updateAPIConfig, deleteAPIConfig } = useAIAPIConfigStore();
   
   const [preferences, setPreferences] = useState({
     autoSave: true,
@@ -30,56 +24,72 @@ export default function Settings() {
     language: 'zh-CN',
   });
 
-  const handleAIConfigAdd = (config: Omit<AIConfigType, 'id'>) => {
-    const newConfig = {
-      ...config,
-      id: Date.now(),
-    };
-    setAIConfigs([...aiConfigs, newConfig]);
+  // åŠ è½½AIé…ç½®
+  useEffect(() => {
+    fetchAPIConfigs();
+  }, [fetchAPIConfigs]);
+
+  const handleAIConfigAdd = async (config: Omit<AIConfigType, 'id'>) => {
+    try {
+      await createAPIConfig(config);
+      toast.success('æ·»åŠ æˆåŠŸ');
+    } catch (error) {
+      toast.error('æ·»åŠ å¤±è´¥');
+    }
   };
 
-  const handleAIConfigUpdate = (id: number, config: Partial<AIConfigType>) => {
-    setAIConfigs(aiConfigs.map((c) => (c.id === id ? { ...c, ...config } : c)));
+  const handleAIConfigUpdate = async (id: number, config: Partial<AIConfigType>) => {
+    try {
+      await updateAPIConfig(id, config);
+      toast.success('æ›´æ–°æˆåŠŸ');
+    } catch (error) {
+      toast.error('æ›´æ–°å¤±è´¥');
+    }
   };
 
-  const handleAIConfigDelete = (id: number) => {
-    setAIConfigs(aiConfigs.filter((c) => c.id !== id));
+  const handleAIConfigDelete = async (id: number) => {
+    try {
+      await deleteAPIConfig(id);
+      toast.success('åˆ é™¤æˆåŠŸ');
+    } catch (error) {
+      toast.error('åˆ é™¤å¤±è´¥');
+    }
   };
 
   const handleExport = async () => {
-    // TODO: ÊµÏÖÊı¾İµ¼³ö
-    console.log('µ¼³öÊı¾İ');
+    // TODO: å®ç°æ•°æ®å¯¼å‡º
+    console.log('å¯¼å‡ºæ•°æ®');
   };
 
   const handleBackup = async () => {
-    // TODO: ÊµÏÖÊı¾İ±¸·İ
-    console.log('±¸·İÊı¾İ');
+    // TODO: å®ç°æ•°æ®å¤‡ä»½
+    console.log('å¤‡ä»½æ•°æ®');
   };
 
   const handleCleanup = async () => {
-    // TODO: ÊµÏÖÊı¾İÇåÀí
-    console.log('ÇåÀíÊı¾İ');
+    // TODO: å®ç°æ•°æ®æ¸…ç†
+    console.log('æ¸…ç†æ•°æ®');
   };
 
   const tabs = [
     {
       key: 'ai',
-      label: 'AIÅäÖÃ',
+      label: 'AIé…ç½®',
       icon: <Cpu className='w-5 h-5' />,
     },
     {
       key: 'preferences',
-      label: '¸öÈËÆ«ºÃ',
+      label: 'ç”¨æˆ·åå¥½',
       icon: <SettingsIcon className='w-5 h-5' />,
     },
     {
       key: 'theme',
-      label: 'Ö÷Ìâ',
+      label: 'ä¸»é¢˜',
       icon: <Palette className='w-5 h-5' />,
     },
     {
       key: 'data',
-      label: 'Êı¾İ¹ÜÀí',
+      label: 'æ•°æ®ç®¡ç†',
       icon: <Database className='w-5 h-5' />,
     },
   ];
@@ -87,17 +97,21 @@ export default function Settings() {
   return (
     <div className='h-full flex flex-col p-6'>
       <h1 className='text-2xl font-bold text-gray-900 dark:text-white mb-6'>
-        ÉèÖÃ
+        è®¾ç½®
       </h1>
 
       <div className='flex gap-6 flex-1 overflow-auto'>
-        {/* ×ó²à£º±êÇ©Ò³ */}
+        {/* å·¦ä¾§ï¼šæ ‡ç­¾é¡µ */}
         <div className='w-64'>
           <Card className='p-2'>
             {tabs.map((tab) => (
               <button
                 key={tab.key}
-                className={w-full px-4 py-3 rounded-lg text-left transition-colors flex items-center gap-3 mb-2 }
+                className={`w-full px-4 py-3 rounded-lg text-left transition-colors flex items-center gap-3 mb-2 ${
+                  activeTab === tab.key
+                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                }`}
                 onClick={() => setActiveTab(tab.key as any)}
               >
                 {tab.icon}
@@ -107,11 +121,12 @@ export default function Settings() {
           </Card>
         </div>
 
-        {/* ÓÒ²à£ºÄÚÈİÇøÓò */}
+        {/* å³ä¾§ï¼šå†…å®¹åŒºåŸŸ */}
         <div className='flex-1'>
           {activeTab === 'ai' && (
             <AIConfig
-              configs={aiConfigs}
+              configs={apiConfigs}
+              loading={loading}
               onConfigAdd={handleAIConfigAdd}
               onConfigUpdate={handleAIConfigUpdate}
               onConfigDelete={handleAIConfigDelete}

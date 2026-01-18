@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ToastContainer } from './components/common/Toast';
 import Home from './pages/Home';
+import Settings from './pages/Settings';
 import ProjectLayout from './pages/Project';
 import BasicInfo from './pages/Project/BasicInfo';
 import Worldview from './pages/Project/Worldview';
@@ -13,6 +14,7 @@ import AIChat from './pages/Project/AIChat';
 import Inspiration from './pages/Project/Inspiration';
 import AIGenerator from './pages/Project/AIGenerator';
 import AIPolish from './pages/Project/AIPolish';
+import ProjectSettings from './pages/Project/Settings';
 
 /**
  * 应用根组件
@@ -27,6 +29,7 @@ function App() {
         {/* 路由配置 */}
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/project/:projectId/*" element={<ProjectLayout />}>
             <Route path="basic-info" element={<BasicInfo />} />
             <Route path="worldview" element={<Worldview />} />
@@ -39,6 +42,7 @@ function App() {
             <Route path="inspiration" element={<Inspiration />} />
             <Route path="ai-generator" element={<AIGenerator />} />
             <Route path="ai-polish" element={<AIPolish />} />
+            <Route path="settings" element={<ProjectSettings />} />
           </Route>
         </Routes>
       </div>

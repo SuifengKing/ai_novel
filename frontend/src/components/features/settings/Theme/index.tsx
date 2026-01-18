@@ -12,41 +12,45 @@ export const Theme: React.FC<ThemeSettingsProps> = ({ theme, onThemeChange }) =>
   const themes = [
     {
       value: 'light',
-      label: '亮色',
+      label: '娴呰壊',
       icon: <Sun className='w-5 h-5' />,
-      description: '使用明亮的主题',
+      description: '浣跨敤娴呰壊涓婚',
     },
     {
       value: 'dark',
-      label: '暗色',
+      label: '娣辫壊',
       icon: <Moon className='w-5 h-5' />,
-      description: '使用深色的主题',
+      description: '浣跨敤娣辫壊涓婚',
     },
     {
       value: 'auto',
-      label: '自动',
-      icon: '??',
-      description: '根据系统设置自动切换',
+      label: '鑷姩',
+      icon: '馃寳',
+      description: '鏍规嵁绯荤粺璁剧疆鑷姩鍒囨崲',
     },
   ];
 
   return (
     <div className='space-y-4'>
       <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
-        主题设置
+        涓婚璁剧疆
       </h3>
 
       <div className='space-y-2'>
         {themes.map((t) => (
           <button
             key={t.value}
-            className={w-full px-4 py-3 rounded-lg text-left transition-colors flex items-center gap-3 }
+            className={`w-full px-4 py-3 rounded-lg text-left transition-colors flex items-center gap-3 ${
+              theme === t.value
+                ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+            }`}
             onClick={() => onThemeChange(t.value as 'light' | 'dark' | 'auto')}
           >
             <span className='text-xl'>{t.icon}</span>
             <div className='flex-1'>
               <div className='font-medium'>{t.label}</div>
-              <div className={	ext-sm mt-1 }>
+              <div className='text-sm mt-1 text-gray-600 dark:text-gray-400'>
                 {t.description}
               </div>
             </div>
@@ -56,23 +60,23 @@ export const Theme: React.FC<ThemeSettingsProps> = ({ theme, onThemeChange }) =>
 
       <Card className='p-4'>
         <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-2'>
-          预览
+          棰勮
         </h4>
         <div className='grid grid-cols-2 gap-4'>
           <div className='p-4 bg-gray-100 dark:bg-gray-800 rounded-lg'>
             <div className='text-sm font-medium text-gray-900 dark:text-white mb-2'>
-              亮色主题
+              娴呰壊涓婚
             </div>
             <div className='text-xs text-gray-600 dark:text-gray-400'>
-              这是亮色主题的示例文本
+              浣跨敤娴呰壊鑳屾櫙鏄剧ず鏂囨湰
             </div>
           </div>
           <div className='p-4 bg-gray-800 dark:bg-gray-200 rounded-lg'>
             <div className='text-sm font-medium text-white dark:text-gray-900 mb-2'>
-              暗色主题
+              娣辫壊涓婚
             </div>
             <div className='text-xs text-gray-400 dark:text-gray-600'>
-              这是暗色主题的示例文本
+              浣跨敤娣辫壊鑳屾櫙鏄剧ず鏂囨湰
             </div>
           </div>
         </div>

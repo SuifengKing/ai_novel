@@ -15,6 +15,7 @@ export interface AIConfig {
 
 interface AIConfigProps {
   configs: AIConfig[];
+  loading?: boolean;
   onConfigAdd: (config: Omit<AIConfig, 'id'>) => void;
   onConfigUpdate: (id: number, config: Partial<AIConfig>) => void;
   onConfigDelete: (id: number) => void;
@@ -22,6 +23,7 @@ interface AIConfigProps {
 
 export const AIConfig: React.FC<AIConfigProps> = ({
   configs,
+  loading = false,
   onConfigAdd,
   onConfigUpdate,
   onConfigDelete,
@@ -36,7 +38,7 @@ export const AIConfig: React.FC<AIConfigProps> = ({
 
   const handleAdd = () => {
     if (!formData.provider_name || !formData.api_url || !formData.api_key) {
-      toast.error('ÇëÌîĞ´ËùÓĞ±ØÌîÏî');
+      toast.error('è¯·å¡«å†™æ‰€æœ‰å¿…å¡«é¡¹');
       return;
     }
 
@@ -83,30 +85,36 @@ export const AIConfig: React.FC<AIConfigProps> = ({
     <div className='space-y-4'>
       <div className='flex items-center justify-between'>
         <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
-          AIÅäÖÃ
+          AIé…ç½®
         </h3>
         <Button
           variant='primary'
           size='sm'
           icon={<Plus className='w-4 h-4' />}
           onClick={() => setIsAdding(true)}
-          disabled={isAdding || editingId !== null}
+          disabled={loading || isAdding || editingId !== null}
         >
-          Ìí¼ÓÅäÖÃ
+          æ·»åŠ é…ç½®
         </Button>
       </div>
 
-      {/* Ìí¼Ó/±à¼­±íµ¥ */}
+      {loading && (
+        <Card className='p-8 text-center'>
+          <div className='text-gray-400'>åŠ è½½ä¸­...</div>
+        </Card>
+      )}
+
+      {/* æ·»åŠ /ç¼–è¾‘è¡¨å• */}
       {(isAdding || editingId !== null) && (
         <Card className='p-4'>
           <div className='space-y-4'>
             <div>
               <label className='block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'>
-                ·şÎñÉÌÃû³Æ <span className='text-red-500'>*</span>
+                æœåŠ¡å•†åç§° <span className='text-red-500'>*</span>
               </label>
               <Input
                 type='text'
-                placeholder='ÀıÈç: OpenAI¡¢Claude'
+                placeholder='ä¾‹å¦‚: OpenAIã€Claude'
                 value={formData.provider_name}
                 onChange={(e) =>
                   setFormData({ ...formData, provider_name: e.target.value })
@@ -147,20 +155,21 @@ export const AIConfig: React.FC<AIConfigProps> = ({
 
             <div className='flex gap-2'>
               <Button onClick={editingId !== null ? handleUpdate : handleAdd}>
-                {editingId !== null ? '¸üĞÂ' : 'Ìí¼Ó'}
+                {editingId !== null ? 'ä¿å­˜' : 'æ·»åŠ '}
               </Button>
               <Button variant='text' onClick={handleCancel}>
-                È¡Ïû
+                å–æ¶ˆ
               </Button>
             </div>
           </div>
         </Card>
       )}
 
-      {/* ÅäÖÃÁĞ±í */}
-      <div className='space-y-2'>
-        {configs.map((config) => (
-          <Card key={config.id} className='p-4'>
+      {/* é…ç½®åˆ—è¡¨ */}
+      {!loading && (
+        <div className='space-y-2'>
+          {configs.map((config) => (
+            <Card key={config.id} className='p-4'>
             <div className='flex items-start justify-between'>
               <div className='flex-1'>
                 <div className='flex items-center gap-2 mb-2'>
@@ -168,9 +177,13 @@ export const AIConfig: React.FC<AIConfigProps> = ({
                     {config.provider_name}
                   </span>
                   <span
-                    className={px-2 py-1 text-xs rounded }
+                    className={`px-2 py-1 text-xs rounded ${
+                      config.is_enabled
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                        : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                    }`}
                   >
-                    {config.is_enabled ? 'ÒÑÆôÓÃ' : 'ÒÑ½ûÓÃ'}
+                    {config.is_enabled ? 'å·²å¯ç”¨' : 'å·²ç¦ç”¨'}
                   </span>
                 </div>
                 <div className='text-sm text-gray-600 dark:text-gray-400 space-y-1'>
@@ -187,7 +200,7 @@ export const AIConfig: React.FC<AIConfigProps> = ({
                   onClick={() => handleEdit(config)}
                   disabled={isAdding || editingId !== null}
                 >
-                  ±à¼­
+                  ç¼–è¾‘
                 </Button>
                 <Button
                   variant='ghost'
@@ -196,7 +209,7 @@ export const AIConfig: React.FC<AIConfigProps> = ({
                   onClick={() => onConfigDelete(config.id)}
                   disabled={isAdding || editingId !== null}
                 >
-                  É¾³ı
+                  åˆ é™¤
                 </Button>
                 <Button
                   variant='ghost'
@@ -205,19 +218,20 @@ export const AIConfig: React.FC<AIConfigProps> = ({
                   onClick={() => handleToggle(config)}
                   disabled={isAdding || editingId !== null}
                 >
-                  {config.is_enabled ? '½ûÓÃ' : 'ÆôÓÃ'}
+                  {config.is_enabled ? 'ç¦ç”¨' : 'å¯ç”¨'}
                 </Button>
               </div>
             </div>
           </Card>
         ))}
       </div>
+      )}
 
-      {configs.length === 0 && !isAdding && (
+      {configs.length === 0 && !isAdding && !loading && (
         <Card className='p-8 text-center'>
-          <div className='text-gray-400 text-4xl mb-4'>??</div>
+          <div className='text-gray-400 text-4xl mb-4'>ğŸ”§</div>
           <p className='text-gray-600 dark:text-gray-400'>
-            ÔİÎŞAIÅäÖÃ£¬µã»÷ÉÏ·½°´Å¥Ìí¼Ó
+            æš‚æ— AIé…ç½®ï¼Œç‚¹å‡»ä¸Šæ–¹æŒ‰é’®æ·»åŠ 
           </p>
         </Card>
       )}

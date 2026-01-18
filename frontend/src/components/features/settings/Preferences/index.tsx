@@ -20,22 +20,22 @@ export const Preferences: React.FC<PreferencesProps> = ({
   onLanguageChange,
 }) => {
   const languages = [
-    { value: 'zh-CN', label: '¼òÌåÖĞÎÄ' },
-    { value: 'zh-TW', label: '·±ówÖĞÎÄ' },
+    { value: 'zh-CN', label: 'ç®€ä½“ä¸­æ–‡' },
+    { value: 'zh-TW', label: 'ç¹ä½“ä¸­æ–‡' },
     { value: 'en', label: 'English' },
   ];
 
   const intervals = [
-    { value: 30, label: '30Ãë' },
-    { value: 60, label: '1·ÖÖÓ' },
-    { value: 120, label: '2·ÖÖÓ' },
-    { value: 300, label: '5·ÖÖÓ' },
+    { value: 30, label: '30ç§’' },
+    { value: 60, label: '1åˆ†é’Ÿ' },
+    { value: 120, label: '2åˆ†é’Ÿ' },
+    { value: 300, label: '5åˆ†é’Ÿ' },
   ];
 
   return (
     <div className='space-y-4'>
       <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
-        ¸öÈËÆ«ºÃ
+        ç”¨æˆ·åå¥½
       </h3>
 
       <Card className='p-4'>
@@ -44,11 +44,11 @@ export const Preferences: React.FC<PreferencesProps> = ({
             <div className='flex items-center gap-2 mb-1'>
               <Save className='w-5 h-5 text-gray-600 dark:text-gray-400' />
               <h4 className='text-sm font-medium text-gray-900 dark:text-white'>
-                ×Ô¶¯±£´æ
+                è‡ªåŠ¨ä¿å­˜
               </h4>
             </div>
             <p className='text-sm text-gray-600 dark:text-gray-400'>
-              ±à¼­Ê±×Ô¶¯±£´æÄÚÈİ,·ÀÖ¹Êı¾İ¶ªÊ§
+              ç¼–è¾‘æ—¶è‡ªåŠ¨ä¿å­˜å†…å®¹ï¼Œé¿å…æ•°æ®ä¸¢å¤±
             </p>
           </div>
           <label className='relative inline-flex items-center cursor-pointer'>
@@ -61,95 +61,104 @@ export const Preferences: React.FC<PreferencesProps> = ({
             <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
           </label>
         </div>
+      </Card>
 
-        {autoSave && (
-          <Card className='p-4'>
-            <div className='flex items-center gap-2 mb-3'>
-              <Clock className='w-5 h-5 text-gray-600 dark:text-gray-400' />
-              <h4 className='text-sm font-medium text-gray-900 dark:text-white'>
-                ×Ô¶¯±£´æ¼ä¸ô
-              </h4>
-            </div>
-            <div className='grid grid-cols-2 gap-2'>
-              {intervals.map((interval) => (
-                <button
-                  key={interval.value}
-                  className={px-4 py-2 rounded-lg text-sm transition-colors }
-                  onClick={() => onAutoSaveIntervalChange(interval.value)}
-                >
-                  {interval.label}
-                </button>
-              ))}
-            </div>
-          </Card>
-        )}
-
+      {autoSave && (
         <Card className='p-4'>
           <div className='flex items-center gap-2 mb-3'>
-            <Globe className='w-5 h-5 text-gray-600 dark:text-gray-400' />
+            <Clock className='w-5 h-5 text-gray-600 dark:text-gray-400' />
             <h4 className='text-sm font-medium text-gray-900 dark:text-white'>
-              ÓïÑÔÉèÖÃ
+              è‡ªåŠ¨ä¿å­˜é—´éš”
             </h4>
           </div>
-          <div className='grid grid-cols-3 gap-2'>
-            {languages.map((lang) => (
+          <div className='grid grid-cols-2 gap-2'>
+            {intervals.map((interval) => (
               <button
-                key={lang.value}
-                className={px-4 py-2 rounded-lg text-sm transition-colors }
-                onClick={() => onLanguageChange(lang.value)}
+                key={interval.value}
+                className={`px-4 py-2 rounded-lg text-sm transition-colors ${
+                  autoSaveInterval === interval.value
+                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                }`}
+                onClick={() => onAutoSaveIntervalChange(interval.value)}
               >
-                {lang.label}
+                {interval.label}
               </button>
             ))}
           </div>
         </Card>
+      )}
 
-        <Card className='p-4'>
-          <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-2'>
-            ±à¼­Æ÷ÉèÖÃ
+      <Card className='p-4'>
+        <div className='flex items-center gap-2 mb-3'>
+          <Globe className='w-5 h-5 text-gray-600 dark:text-gray-400' />
+          <h4 className='text-sm font-medium text-gray-900 dark:text-white'>
+            è¯­è¨€è®¾ç½®
           </h4>
-          <div className='space-y-3'>
-            <div className='flex items-center justify-between'>
-              <span className='text-sm text-gray-600 dark:text-gray-400'>
-                ÏÔÊ¾ĞĞºÅ
-              </span>
-              <label className='relative inline-flex items-center cursor-pointer'>
-                <input
-                  type='checkbox'
-                  className='sr-only peer'
-                  defaultChecked={true}
-                />
-                <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
-              </label>
-            </div>
-            <div className='flex items-center justify-between'>
-              <span className='text-sm text-gray-600 dark:text-gray-400'>
-                ×Ô¶¯»»ĞĞ
-              </span>
-              <label className='relative inline-flex items-center cursor-pointer'>
-                <input
-                  type='checkbox'
-                  className='sr-only peer'
-                  defaultChecked={true}
-                />
-                <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
-              </label>
-            </div>
-            <div className='flex items-center justify-between'>
-              <span className='text-sm text-gray-600 dark:text-gray-400'>
-                Æ´Ğ´¼ì²é
-              </span>
-              <label className='relative inline-flex items-center cursor-pointer'>
-                <input
-                  type='checkbox'
-                  className='sr-only peer'
-                  defaultChecked={false}
-                />
-                <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
-              </label>
-            </div>
+        </div>
+        <div className='grid grid-cols-3 gap-2'>
+          {languages.map((lang) => (
+            <button
+              key={lang.value}
+              className={`px-4 py-2 rounded-lg text-sm transition-colors ${
+                language === lang.value
+                  ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+              }`}
+              onClick={() => onLanguageChange(lang.value)}
+            >
+              {lang.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      <Card className='p-4'>
+        <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-2'>
+          ç¼–è¾‘å™¨è®¾ç½®
+        </h4>
+        <div className='space-y-3'>
+          <div className='flex items-center justify-between'>
+            <span className='text-sm text-gray-600 dark:text-gray-400'>
+              æ˜¾ç¤ºè¡Œå·
+            </span>
+            <label className='relative inline-flex items-center cursor-pointer'>
+              <input
+                type='checkbox'
+                className='sr-only peer'
+                defaultChecked={true}
+              />
+              <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
+            </label>
           </div>
-        </Card>
+          <div className='flex items-center justify-between'>
+            <span className='text-sm text-gray-600 dark:text-gray-400'>
+              è‡ªåŠ¨æ¢è¡Œ
+            </span>
+            <label className='relative inline-flex items-center cursor-pointer'>
+              <input
+                type='checkbox'
+                className='sr-only peer'
+                defaultChecked={true}
+              />
+              <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
+            </label>
+          </div>
+          <div className='flex items-center justify-between'>
+            <span className='text-sm text-gray-600 dark:text-gray-400'>
+              æ‹¼å†™æ£€æŸ¥
+            </span>
+            <label className='relative inline-flex items-center cursor-pointer'>
+              <input
+                type='checkbox'
+                className='sr-only peer'
+                defaultChecked={false}
+              />
+              <div className='w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600' />
+            </label>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 };

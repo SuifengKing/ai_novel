@@ -18,74 +18,74 @@ export const DataManagement: React.FC<DataManagementProps> = ({
   const handleExport = async () => {
     try {
       await onExport();
-      toast.success('Êý¾Ýµ¼³ö³É¹¦');
+      toast.success('æ•°æ®å¯¼å‡ºæˆåŠŸ');
     } catch {
-      toast.error('Êý¾Ýµ¼³öÊ§°Ü');
+      toast.error('æ•°æ®å¯¼å‡ºå¤±è´¥');
     }
   };
 
   const handleBackup = async () => {
     try {
       await onBackup();
-      toast.success('Êý¾Ý±¸·Ý³É¹¦');
+      toast.success('æ•°æ®å¤‡ä»½æˆåŠŸ');
     } catch {
-      toast.error('Êý¾Ý±¸·ÝÊ§°Ü');
+      toast.error('æ•°æ®å¤‡ä»½å¤±è´¥');
     }
   };
 
   const handleCleanup = async () => {
     try {
       await onCleanup();
-      toast.success('Êý¾ÝÇåÀí³É¹¦');
+      toast.success('æ¸…ç†ç¼“å­˜æˆåŠŸ');
     } catch {
-      toast.error('Êý¾ÝÇåÀíÊ§°Ü');
+      toast.error('æ¸…ç†ç¼“å­˜å¤±è´¥');
     }
   };
 
   return (
     <div className='space-y-4'>
       <h3 className='text-lg font-semibold text-gray-900 dark:text-white'>
-        Êý¾Ý¹ÜÀí
+        æ•°æ®ç®¡ç†
       </h3>
 
       <Card className='p-4'>
         <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-4'>
-          µ¼³öÊý¾Ý
+          å¯¼å‡ºæ•°æ®
         </h4>
         <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
-          ½«ÏîÄ¿Êý¾Ýµ¼³öÎªJSONÎÄ¼þ,±ãÓÚ±¸·ÝºÍÇ¨ÒÆ
+          å°†é¡¹ç›®æ•°æ®å¯¼å‡ºä¸ºJSONæ–‡ä»¶ï¼Œç”¨äºŽå¤‡ä»½å’Œè¿ç§»
         </p>
         <Button
           variant='primary'
           icon={<Download className='w-4 h-4' />}
           onClick={handleExport}
         >
-          µ¼³öÊý¾Ý
+          å¯¼å‡ºæ•°æ®
         </Button>
       </Card>
 
       <Card className='p-4'>
         <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-4'>
-          ±¸·ÝÊý¾Ý
+          å¤‡ä»½æ•°æ®
         </h4>
         <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
-          ´´½¨µ±Ç°Êý¾ÝµÄÍêÕû±¸·Ý¿ìÕÕ
+          å°†å½“å‰æ•°æ®å¤‡ä»½åˆ°äº‘ç«¯æ•°æ®åº“
         </p>
         <Button
           variant='secondary'
           icon={<Upload className='w-4 h-4' />}
           onClick={handleBackup}
         >
-          ´´½¨±¸·Ý
+          å¤‡ä»½æ•°æ®
         </Button>
       </Card>
 
       <Card className='p-4 border-red-200 dark:border-red-800'>
         <h4 className='text-sm font-medium text-red-900 dark:text-red-200 mb-4'>
-          ÇåÀíÊý¾Ý
+          æ¸…ç†ç¼“å­˜
         </h4>
         <p className='text-sm text-gray-600 dark:text-gray-400 mb-4'>
-          Çå³ý»º´æºÍÁÙÊ±ÎÄ¼þ,ÊÍ·Å´æ´¢¿Õ¼ä
+          æ¸…ç†ä¸´æ—¶æ–‡ä»¶ï¼Œé‡Šæ”¾å­˜å‚¨ç©ºé—´
         </p>
         <div className='flex items-center gap-2'>
           <Button
@@ -93,31 +93,31 @@ export const DataManagement: React.FC<DataManagementProps> = ({
             icon={<Trash2 className='w-4 h-4' />}
             onClick={handleCleanup}
           >
-            ÇåÀíÊý¾Ý
+            æ¸…ç†ç¼“å­˜
           </Button>
         </div>
         <div className='mt-4 p-3 bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-700 rounded-lg'>
           <p className='text-sm text-red-800 dark:text-red-200'>
-            ?? ¾¯¸æ£ºÇåÀí²Ù×÷½«É¾³ý»º´æºÍÁÙÊ±ÎÄ¼þ,´Ë²Ù×÷²»¿É³·Ïú¡£
+            âš ï¸ è­¦å‘Šï¼šæ¸…ç†ç¼“å­˜å°†åˆ é™¤æ‰€æœ‰ä¸´æ—¶æ–‡ä»¶ï¼Œæ­¤æ“ä½œä¸å¯æ¢å¤
           </p>
         </div>
       </Card>
 
       <Card className='p-4'>
         <h4 className='text-sm font-medium text-gray-900 dark:text-white mb-2'>
-          ´æ´¢Ê¹ÓÃÇé¿ö
+          å­˜å‚¨ä½¿ç”¨æƒ…å†µ
         </h4>
         <div className='space-y-2'>
           <div className='flex items-center justify-between text-sm'>
-            <span className='text-gray-600 dark:text-gray-400'>±¾µØ´æ´¢</span>
+            <span className='text-gray-600 dark:text-gray-400'>æœ¬åœ°å­˜å‚¨</span>
             <span className='text-gray-900 dark:text-white'>2.5 MB</span>
           </div>
           <div className='flex items-center justify-between text-sm'>
-            <span className='text-gray-600 dark:text-gray-400'>»º´æÊý¾Ý</span>
+            <span className='text-gray-600 dark:text-gray-400'>äº‘ç«¯å­˜å‚¨</span>
             <span className='text-gray-900 dark:text-white'>1.2 MB</span>
           </div>
           <div className='flex items-center justify-between text-sm'>
-            <span className='text-gray-600 dark:text-gray-400'>×Ü¼Æ</span>
+            <span className='text-gray-600 dark:text-gray-400'>æ€»è®¡</span>
             <span className='text-gray-900 dark:text-white font-semibold'>3.7 MB</span>
           </div>
         </div>
