@@ -65,7 +65,7 @@ export const aiService = {
     onError?: (error: Error) => void
   ): Promise<void> {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai/sessions/${sessionId}/messages`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai/chat-sessions/${sessionId}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -240,6 +240,37 @@ export const aiService = {
   async getTemplates(): Promise<any[]> {
     const response = await api.get<any[]>('/ai/templates');
     return response;
+  },
+
+  /**
+   * 获取AI API配置列表
+   */
+  async getAPIConfigs(): Promise<any[]> {
+    const response = await api.get<{ code: number; message: string; data: { items: any[] } }>('/ai/api-configs');
+    return response.data.items;
+  },
+
+  /**
+   * 创建AI API配置
+   */
+  async createAPIConfig(config: any): Promise<any> {
+    const response = await api.post<any>('/ai/api-configs', config);
+    return response.data;
+  },
+
+  /**
+   * 更新AI API配置
+   */
+  async updateAPIConfig(configId: number, config: any): Promise<any> {
+    const response = await api.put<any>(`/ai/api-configs/${configId}`, config);
+    return response.data;
+  },
+
+  /**
+   * 删除AI API配置
+   */
+  async deleteAPIConfig(configId: number): Promise<void> {
+    await api.delete(`/ai/api-configs/${configId}`);
   },
 };
 

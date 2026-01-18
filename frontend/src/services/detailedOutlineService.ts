@@ -30,7 +30,7 @@ export const detailedOutlineService = {
    */
   async getDetailedOutlines(projectId: number): Promise<DetailedOutline[]> {
     const response = await api.get<ApiResponse<DetailedOutlineListResponse>>(
-      `/api/v1/projects/${projectId}/detailed-outlines`
+      `/projects/${projectId}/detailed-outlines`
     );
     return response.data.items;
   },
@@ -40,7 +40,7 @@ export const detailedOutlineService = {
    */
   async getDetailedOutline(id: number): Promise<DetailedOutline> {
     const response = await api.get<ApiResponse<DetailedOutline>>(
-      `/api/v1/detailed-outlines/${id}`
+      `/detailed-outlines/${id}`
     );
     return response.data;
   },
@@ -50,7 +50,7 @@ export const detailedOutlineService = {
    */
   async createDetailedOutline(projectId: number, data: CreateDetailedOutlineData): Promise<DetailedOutline> {
     const response = await api.post<ApiResponse<DetailedOutline>>(
-      `/api/v1/projects/${projectId}/detailed-outlines`,
+      `/projects/${projectId}/detailed-outlines`,
       data
     );
     return response.data;
@@ -61,7 +61,7 @@ export const detailedOutlineService = {
    */
   async updateDetailedOutline(id: number, data: UpdateDetailedOutlineData): Promise<DetailedOutline> {
     const response = await api.put<ApiResponse<DetailedOutline>>(
-      `/api/v1/detailed-outlines/${id}`,
+      `/detailed-outlines/${id}`,
       data
     );
     return response.data;
@@ -71,7 +71,7 @@ export const detailedOutlineService = {
    * 删除细纲
    */
   async deleteDetailedOutline(id: number): Promise<void> {
-    await api.delete(`/api/v1/detailed-outlines/${id}`);
+    await api.delete(`/detailed-outlines/${id}`);
   },
 };
 

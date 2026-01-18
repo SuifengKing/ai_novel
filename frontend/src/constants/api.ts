@@ -8,55 +8,55 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localho
  */
 export const API_ENDPOINTS = {
   // 项目管理
-  PROJECTS: '/api/v1/projects',
-  PROJECT: (id: number) => `/api/v1/projects/${id}`,
+  PROJECTS: '/projects',
+  PROJECT: (id: number) => `/projects/${id}`,
 
   // 世界观管理
-  WORLDVIEWS: (projectId: number) => `/api/v1/projects/${projectId}/worldviews`,
-  WORLDVIEW: (id: number) => `/api/v1/worldviews/${id}`,
+  WORLDVIEWS: (projectId: number) => `/projects/${projectId}/worldviews`,
+  WORLDVIEW: (id: number) => `/worldviews/${id}`,
 
   // 场景管理
-  SCENES: (projectId: number) => `/api/v1/projects/${projectId}/scenes`,
-  SCENE: (id: number) => `/api/v1/scenes/${id}`,
+  SCENES: (projectId: number) => `/projects/${projectId}/scenes`,
+  SCENE: (id: number) => `/scenes/${id}`,
 
   // 角色管理
-  CHARACTERS: (projectId: number) => `/api/v1/projects/${projectId}/characters`,
-  CHARACTER: (id: number) => `/api/v1/characters/${id}`,
+  CHARACTERS: (projectId: number) => `/projects/${projectId}/characters`,
+  CHARACTER: (id: number) => `/characters/${id}`,
 
   // 大纲管理
-  OUTLINES: (projectId: number) => `/api/v1/projects/${projectId}/outlines`,
-  OUTLINE: (id: number) => `/api/v1/outlines/${id}`,
+  OUTLINES: (projectId: number) => `/projects/${projectId}/outlines`,
+  OUTLINE: (id: number) => `/outlines/${id}`,
 
   // 细纲管理
-  DETAILED_OUTLINES: (projectId: number) => `/api/v1/projects/${projectId}/detailed-outlines`,
-  DETAILED_OUTLINE: (id: number) => `/api/v1/detailed-outlines/${id}`,
+  DETAILED_OUTLINES: (projectId: number) => `/projects/${projectId}/detailed-outlines`,
+  DETAILED_OUTLINE: (id: number) => `/detailed-outlines/${id}`,
 
   // 章节管理
-  CHAPTERS: (projectId: number) => `/api/v1/projects/${projectId}/chapters`,
-  CHAPTER: (id: number) => `/api/v1/chapters/${id}`,
+  CHAPTERS: (projectId: number) => `/projects/${projectId}/chapters`,
+  CHAPTER: (id: number) => `/chapters/${id}`,
 
   // AI功能
-  AI_CHAT_SESSIONS: '/api/v1/ai/chat/sessions',
-  AI_CHAT_SESSION: (id: number) => `/api/v1/ai/chat/sessions/${id}`,
-  AI_CHAT_MESSAGES: (sessionId: number) => `/api/v1/ai/chat/${sessionId}/messages`,
-  AI_CHAT_STREAM: '/api/v1/ai/chat/stream',
-  AI_INSPIRATION: '/api/v1/ai/inspiration',
+  AI_CHAT_SESSIONS: '/ai/chat-sessions',
+  AI_CHAT_SESSION: (id: number) => `/ai/chat-sessions/${id}`,
+  AI_CHAT_MESSAGES: (sessionId: number) => `/ai/chat-sessions/${sessionId}/messages`,
+  AI_CHAT_STREAM: '/ai/chat-stream',
+  AI_INSPIRATION: '/ai/inspiration-generator',
 
   // AI生成
-  AI_GENERATE_WORLDVIEW: (projectId: number) => `/api/v1/projects/${projectId}/ai/generate/worldview`,
-  AI_GENERATE_CHARACTER: (projectId: number) => `/api/v1/projects/${projectId}/ai/generate/character`,
-  AI_GENERATE_OUTLINE: (projectId: number) => `/api/v1/projects/${projectId}/ai/generate/outline`,
-  AI_GENERATE_DETAILED_OUTLINE: (projectId: number) => `/api/v1/projects/${projectId}/ai/generate/detailed-outline`,
-  AI_GENERATE_CHAPTER: (projectId: number) => `/api/v1/projects/${projectId}/ai/generate/chapter`,
-  AI_GENERATE_CHAPTER_STREAM: (projectId: number) => `/api/v1/projects/${projectId}/ai/generate/chapter/stream`,
-  AI_POLISH: '/api/v1/ai/polish',
+  AI_GENERATE_WORLDVIEW: (projectId: number) => `/ai/worldview-generator`,
+  AI_GENERATE_CHARACTER: (projectId: number) => `/ai/character-generator`,
+  AI_GENERATE_OUTLINE: (projectId: number) => `/ai/outline-generator`,
+  AI_GENERATE_DETAILED_OUTLINE: (projectId: number) => `/ai/detailed-outline-generator`,
+  AI_GENERATE_CHAPTER: (projectId: number) => `/ai/chapter-generator`,
+  AI_GENERATE_CHAPTER_STREAM: (projectId: number) => `/ai/chapter-generator-stream`,
+  AI_POLISH: '/ai/polish',
 
   // AI配置
-  AI_CONFIGS: '/api/v1/ai/configs',
-  AI_CONFIG: (id: number) => `/api/v1/ai/configs/${id}`,
-  AI_CONFIG_MODELS: (id: number) => `/api/v1/ai/configs/${id}/models`,
-  AI_TEMPLATES: '/api/v1/ai/templates',
-  AI_TEMPLATE: (id: number) => `/api/v1/ai/templates/${id}`,
+  AI_CONFIGS: '/ai/api-configs',
+  AI_CONFIG: (id: number) => `/ai/api-configs/${id}`,
+  AI_CONFIG_MODELS: (id: number) => `/ai/api-configs/${id}/models`,
+  AI_TEMPLATES: '/ai/chat-templates',
+  AI_TEMPLATE: (id: number) => `/ai/chat-templates/${id}`,
 } as const;
 
 /**

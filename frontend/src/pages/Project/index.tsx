@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Outlet } from 'react-router-dom';
+import { useParams, useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { Save, History } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Footer } from '@/components/layout/Footer';
 import { Button } from '@/components/common/Button';
+import { AIPanel } from '@/components/features/ai/AIPanel';
 import { useProjectStore } from '@/stores/projectStore';
 import { ROUTES } from '@/constants/routes';
+import toast from '@/utils/toast';
 import type { MenuItem } from '@/types';
 
 /**
@@ -15,8 +17,21 @@ import type { MenuItem } from '@/types';
 export const ProjectLayout: React.FC = () => {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentProject, fetchProject } = useProjectStore();
   const [activeMenu, setActiveMenu] = useState('basic-info');
+
+  // 根据当前路由确定激活的页面
+  const getActivePage = () => {
+    const path = location.pathname;
+    if (path.includes('worldview')) return 'worldview';
+    if (path.includes('character')) return 'character';
+    if (path.includes('scene')) return 'scene';
+    if (path.includes('outline')) return 'outline';
+    if (path.includes('detailed-outline')) return 'detailed-outline';
+    if (path.includes('chapter')) return 'chapter';
+    return 'basic-info';
+  };
 
   // 项目菜单项
   const projectMenuItems: MenuItem[] = [
@@ -54,13 +69,31 @@ export const ProjectLayout: React.FC = () => {
   // 处理保存
   const handleSave = () => {
     // TODO: 实现保存逻辑
-    alert('保存功能待实现');
+    toast.info('保存功能待实现');
   };
 
   // 处理历史版本
   const handleHistory = () => {
     // TODO: 实现历史版本功能
-    alert('历史版本功能待实现');
+    toast.info('历史版本功能待实现');
+  };
+
+  // 处理AI生成
+  const handleAIGenerate = () => {
+    // TODO: 实现AI生成功能
+    toast.info('AI生成功能开发中...');
+  };
+
+  // 处理AI润色
+  const handleAIPolish = () => {
+    // TODO: 实现AI润色功能
+    toast.info('AI润色功能开发中...');
+  };
+
+  // 处理AI建议
+  const handleAISuggest = () => {
+    // TODO: 实现AI建议功能
+    toast.info('AI建议功能开发中...');
   };
 
   if (!currentProject) {
@@ -116,49 +149,9 @@ export const ProjectLayout: React.FC = () => {
         </main>
 
         {/* 右侧AI辅助面板 */}
-        <aside className="w-80 bg-white border-l border-gray-200 dark:border-gray-700 dark:bg-gray-800 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">AI 辅助</h3>
-          <div className="space-y-4">
-            <Button
-              variant="primary"
-              fullWidth
-              onClick={() => {
-                // TODO: 实现AI生成功能
-                alert('AI生成功能开发中...');
-              }}
-            >
-              AI 生成
-            </Button>
-            <Button
-              variant="secondary"
-              fullWidth
-              onClick={() => {
-                // TODO: 实现AI润色功能
-                alert('AI润色功能开发中...');
-              }}
-            >
-              AI 润色
-            </Button>
-            <Button
-              variant="ghost"
-              fullWidth
-              onClick={() => {
-                // TODO: 实现AI建议功能
-                alert('AI建议功能开发中...');
-              }}
-            >
-              AI 建议
-            </Button>
-          </div>
-
-          {/* AI使用提示 */}
-          <div className="mt-8 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-            <h4 className="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-2">💡 使用提示</h4>
-            <p className="text-sm text-blue-700 dark:text-blue-300">
-              点击上方按钮可以使用AI功能辅助您的创作。AI会根据当前上下文提供智能建议。
-            </p>
-          </div>
-        </aside>
+        {projectId && (
+          <AIPanel projectId={Number(projectId)} activePage={getActivePage()} />
+        )}
       </div>
 
       <Footer />

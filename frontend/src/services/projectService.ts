@@ -11,21 +11,21 @@ export const projectService = {
    * @returns 分页响应
    */
   getProjects: (params?: QueryParams) =>
-    api.get<PaginatedResponse<Project>>('/api/v1/projects', { params }),
+    api.get<PaginatedResponse<Project>>('/projects', { params }),
 
   /**
    * 获取项目详情
    * @param id 项目ID
    * @returns 项目数据
    */
-  getProject: (id: number) => api.get<Project>(`/api/v1/projects/${id}`),
+  getProject: (id: number) => api.get<Project>(`/projects/${id}`),
 
   /**
    * 创建项目
    * @param data 创建项目数据
    * @returns 创建的项目数据
    */
-  createProject: (data: CreateProjectData) => api.post<Project>('/api/v1/projects', data),
+  createProject: (data: CreateProjectData) => api.post<Project>('/projects', data),
 
   /**
    * 更新项目
@@ -34,12 +34,12 @@ export const projectService = {
    * @returns 更新后的项目数据
    */
   updateProject: (id: number, data: UpdateProjectData) =>
-    api.put<Project>(`/api/v1/projects/${id}`, data),
+    api.put<Project>(`/projects/${id}`, data),
 
   /**
    * 删除项目
    * @param id 项目ID
    * @returns 删除结果
    */
-  deleteProject: (id: number) => api.delete(`/api/v1/projects/${id}`),
+  deleteProject: (id: number) => api.delete(`/projects/${id}`),
 };

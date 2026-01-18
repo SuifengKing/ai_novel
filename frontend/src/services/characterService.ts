@@ -30,7 +30,7 @@ export const characterService = {
    */
   async getCharacters(projectId: number): Promise<Character[]> {
     const response = await api.get<ApiResponse<CharacterListResponse>>(
-      `/api/v1/projects/${projectId}/characters`
+      `/projects/${projectId}/characters`
     );
     return response.data.items;
   },
@@ -39,7 +39,7 @@ export const characterService = {
    * 获取角色详情
    */
   async getCharacter(id: number): Promise<Character> {
-    const response = await api.get<ApiResponse<Character>>(`/api/v1/characters/${id}`);
+    const response = await api.get<ApiResponse<Character>>(`/characters/${id}`);
     return response.data;
   },
 
@@ -48,7 +48,7 @@ export const characterService = {
    */
   async createCharacter(projectId: number, data: CreateCharacterData): Promise<Character> {
     const response = await api.post<ApiResponse<Character>>(
-      `/api/v1/projects/${projectId}/characters`,
+      `/projects/${projectId}/characters`,
       data
     );
     return response.data;
@@ -59,7 +59,7 @@ export const characterService = {
    */
   async updateCharacter(id: number, data: UpdateCharacterData): Promise<Character> {
     const response = await api.put<ApiResponse<Character>>(
-      `/api/v1/characters/${id}`,
+      `/characters/${id}`,
       data
     );
     return response.data;
@@ -69,7 +69,7 @@ export const characterService = {
    * 删除角色
    */
   async deleteCharacter(id: number): Promise<void> {
-    await api.delete(`/api/v1/characters/${id}`);
+    await api.delete(`/characters/${id}`);
   },
 };
 

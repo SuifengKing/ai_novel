@@ -30,7 +30,7 @@ export const worldviewService = {
    */
   async getWorldviews(projectId: number): Promise<Worldview[]> {
     const response = await api.get<ApiResponse<WorldviewListResponse>>(
-      `/api/v1/projects/${projectId}/worldviews`
+      `/projects/${projectId}/worldviews`
     );
     return response.data.items;
   },
@@ -39,7 +39,7 @@ export const worldviewService = {
    * 获取世界观详情
    */
   async getWorldview(id: number): Promise<Worldview> {
-    const response = await api.get<ApiResponse<Worldview>>(`/api/v1/worldviews/${id}`);
+    const response = await api.get<ApiResponse<Worldview>>(`/worldviews/${id}`);
     return response.data;
   },
 
@@ -48,7 +48,7 @@ export const worldviewService = {
    */
   async createWorldview(projectId: number, data: CreateWorldviewData): Promise<Worldview> {
     const response = await api.post<ApiResponse<Worldview>>(
-      `/api/v1/projects/${projectId}/worldviews`,
+      `/projects/${projectId}/worldviews`,
       data
     );
     return response.data;
@@ -59,7 +59,7 @@ export const worldviewService = {
    */
   async updateWorldview(id: number, data: UpdateWorldviewData): Promise<Worldview> {
     const response = await api.put<ApiResponse<Worldview>>(
-      `/api/v1/worldviews/${id}`,
+      `/worldviews/${id}`,
       data
     );
     return response.data;
@@ -69,7 +69,7 @@ export const worldviewService = {
    * 删除世界观
    */
   async deleteWorldview(id: number): Promise<void> {
-    await api.delete(`/api/v1/worldviews/${id}`);
+    await api.delete(`/worldviews/${id}`);
   },
 };
 

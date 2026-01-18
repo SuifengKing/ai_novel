@@ -30,7 +30,7 @@ export const outlineService = {
    */
   async getOutlines(projectId: number): Promise<Outline[]> {
     const response = await api.get<ApiResponse<OutlineListResponse>>(
-      `/api/v1/projects/${projectId}/outlines`
+      `/projects/${projectId}/outlines`
     );
     return response.data.items;
   },
@@ -39,7 +39,7 @@ export const outlineService = {
    * 获取大纲详情
    */
   async getOutline(id: number): Promise<Outline> {
-    const response = await api.get<ApiResponse<Outline>>(`/api/v1/outlines/${id}`);
+    const response = await api.get<ApiResponse<Outline>>(`/outlines/${id}`);
     return response.data;
   },
 
@@ -48,7 +48,7 @@ export const outlineService = {
    */
   async createOutline(projectId: number, data: CreateOutlineData): Promise<Outline> {
     const response = await api.post<ApiResponse<Outline>>(
-      `/api/v1/projects/${projectId}/outlines`,
+      `/projects/${projectId}/outlines`,
       data
     );
     return response.data;
@@ -59,7 +59,7 @@ export const outlineService = {
    */
   async updateOutline(id: number, data: UpdateOutlineData): Promise<Outline> {
     const response = await api.put<ApiResponse<Outline>>(
-      `/api/v1/outlines/${id}`,
+      `/outlines/${id}`,
       data
     );
     return response.data;
@@ -69,7 +69,7 @@ export const outlineService = {
    * 删除大纲
    */
   async deleteOutline(id: number): Promise<void> {
-    await api.delete(`/api/v1/outlines/${id}`);
+    await api.delete(`/outlines/${id}`);
   },
 };
 

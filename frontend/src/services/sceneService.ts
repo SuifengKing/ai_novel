@@ -30,7 +30,7 @@ export const sceneService = {
    */
   async getScenes(projectId: number): Promise<Scene[]> {
     const response = await api.get<ApiResponse<SceneListResponse>>(
-      `/api/v1/projects/${projectId}/scenes`
+      `/projects/${projectId}/scenes`
     );
     return response.data.items;
   },
@@ -39,7 +39,7 @@ export const sceneService = {
    * 获取场景详情
    */
   async getScene(id: number): Promise<Scene> {
-    const response = await api.get<ApiResponse<Scene>>(`/api/v1/scenes/${id}`);
+    const response = await api.get<ApiResponse<Scene>>(`/scenes/${id}`);
     return response.data;
   },
 
@@ -48,7 +48,7 @@ export const sceneService = {
    */
   async createScene(projectId: number, data: CreateSceneData): Promise<Scene> {
     const response = await api.post<ApiResponse<Scene>>(
-      `/api/v1/projects/${projectId}/scenes`,
+      `/projects/${projectId}/scenes`,
       data
     );
     return response.data;
@@ -59,7 +59,7 @@ export const sceneService = {
    */
   async updateScene(id: number, data: UpdateSceneData): Promise<Scene> {
     const response = await api.put<ApiResponse<Scene>>(
-      `/api/v1/scenes/${id}`,
+      `/scenes/${id}`,
       data
     );
     return response.data;
@@ -69,7 +69,7 @@ export const sceneService = {
    * 删除场景
    */
   async deleteScene(id: number): Promise<void> {
-    await api.delete(`/api/v1/scenes/${id}`);
+    await api.delete(`/scenes/${id}`);
   },
 };
 
