@@ -15,16 +15,18 @@ export const aiService = {
   /**
    * 获取AI对话会话列表
    */
-  async getSessions(projectId: number): Promise<any[]> {
-    const response = await api.get<any[]>(`/ai/sessions?project_id=${projectId}`);
-    return response;
+  async getSessions(projectId?: number): Promise<any[]> {
+    // 注意:后端不支持project_id参数,这里暂时获取所有会话
+    // 未来可能需要在前端过滤或后端添加project_id支持
+    const response = await api.get<{ code: number; message: string; data: { items: any[] } }>('/ai/chat-sessions');
+    return response.data.items;
   },
 
   /**
    * 获取AI对话会话详情
    */
   async getSession(sessionId: number): Promise<any> {
-    const response = await api.get<any>(`/ai/sessions/${sessionId}`);
+    const response = await api.get<any>(`/ai/chat-sessions/${sessionId}`);
     return response;
   },
 
@@ -32,9 +34,16 @@ export const aiService = {
    * 创建AI对话会话
    */
   async createSession(projectId: number, templateId?: number): Promise<any> {
-    const response = await api.post<any>('/ai/sessions', {
-      project_id: projectId,
+    // 先获取第一个可用的API配置
+    const configs = await this.getAPIConfigs();
+    if (configs.length === 0) {
+      throw new Error('没有可用的AI配置,请先配置API');
+    }
+
+    const response = await api.post<any>('/ai/chat-sessions', {
       template_id: templateId,
+      api_config_id: configs[0].id,
+      session_name: `对话 ${new Date().toLocaleString('zh-CN')}`,
     });
     return response;
   },
@@ -43,15 +52,15 @@ export const aiService = {
    * 删除AI对话会话
    */
   async deleteSession(sessionId: number): Promise<void> {
-    await api.delete(`/ai/sessions/${sessionId}`);
+    await api.delete(`/ai/chat-sessions/${sessionId}`);
   },
 
   /**
    * 获取对话消息列表
    */
   async getMessages(sessionId: number): Promise<ChatMessage[]> {
-    const response = await api.get<ChatMessage[]>(`/ai/sessions/${sessionId}/messages`);
-    return response;
+    const response = await api.get<{ code: number; message: string; data: { items: ChatMessage[] } }>(`/ai/chat-sessions/${sessionId}/messages`);
+    return response.data.items;
   },
 
   /**
@@ -60,6 +69,7 @@ export const aiService = {
   async sendMessage(
     sessionId: number,
     content: string,
+    modelName: string = 'gpt-3.5-turbo',
     onChunk: (chunk: string) => void,
     onComplete?: () => void,
     onError?: (error: Error) => void
@@ -70,7 +80,11 @@ export const aiService = {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({
+          role: 'user', // 必填字段,表示用户消息
+          content,
+          model_name: modelName // 使用选择的模型
+        }),
       });
 
       if (!response.ok) {
@@ -271,6 +285,14 @@ export const aiService = {
    */
   async deleteAPIConfig(configId: number): Promise<void> {
     await api.delete(`/ai/api-configs/${configId}`);
+  },
+
+  /**
+   * 获取模型列表
+   */
+  async getModels(configId: number): Promise<Array<{ id: string; name: string; description?: string }>> {
+    const response = await api.get<{ code: number; message: string; data: { models: Array<{ id: string; name: string; description?: string }>; total: number } }>(`/ai/api-configs/${configId}/models`);
+    return response.data.models;
   },
 };
 

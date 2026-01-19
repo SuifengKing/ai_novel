@@ -24,12 +24,12 @@ export default function AIChat() {
   // 加载会话列表
   const loadSessions = useCallback(async () => {
     try {
-      const data = await aiService.getSessions(Number(projectId));
+      const data = await aiService.getSessions();
       setSessions(data);
     } catch (error) {
       toast.error('加载会话列表失败');
     }
-  }, [projectId]);
+  }, []);
 
   // 加载消息
   const loadMessages = async (sessionId: number) => {
