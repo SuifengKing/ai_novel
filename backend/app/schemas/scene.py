@@ -18,10 +18,12 @@ class SceneCreate(BaseModel):
         name: 场景名称，必填
         description: 场景描述，可选
         scene_type: 场景类型，可选
+        others: 其他信息，可选
     """
     name: str = Field(..., min_length=1, max_length=255, description="场景名称")
     description: Optional[str] = Field(None, description="场景描述")
     scene_type: Optional[str] = Field(None, max_length=100, description="场景类型")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
 
 
 class SceneUpdate(BaseModel):
@@ -35,10 +37,12 @@ class SceneUpdate(BaseModel):
         name: 场景名称，可选
         description: 场景描述，可选
         scene_type: 场景类型，可选
+        others: 其他信息，可选
     """
     name: Optional[str] = Field(None, min_length=1, max_length=255, description="场景名称")
     description: Optional[str] = Field(None, description="场景描述")
     scene_type: Optional[str] = Field(None, max_length=100, description="场景类型")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
 
 
 class SceneResponse(BaseModel):
@@ -54,6 +58,7 @@ class SceneResponse(BaseModel):
         name: 场景名称
         description: 场景描述
         scene_type: 场景类型
+        others: 其他信息
         created_at: 创建时间
         updated_at: 更新时间
     """
@@ -65,6 +70,7 @@ class SceneResponse(BaseModel):
     name: str = Field(..., description="场景名称")
     description: Optional[str] = Field(None, description="场景描述")
     scene_type: Optional[str] = Field(None, description="场景类型")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
     created_at: datetime = Field(..., description="创建时间")
     updated_at: datetime = Field(..., description="更新时间")
 

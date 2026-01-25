@@ -7,6 +7,17 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
+from pathlib import Path
+
+# 加载测试环境配置文件
+from dotenv import load_dotenv
+
+# 获取项目根目录（backend目录）
+backend_dir = Path(__file__).parent.parent
+env_test_path = backend_dir / ".env.test"
+
+# 加载 .env.test 文件
+load_dotenv(env_test_path)
 
 from app.main import app
 from app.database import Base, get_db
@@ -23,9 +34,11 @@ from app.models.ai_api_config import AiApiConfig
 from app.models.ai_chat_template import AiChatTemplate
 from app.models.ai_chat_session import AiChatSession
 from app.models.ai_chat_message import AiChatMessage
+from app.models.ai_call_record import AICallRecord
 
 # 创建测试数据库引擎（使用PostgreSQL）
-TEST_DATABASE_URL = "postgresql://postgres:suifeng@localhost:5432/ai_novel"
+# 使用测试数据库 ai_novel_test，避免污染生产数据库
+TEST_DATABASE_URL = "postgresql://postgres:suifeng@ai_novel_test"
 
 test_engine = create_engine(
     TEST_DATABASE_URL,
@@ -36,6 +49,9 @@ test_engine = create_engine(
 # 创建测试会话工厂
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
+# 环境变量控制是否清空测试数据（默认清空）
+CLEAN_DB_BEFORE_TEST = os.getenv("CLEAN_DB_BEFORE_TEST", "true").lower() == "true"
+
 
 @pytest.fixture(scope="function")
 def db_session():
@@ -45,43 +61,49 @@ def db_session():
     为每个测试函数创建一个独立的数据库会话
     测试结束后自动回滚，确保测试之间互不影响
 
-    Yields:
-        Session: 测试数据库会话
+    优化：
+    - 只在第一次创建表结构，后续测试跳过
+    - 通过环境变量CLEAN_DB_BEFORE_TEST控制是否清空数据
     """
-    # 打印所有表名
-    print(f"Base.metadata中的表: {list(Base.metadata.tables.keys())}")
-
-    # 创建所有表
-    Base.metadata.create_all(bind=test_engine)
-
-    # 验证表是否创建成功
-    print(f"创建表后的表: {list(Base.metadata.tables.keys())}")
-
-    # 检查数据库中的表
+    # 检查表是否存在
     from sqlalchemy import inspect
     inspector = inspect(test_engine)
-    print(f"数据库中的表: {inspector.get_table_names()}")
+    existing_tables = inspector.get_table_names()
+    
+    # 如果表不存在，则创建所有表
+    if not existing_tables or 'novel_projects' not in existing_tables:
+        print("首次创建所有表...")
+        Base.metadata.create_all(bind=test_engine)
+        print(f"创建表后的表: {list(Base.metadata.tables.keys())}")
+    else:
+        print(f"表已存在，跳过创建: {existing_tables}")
 
     # 创建会话
     session = TestingSessionLocal()
 
-    # 清理所有表中的数据
-    try:
-        session.execute(Base.metadata.tables['novel_projects'].delete())
-        session.execute(Base.metadata.tables['worldviews'].delete())
-        session.execute(Base.metadata.tables['scenes'].delete())
-        session.execute(Base.metadata.tables['characters'].delete())
-        session.execute(Base.metadata.tables['outlines'].delete())
-        session.execute(Base.metadata.tables['detailed_outlines'].delete())
-        session.execute(Base.metadata.tables['chapters'].delete())
-        session.execute(Base.metadata.tables['ai_api_configs'].delete())
-        session.execute(Base.metadata.tables['ai_chat_templates'].delete())
-        session.execute(Base.metadata.tables['ai_chat_sessions'].delete())
-        session.execute(Base.metadata.tables['ai_chat_messages'].delete())
-        session.commit()
-    except Exception as e:
-        session.rollback()
-        print(f"清理数据时出错: {e}")
+    # 根据环境变量决定是否清空数据
+    if CLEAN_DB_BEFORE_TEST:
+        # 清空所有表中的数据（只清空数据，不删除表结构）
+        try:
+            session.execute(Base.metadata.tables['novel_projects'].delete())
+            session.execute(Base.metadata.tables['worldviews'].delete())
+            session.execute(Base.metadata.tables['scenes'].delete())
+            session.execute(Base.metadata.tables['characters'].delete())
+            session.execute(Base.metadata.tables['outlines'].delete())
+            session.execute(Base.metadata.tables['detailed_outlines'].delete())
+            session.execute(Base.metadata.tables['chapters'].delete())
+            session.execute(Base.metadata.tables['ai_api_configs'].delete())
+            session.execute(Base.metadata.tables['ai_chat_templates'].delete())
+            session.execute(Base.metadata.tables['ai_chat_sessions'].delete())
+            session.execute(Base.metadata.tables['ai_chat_messages'].delete())
+            session.execute(Base.metadata.tables['ai_call_records'].delete())
+            session.commit()
+            print("已清空所有表的数据")
+        except Exception as e:
+            session.rollback()
+            print(f"清理数据时出错: {e}")
+    else:
+        print("跳过清空数据（CLEAN_DB_BEFORE_TEST=false）")
 
     try:
         yield session

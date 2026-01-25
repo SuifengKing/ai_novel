@@ -103,6 +103,13 @@ from app.schemas.ai_chat_message import (
     AIChatMessageQueryParams
 )
 
+# AI调用记录相关
+from app.schemas.ai_call_record import (
+    AICallRecordResponse,
+    AICallRecordListResponse,
+    AICallRecordQueryParams
+)
+
 __all__ = [
     # 小说项目
     "NovelProjectCreate",
@@ -181,4 +188,9 @@ __all__ = [
     "AIChatMessageResponse",
     "AIChatMessageListResponse",
     "AIChatMessageQueryParams",
+    
+    # AI调用记录
+    "AICallRecordResponse",
+    "AICallRecordListResponse",
+    "AICallRecordQueryParams",
 ]

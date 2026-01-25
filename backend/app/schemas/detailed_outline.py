@@ -16,11 +16,11 @@ class DetailedOutlineCreate(BaseModel):
     
     Attributes:
         outline_id: 关联的大纲ID，可选
-        chapter_number: 章节序号，必填
+        chapter_number: 章节序号，可选（因为细纲可能一次性生成多个章节）
         content: 细纲内容，必填
     """
     outline_id: Optional[int] = Field(None, description="关联的大纲ID")
-    chapter_number: int = Field(..., ge=1, description="章节序号")
+    chapter_number: Optional[int] = Field(None, ge=1, description="章节序号（可选，因为细纲可能一次性生成多个章节）")
     content: str = Field(..., min_length=1, description="细纲内容")
 
 
@@ -52,7 +52,7 @@ class DetailedOutlineResponse(BaseModel):
         project_id: 关联的小说项目ID
         outline_id: 关联的大纲ID
         version: 版本号
-        chapter_number: 章节序号
+        chapter_number: 章节序号（可选）
         content: 细纲内容
         created_at: 创建时间
         updated_at: 更新时间
@@ -63,7 +63,7 @@ class DetailedOutlineResponse(BaseModel):
     project_id: int = Field(..., description="关联的小说项目ID")
     outline_id: Optional[int] = Field(None, description="关联的大纲ID")
     version: int = Field(..., description="版本号")
-    chapter_number: int = Field(..., description="章节序号")
+    chapter_number: Optional[int] = Field(None, description="章节序号（可选，因为细纲可能一次性生成多个章节）")
     content: str = Field(..., description="细纲内容")
     created_at: datetime = Field(..., description="创建时间")
     updated_at: datetime = Field(..., description="更新时间")

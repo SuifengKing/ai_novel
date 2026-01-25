@@ -24,6 +24,7 @@ class CharacterCreate(BaseModel):
         abilities: 能力描述，可选
         growth_arc: 成长弧线，可选
         relationships: 人物关系网络，可选（JSON格式）
+        others: 其他信息，可选
     """
     name: str = Field(..., min_length=1, max_length=255, description="角色姓名")
     age: Optional[int] = Field(None, ge=0, description="年龄")
@@ -33,6 +34,7 @@ class CharacterCreate(BaseModel):
     abilities: Optional[str] = Field(None, description="能力描述")
     growth_arc: Optional[str] = Field(None, description="成长弧线")
     relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
 
 
 class CharacterUpdate(BaseModel):
@@ -51,6 +53,7 @@ class CharacterUpdate(BaseModel):
         abilities: 能力描述，可选
         growth_arc: 成长弧线，可选
         relationships: 人物关系网络，可选（JSON格式）
+        others: 其他信息，可选
     """
     name: Optional[str] = Field(None, min_length=1, max_length=255, description="角色姓名")
     age: Optional[int] = Field(None, ge=0, description="年龄")
@@ -60,6 +63,7 @@ class CharacterUpdate(BaseModel):
     abilities: Optional[str] = Field(None, description="能力描述")
     growth_arc: Optional[str] = Field(None, description="成长弧线")
     relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
 
 
 class CharacterResponse(BaseModel):
@@ -80,6 +84,7 @@ class CharacterResponse(BaseModel):
         abilities: 能力描述
         growth_arc: 成长弧线
         relationships: 人物关系网络
+        others: 其他信息
         created_at: 创建时间
         updated_at: 更新时间
     """
@@ -96,6 +101,7 @@ class CharacterResponse(BaseModel):
     abilities: Optional[str] = Field(None, description="能力描述")
     growth_arc: Optional[str] = Field(None, description="成长弧线")
     relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
     created_at: datetime = Field(..., description="创建时间")
     updated_at: datetime = Field(..., description="更新时间")
     

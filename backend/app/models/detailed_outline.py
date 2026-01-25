@@ -31,7 +31,7 @@ class DetailedOutline(Base):
     version = Column(Integer, nullable=False, default=1, comment="版本号")
     
     # 细纲内容
-    chapter_number = Column(Integer, nullable=False, comment="章节序号")
+    chapter_number = Column(Integer, nullable=True, comment="章节序号（可选，因为细纲可能一次性生成多个章节）")
     content = Column(Text, nullable=False, comment="细纲内容")
     
     # 时间戳

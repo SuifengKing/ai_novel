@@ -35,6 +35,7 @@ class Worldview(Base):
     social_structure = Column(Text, comment="社会结构")
     culture_customs = Column(Text, comment="文化风俗")
     internal_rules = Column(Text, comment="内部逻辑规则（修炼体系、魔法系统、科技水平等）")
+    others = Column(Text, comment="其他信息（用于AI结构化输出的额外内容）")
     
     # 激活状态
     is_active = Column(Boolean, nullable=False, default=False, comment="是否为当前激活的世界观")

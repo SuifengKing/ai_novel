@@ -43,6 +43,7 @@ class Character(Base):
     
     # 人物关系网络（JSON格式）
     relationships = Column(Text, comment="人物关系网络（JSON格式）")
+    others = Column(Text, comment="其他信息（用于AI结构化输出的额外内容）")
     
     # 时间戳
     created_at = Column(DateTime(timezone=True), server_default=func.now(), comment="创建时间")

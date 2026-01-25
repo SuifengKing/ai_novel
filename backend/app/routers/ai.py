@@ -51,7 +51,14 @@ from app.schemas.ai_generator import (
     DetailedOutlineGeneratorRequest,
     DetailedOutlineGeneratorResponse,
     ChapterGeneratorRequest,
-    ChapterGeneratorResponse
+    ChapterGeneratorResponse,
+    SceneGeneratorRequest,
+    SceneGeneratorResponse
+)
+from app.schemas.ai_call_record import (
+    AICallRecordResponse,
+    AICallRecordListResponse,
+    AICallRecordQueryParams
 )
 from app.utils.response import success_response
 
@@ -457,6 +464,9 @@ def send_message(
         )
 
         try:
+            import time
+            start_time = time.time()
+            
             logger.info(f"[Session {session_id}] 开始发送请求到OpenAI API...")
             response = client.chat.completions.create(
                 model=message_data.model_name,
@@ -465,9 +475,27 @@ def send_message(
             )
             logger.info(f"[Session {session_id}] OpenAI API调用成功")
 
+            # 计算耗时
+            duration_ms = int((time.time() - start_time) * 1000)
+
             # 检查响应是否包含choices
             if not hasattr(response, 'choices') or response.choices is None:
                 logger.error(f"[Session {session_id}] API响应中缺少choices字段")
+                # 记录失败调用
+                try:
+                    AIService.create_ai_call_record(
+                        db=db,
+                        api_config_id=session.api_config_id,
+                        call_type="chat",
+                        model_name=message_data.model_name,
+                        ai_response_raw=None,
+                        prompt_used=str(chat_history),
+                        status="failed",
+                        error_message="API响应中缺少choices字段",
+                        duration_ms=duration_ms
+                    )
+                except:
+                    pass
                 raise HTTPException(
                     status_code=500,
                     detail=f"AI API返回了无效的响应：响应中缺少choices字段。完整响应: {response}"
@@ -475,6 +503,21 @@ def send_message(
 
             if len(response.choices) == 0:
                 logger.error(f"[Session {session_id}] API响应中的choices为空列表")
+                # 记录失败调用
+                try:
+                    AIService.create_ai_call_record(
+                        db=db,
+                        api_config_id=session.api_config_id,
+                        call_type="chat",
+                        model_name=message_data.model_name,
+                        ai_response_raw=None,
+                        prompt_used=str(chat_history),
+                        status="failed",
+                        error_message="API响应中的choices为空列表",
+                        duration_ms=duration_ms
+                    )
+                except:
+                    pass
                 raise HTTPException(
                     status_code=500,
                     detail=f"AI API返回了无效的响应：choices为空列表。完整响应: {response}"
@@ -486,6 +529,21 @@ def send_message(
             # 获取AI回复内容
             if not hasattr(response.choices[0], 'message'):
                 logger.error(f"[Session {session_id}] API响应中的choice缺少message字段")
+                # 记录失败调用
+                try:
+                    AIService.create_ai_call_record(
+                        db=db,
+                        api_config_id=session.api_config_id,
+                        call_type="chat",
+                        model_name=message_data.model_name,
+                        ai_response_raw=None,
+                        prompt_used=str(chat_history),
+                        status="failed",
+                        error_message="API响应中的choice缺少message字段",
+                        duration_ms=duration_ms
+                    )
+                except:
+                    pass
                 raise HTTPException(
                     status_code=500,
                     detail=f"AI API返回了无效的响应：choice中缺少message字段。完整响应: {response}"
@@ -497,10 +555,54 @@ def send_message(
                 ai_content = ""
 
             logger.info(f"[Session {session_id}] AI回复内容长度: {len(ai_content)} 字符")
+            
+            # 记录成功调用
+            try:
+                # 获取token使用情况
+                prompt_tokens = None
+                completion_tokens = None
+                total_tokens = None
+                if hasattr(response, 'usage') and response.usage:
+                    prompt_tokens = response.usage.prompt_tokens
+                    completion_tokens = response.usage.completion_tokens
+                    total_tokens = response.usage.total_tokens
+                
+                AIService.create_ai_call_record(
+                    db=db,
+                    api_config_id=session.api_config_id,
+                    call_type="chat",
+                    model_name=message_data.model_name,
+                    ai_response_raw=ai_content,
+                    prompt_used=str(chat_history),
+                    status="success",
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    duration_ms=duration_ms
+                )
+                logger.info(f"[Session {session_id}] AI调用记录已保存")
+            except Exception as record_error:
+                logger.error(f"[Session {session_id}] 记录AI调用失败: {str(record_error)}")
 
         except HTTPException:
             raise
         except Exception as api_error:
+            # 记录失败调用
+            try:
+                duration_ms = int((time.time() - start_time) * 1000)
+                AIService.create_ai_call_record(
+                    db=db,
+                    api_config_id=session.api_config_id,
+                    call_type="chat",
+                    model_name=message_data.model_name,
+                    ai_response_raw=None,
+                    prompt_used=str(chat_history),
+                    status="failed",
+                    error_message=str(api_error),
+                    duration_ms=duration_ms
+                )
+            except:
+                pass
             logger.error(f"[Session {session_id}] OpenAI API调用失败: {str(api_error)}")
             import traceback
             logger.error(f"[Session {session_id}] API错误堆栈: {traceback.format_exc()}")
@@ -686,6 +788,45 @@ def generate_character(
 
 
 @router.post(
+    "/ai/scene-generator",
+    summary="场景生成器",
+    description="根据项目信息、世界观和用户提示，生成详细的场景设定"
+)
+def generate_scene(
+    request_data: SceneGeneratorRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    场景生成器
+    
+    根据项目信息、世界观设定和用户提示，生成详细的场景设定
+    """
+    try:
+        # 调用服务生成场景
+        scenes = AIService.generate_scene(
+            db=db,
+            api_config_id=request_data.api_config_id,
+            project_id=request_data.project_id,
+            scene_type=request_data.scene_type,
+            input_text=request_data.input,
+            count=request_data.count,
+            model_name=request_data.model_name or "gpt-3.5-turbo",
+            custom_prompt=request_data.custom_prompt
+        )
+        
+        # 构建响应
+        response_data = SceneGeneratorResponse(scenes=scenes)
+        
+        return success_response(
+            data=response_data,
+            message="场景生成成功",
+            code=200
+        )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.post(
     "/ai/outline-generator",
     summary="大纲生成器",
     description="根据项目信息、世界观和角色，生成完整的故事大纲"
@@ -780,6 +921,7 @@ def generate_chapter(
             project_id=request_data.project_id,
             detailed_outline_id=request_data.detailed_outline_id,
             context_chapter_count=request_data.context_chapter_count,
+            future_outline_count=request_data.future_outline_count,
             model_name=request_data.model_name or "gpt-3.5-turbo"
         )
         
@@ -893,3 +1035,68 @@ def generate_chapter_stream(
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+# ==================== AI调用记录管理 ====================
+
+@router.get(
+    "/ai/call-records",
+    summary="获取AI调用记录列表",
+    description="获取AI调用记录列表，支持分页、排序和过滤"
+)
+def get_ai_call_records(
+    page: int = Query(1, ge=1, description="页码"),
+    page_size: int = Query(20, ge=1, le=100, description="每页数量"),
+    sort_by: str = Query("created_at", description="排序字段"),
+    sort_order: str = Query("desc", regex="^(asc|desc)$", description="排序方向"),
+    call_type: str = Query(None, description="调用类型过滤"),
+    status: str = Query(None, description="状态过滤"),
+    project_id: int = Query(None, description="项目ID过滤"),
+    api_config_id: int = Query(None, description="API配置ID过滤"),
+    db: Session = Depends(get_db)
+):
+    """获取AI调用记录列表"""
+    query_params = AICallRecordQueryParams(
+        page=page,
+        page_size=page_size,
+        sort_by=sort_by,
+        sort_order=sort_order,
+        call_type=call_type,
+        status=status,
+        project_id=project_id,
+        api_config_id=api_config_id
+    )
+
+    records, total = AIService.get_ai_call_records(db, query_params)
+    total_pages = (total + page_size - 1) // page_size
+
+    # 将SQLAlchemy模型列表转换为Pydantic模型列表
+    record_items = [AICallRecordResponse.model_validate(r) for r in records]
+
+    list_response = AICallRecordListResponse(
+        items=record_items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages
+    )
+
+    return success_response(data=list_response, message="获取成功", code=200)
+
+
+@router.get(
+    "/ai/call-records/{record_id}",
+    summary="获取AI调用记录详情",
+    description="根据记录ID获取AI调用记录详情"
+)
+def get_ai_call_record(
+    record_id: int,
+    db: Session = Depends(get_db)
+):
+    """获取AI调用记录详情"""
+    record = AIService.get_ai_call_record_by_id(db, record_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="记录不存在")
+
+    record_response = AICallRecordResponse.model_validate(record)
+    return success_response(data=record_response, message="获取成功", code=200)

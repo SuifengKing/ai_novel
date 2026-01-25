@@ -32,6 +32,7 @@ class Scene(Base):
     name = Column(String(255), nullable=False, comment="场景名称")
     description = Column(Text, comment="场景描述")
     scene_type = Column(String(100), comment="场景类型（城市、宗门、战场、秘境等）")
+    others = Column(Text, comment="其他信息（用于AI结构化输出的额外内容）")
     
     # 时间戳
     created_at = Column(DateTime(timezone=True), server_default=func.now(), comment="创建时间")

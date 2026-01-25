@@ -20,6 +20,7 @@ class WorldviewCreate(BaseModel):
         social_structure: 社会结构，可选
         culture_customs: 文化风俗，可选
         internal_rules: 内部逻辑规则，可选
+        others: 其他信息，可选
         is_active: 是否激活，默认为False
     """
     era_background: Optional[str] = Field(None, description="时代背景")
@@ -27,6 +28,7 @@ class WorldviewCreate(BaseModel):
     social_structure: Optional[str] = Field(None, description="社会结构")
     culture_customs: Optional[str] = Field(None, description="文化风俗")
     internal_rules: Optional[str] = Field(None, description="内部逻辑规则")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
     is_active: bool = Field(False, description="是否为当前激活的世界观")
 
 
@@ -43,6 +45,7 @@ class WorldviewUpdate(BaseModel):
         social_structure: 社会结构，可选
         culture_customs: 文化风俗，可选
         internal_rules: 内部逻辑规则，可选
+        others: 其他信息，可选
         is_active: 是否激活，可选
     """
     era_background: Optional[str] = Field(None, description="时代背景")
@@ -50,6 +53,7 @@ class WorldviewUpdate(BaseModel):
     social_structure: Optional[str] = Field(None, description="社会结构")
     culture_customs: Optional[str] = Field(None, description="文化风俗")
     internal_rules: Optional[str] = Field(None, description="内部逻辑规则")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
     is_active: Optional[bool] = Field(None, description="是否为当前激活的世界观")
 
 
@@ -68,6 +72,7 @@ class WorldviewResponse(BaseModel):
         social_structure: 社会结构
         culture_customs: 文化风俗
         internal_rules: 内部逻辑规则
+        others: 其他信息
         is_active: 是否激活
         created_at: 创建时间
         updated_at: 更新时间
@@ -82,6 +87,7 @@ class WorldviewResponse(BaseModel):
     social_structure: Optional[str] = Field(None, description="社会结构")
     culture_customs: Optional[str] = Field(None, description="文化风俗")
     internal_rules: Optional[str] = Field(None, description="内部逻辑规则")
+    others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
     is_active: bool = Field(..., description="是否为当前激活的世界观")
     created_at: datetime = Field(..., description="创建时间")
     updated_at: datetime = Field(..., description="更新时间")

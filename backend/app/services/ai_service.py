@@ -11,10 +11,12 @@ from app.models.ai_api_config import AiApiConfig
 from app.models.ai_chat_template import AiChatTemplate
 from app.models.ai_chat_session import AiChatSession
 from app.models.ai_chat_message import AiChatMessage
+from app.models.ai_call_record import AICallRecord
 from app.schemas.ai_api_config import AIAPIConfigCreate, AIAPIConfigUpdate, AIAPIConfigQueryParams
 from app.schemas.ai_chat_template import AIChatTemplateCreate, AIChatTemplateUpdate, AIChatTemplateQueryParams
 from app.schemas.ai_chat_session import AIChatSessionCreate, AIChatSessionUpdate, AIChatSessionQueryParams
 from app.schemas.ai_chat_message import AIChatMessageCreate, AIChatMessageQueryParams
+from app.schemas.ai_call_record import AICallRecordQueryParams
 
 
 class AIService:
@@ -391,9 +393,9 @@ class AIService:
     # ==================== AI生成器功能 ====================
     
     @staticmethod
-    def call_ai_api(db: Session, api_config_id: int, model_name: str, prompt: str, stream: bool = False) -> str:
+    def call_ai_api(db: Session, api_config_id: int, model_name: str, prompt: str, stream: bool = False, call_type: str = "chat", project_id: Optional[int] = None) -> str:
         """
-        调用AI API生成内容
+        调用AI API生成内容（带调用记录）
         
         Args:
             db: 数据库会话
@@ -401,6 +403,8 @@ class AIService:
             model_name: 模型名称
             prompt: 提示词
             stream: 是否使用流式输出
+            call_type: 调用类型
+            project_id: 项目ID
             
         Returns:
             str: AI生成的内容
@@ -408,10 +412,24 @@ class AIService:
         Raises:
             Exception: API调用失败时抛出异常
         """
+        import time
+        from datetime import datetime
+        
+        # 记录开始时间
+        start_time = time.time()
+        
         # 获取API配置
         config = AIService.get_ai_config_by_id(db, api_config_id)
         if not config:
             raise Exception("AI配置不存在")
+        
+        # 初始化记录变量
+        ai_response_raw = None
+        status = "success"
+        error_message = None
+        prompt_tokens = None
+        completion_tokens = None
+        total_tokens = None
         
         # 使用OpenAI库调用API
         try:
@@ -441,6 +459,7 @@ class AIService:
                     if chunk.choices[0].delta.content:
                         content += chunk.choices[0].delta.content
                 
+                ai_response_raw = content
                 return content
             else:
                 # 非流式模式
@@ -461,31 +480,81 @@ class AIService:
                 if content is None:
                     content = ""
                 
+                ai_response_raw = content
+                
+                # 获取token使用情况
+                if hasattr(response, 'usage') and response.usage:
+                    prompt_tokens = response.usage.prompt_tokens
+                    completion_tokens = response.usage.completion_tokens
+                    total_tokens = response.usage.total_tokens
+                
                 return content
         except Exception as e:
+            status = "failed"
+            error_message = str(e)
             raise Exception(f"AI API调用失败: {str(e)}")
+        finally:
+            # 计算耗时
+            duration_ms = int((time.time() - start_time) * 1000)
+            
+            # 记录AI调用
+            try:
+                AIService.create_ai_call_record(
+                    db=db,
+                    api_config_id=api_config_id,
+                    project_id=project_id,
+                    call_type=call_type,
+                    model_name=model_name,
+                    ai_response_raw=ai_response_raw,
+                    prompt_used=prompt,
+                    status=status,
+                    error_message=error_message,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    duration_ms=duration_ms
+                )
+            except Exception as record_error:
+                # 记录失败不影响主流程
+                print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
-    def call_ai_api_stream(db: Session, api_config_id: int, model_name: str, prompt: str):
+    def call_ai_api_structured(db: Session, api_config_id: int, model_name: str, prompt: str, response_format, call_type: str = "chat", project_id: Optional[int] = None):
         """
-        调用AI API生成内容（流式输出）
+        调用AI API生成结构化输出内容（带调用记录）
         
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
             model_name: 模型名称
             prompt: 提示词
+            response_format: 响应格式（Pydantic模型）
+            call_type: 调用类型
+            project_id: 项目ID
             
-        Yields:
-            str: 生成的内容片段
+        Returns:
+            解析后的结构化数据
             
         Raises:
             Exception: API调用失败时抛出异常
         """
+        import time
+        
+        # 记录开始时间
+        start_time = time.time()
+        
         # 获取API配置
         config = AIService.get_ai_config_by_id(db, api_config_id)
         if not config:
             raise Exception("AI配置不存在")
+        
+        # 初始化记录变量
+        ai_response_raw = None
+        status = "success"
+        error_message = None
+        prompt_tokens = None
+        completion_tokens = None
+        total_tokens = None
         
         # 使用OpenAI库调用API
         try:
@@ -497,26 +566,59 @@ class AIService:
                 base_url=config.api_url
             )
             
-            # 调用API（流式模式）
-            response = client.chat.completions.create(
+            # 调用API（结构化输出模式）
+            response = client.chat.completions.parse(
                 model=model_name,
                 messages=[
                     {"role": "user", "content": prompt}
                 ],
-                temperature=0.7,
-                stream=True
+                temperature=0.3,
+                response_format=response_format
             )
             
-            # 逐块生成内容
-            for chunk in response:
-                if chunk.choices[0].delta.content:
-                    yield chunk.choices[0].delta.content
-                    
+            # 获取解析后的内容
+            parsed_content = response.choices[0].message.parsed
+            ai_response_raw = str(parsed_content.model_dump_json())
+            
+            # 获取token使用情况
+            if hasattr(response, 'usage') and response.usage:
+                prompt_tokens = response.usage.prompt_tokens
+                completion_tokens = response.usage.completion_tokens
+                total_tokens = response.usage.total_tokens
+            
+            return parsed_content
+            
         except Exception as e:
+            status = "failed"
+            error_message = str(e)
             raise Exception(f"AI API调用失败: {str(e)}")
+        finally:
+            # 计算耗时
+            duration_ms = int((time.time() - start_time) * 1000)
+            
+            # 记录AI调用
+            try:
+                AIService.create_ai_call_record(
+                    db=db,
+                    api_config_id=api_config_id,
+                    project_id=project_id,
+                    call_type=call_type,
+                    model_name=model_name,
+                    ai_response_raw=ai_response_raw,
+                    prompt_used=prompt,
+                    status=status,
+                    error_message=error_message,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    duration_ms=duration_ms
+                )
+            except Exception as record_error:
+                # 记录失败不影响主流程
+                print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
-    def generate_inspirations(db: Session, api_config_id: int, input_text: str, count: int, model_name: str) -> List[Dict[str, str]]:
+    def generate_inspirations(db: Session, api_config_id: int, input_text: str, count: int, model_name: str, custom_prompt: Optional[str] = None) -> List[Dict[str, str]]:
         """
         生成灵感
         
@@ -526,6 +628,7 @@ class AIService:
             input_text: 用户输入
             count: 生成数量
             model_name: 模型名称
+            custom_prompt: 自定义提示词
             
         Returns:
             List[Dict[str, str]]: 灵感列表
@@ -535,10 +638,10 @@ class AIService:
         """
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_inpiration_prompt(input_text)
+        prompt = PromptBuilder.build_inpiration_prompt(input_text, custom_prompt)
         
         # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt)
+        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="inspiration")
         
         # 解析AI返回结果
         inspirations = []
@@ -581,15 +684,16 @@ class AIService:
         return inspirations[:count]
     
     @staticmethod
-    def generate_worldview(db: Session, api_config_id: int, project_id: int, model_name: str) -> Dict[str, str]:
+    def generate_worldview(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
         """
-        生成世界观
+        生成世界观（使用结构化输出）
         
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
             project_id: 项目ID
             model_name: 模型名称
+            custom_prompt: 自定义提示词
             
         Returns:
             Dict[str, str]: 世界观信息
@@ -612,54 +716,38 @@ class AIService:
         
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_worldview_prompt(project_info)
+        prompt = PromptBuilder.build_worldview_prompt(project_info, custom_prompt)
         
-        # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt)
+        # 导入结构化输出模型
+        from app.schemas.ai_structured_output import WorldviewStructuredOutput
         
-        # 解析AI返回结果（这里简化处理，实际可能需要更复杂的解析）
+        # 调用AI API（使用结构化输出）
+        parsed_content = AIService.call_ai_api_structured(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            prompt=prompt,
+            response_format=WorldviewStructuredOutput,
+            call_type="worldview",
+            project_id=project_id
+        )
+        
+        # 将结构化输出转换为字典
         worldview = {
-            'era_background': '',
-            'geography': '',
-            'social_structure': '',
-            'culture_customs': '',
-            'internal_rules': ''
+            'era_background': parsed_content.era_background,
+            'geography': parsed_content.geography,
+            'social_structure': parsed_content.social_structure,
+            'culture_customs': parsed_content.culture_customs,
+            'internal_rules': parsed_content.internal_rules,
+            'others': parsed_content.others
         }
-        
-        # 尝试解析各个字段
-        lines = content.split('\n')
-        current_field = None
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
-            if '时代背景' in line or '1.' in line:
-                current_field = 'era_background'
-            elif '地理环境' in line or '2.' in line:
-                current_field = 'geography'
-            elif '社会结构' in line or '3.' in line:
-                current_field = 'social_structure'
-            elif '文化风俗' in line or '4.' in line:
-                current_field = 'culture_customs'
-            elif '内部逻辑' in line or '5.' in line:
-                current_field = 'internal_rules'
-            elif current_field and worldview[current_field]:
-                worldview[current_field] += '\n' + line
-            elif current_field:
-                worldview[current_field] = line
-        
-        # 如果解析失败，将所有内容放入时代背景
-        if not worldview['era_background']:
-            worldview['era_background'] = content
         
         return worldview
     
     @staticmethod
-    def generate_character(db: Session, api_config_id: int, project_id: int, character_type: str, model_name: str) -> Dict[str, Any]:
+    def generate_character(db: Session, api_config_id: int, project_id: int, character_type: str, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
         """
-        生成角色
+        生成角色（使用结构化输出）
         
         Args:
             db: 数据库会话
@@ -667,6 +755,7 @@ class AIService:
             project_id: 项目ID
             character_type: 角色类型
             model_name: 模型名称
+            custom_prompt: 自定义提示词
             
         Returns:
             Dict[str, Any]: 角色信息
@@ -686,75 +775,69 @@ class AIService:
             'genre': project.genre or ''
         }
         
-        # 获取世界观列表
+        # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldviews, _ = WorldviewService.get_worldviews_by_project(
             db,
             project_id,
-            AIChatMessageQueryParams(page=1, page_size=1, sort_by="created_at", sort_order="desc")
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
-        worldview = worldviews[0] if worldviews else None
+        # 查找激活的世界观
+        worldview = None
+        for wv in worldviews:
+            if wv.is_active:
+                worldview = wv
+                break
+        # 如果没有激活的世界观，使用最新的一个
+        if not worldview and worldviews:
+            worldview = worldviews[0]
+        
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
             'social_structure': worldview.social_structure if worldview else '',
             'internal_rules': worldview.internal_rules if worldview else ''
         }
         
-        # 构建提示词
+        # 构建提示词（传入角色类型和自定义提示词）
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_character_prompt(project_info, worldview_dict)
+        prompt = PromptBuilder.build_character_prompt(project_info, worldview_dict, character_type, custom_prompt)
         
-        # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt)
+        # 导入结构化输出模型
+        from app.schemas.ai_structured_output import CharacterStructuredOutput
         
-        # 解析AI返回结果（简化处理）
+        # 调用AI API（使用结构化输出）
+        parsed_content = AIService.call_ai_api_structured(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            prompt=prompt,
+            response_format=CharacterStructuredOutput,
+            call_type="character",
+            project_id=project_id
+        )
+        
+        # 将relationships转换为字典格式
+        relationships_dict = {}
+        for rel in parsed_content.relationships:
+            relationships_dict[rel.target] = {
+                'relation': rel.relation,
+                'attitude': rel.attitude,
+                'trend': rel.trend,
+                'dynamic': rel.dynamic
+            }
+        
+        # 将结构化输出转换为字典
         character = {
-            'name': '未命名',
-            'age': None,
-            'appearance': '',
-            'personality': '',
-            'background_story': '',
-            'abilities': '',
-            'growth_arc': '',
-            'relationships': {}
+            'name': parsed_content.name,
+            'age': parsed_content.age,
+            'appearance': parsed_content.appearance,
+            'personality': parsed_content.personality,
+            'background_story': parsed_content.background_story,
+            'abilities': parsed_content.abilities,
+            'growth_arc': parsed_content.growth_arc,
+            'relationships': relationships_dict,
+            'others': parsed_content.others
         }
-        
-        lines = content.split('\n')
-        current_field = None
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
-            if '姓名' in line or '1.' in line:
-                current_field = 'name'
-            elif '年龄' in line or '2.' in line:
-                current_field = 'age'
-            elif '外貌' in line or '3.' in line:
-                current_field = 'appearance'
-            elif '性格' in line or '4.' in line:
-                current_field = 'personality'
-            elif '背景' in line or '5.' in line:
-                current_field = 'background_story'
-            elif '能力' in line or '6.' in line:
-                current_field = 'abilities'
-            elif '成长' in line or '7.' in line:
-                current_field = 'growth_arc'
-            elif '关系' in line or '8.' in line:
-                current_field = 'relationships'
-            elif current_field == 'name' and '：' in line:
-                character['name'] = line.split('：', 1)[1].strip()
-            elif current_field == 'age' and '：' in line:
-                try:
-                    character['age'] = int(line.split('：', 1)[1].strip())
-                except:
-                    pass
-            elif current_field and current_field != 'name' and current_field != 'age' and current_field != 'relationships':
-                if character[current_field]:
-                    character[current_field] += '\n' + line
-                else:
-                    character[current_field] = line
         
         return character
     
@@ -789,15 +872,22 @@ class AIService:
             'description': project.description or ''
         }
         
-        # 获取世界观列表
+        # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
-        from app.schemas.ai_chat_message import AIChatMessageQueryParams
         worldviews, _ = WorldviewService.get_worldviews_by_project(
             db,
             project_id,
-            AIChatMessageQueryParams(page=1, page_size=1, sort_by="created_at", sort_order="desc")
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
-        worldview = worldviews[0] if worldviews else None
+        # 查找激活的世界观
+        worldview = None
+        for wv in worldviews:
+            if wv.is_active:
+                worldview = wv
+                break
+        # 如果没有激活的世界观，使用最新的一个
+        if not worldview and worldviews:
+            worldview = worldviews[0]
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
             'social_structure': worldview.social_structure if worldview else '',
@@ -820,7 +910,7 @@ class AIService:
         prompt = PromptBuilder.build_outline_prompt(project_info, worldview_dict, characters)
         
         # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt)
+        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="outline", project_id=project_id)
         
         # 解析AI返回结果（简化处理）
         outline = {
@@ -889,14 +979,22 @@ class AIService:
             'genre': project.genre or ''
         }
         
-        # 获取世界观列表
+        # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldviews, _ = WorldviewService.get_worldviews_by_project(
             db,
             project_id,
-            AIChatMessageQueryParams(page=1, page_size=1, sort_by="created_at", sort_order="desc")
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
-        worldview = worldviews[0] if worldviews else None
+        # 查找激活的世界观
+        worldview = None
+        for wv in worldviews:
+            if wv.is_active:
+                worldview = wv
+                break
+        # 如果没有激活的世界观，使用最新的一个
+        if not worldview and worldviews:
+            worldview = worldviews[0]
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
             'internal_rules': worldview.internal_rules if worldview else ''
@@ -919,7 +1017,7 @@ class AIService:
                 project_info, worldview_dict, [], outline_content, i
             )
             
-            content = AIService.call_ai_api(db, api_config_id, model_name, prompt)
+            content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
             
             detailed_outlines.append({
                 'chapter_number': i,
@@ -929,7 +1027,7 @@ class AIService:
         return detailed_outlines
     
     @staticmethod
-    def generate_chapter(db: Session, api_config_id: int, project_id: int, detailed_outline_id: int, context_chapter_count: int, model_name: str) -> Dict[str, str]:
+    def generate_chapter(db: Session, api_config_id: int, project_id: int, detailed_outline_id: int, context_chapter_count: int, future_outline_count: int, model_name: str) -> Dict[str, str]:
         """
         生成章节
         
@@ -939,6 +1037,7 @@ class AIService:
             project_id: 项目ID
             detailed_outline_id: 细纲ID
             context_chapter_count: 前几章数量
+            future_outline_count: 后续细纲数量
             model_name: 模型名称
             
         Returns:
@@ -958,14 +1057,22 @@ class AIService:
             'genre': project.genre or ''
         }
         
-        # 获取世界观列表
+        # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldviews, _ = WorldviewService.get_worldviews_by_project(
             db,
             project_id,
-            AIChatMessageQueryParams(page=1, page_size=1, sort_by="created_at", sort_order="desc")
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
-        worldview = worldviews[0] if worldviews else None
+        # 查找激活的世界观
+        worldview = None
+        for wv in worldviews:
+            if wv.is_active:
+                worldview = wv
+                break
+        # 如果没有激活的世界观，使用最新的一个
+        if not worldview and worldviews:
+            worldview = worldviews[0]
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
             'internal_rules': worldview.internal_rules if worldview else ''
@@ -995,14 +1102,31 @@ class AIService:
             if chapter.content:
                 previous_content += f"\n\n第{chapter.chapter_number}章：{chapter.title}\n{chapter.content}"
         
+        # 获取后续几章的细纲作为提示
+        future_outline_content = ''
+        if future_outline_count > 0:
+            # 获取当前细纲的章节序号
+            current_chapter_number = detailed_outline.chapter_number if detailed_outline.chapter_number else 0
+            # 查询后续的细纲
+            from app.services.detailed_outline_service import DetailedOutlineService
+            future_outlines, _ = DetailedOutlineService.get_detailed_outlines_by_project(
+                db,
+                project_id,
+                AIChatMessageQueryParams(page=1, page_size=future_outline_count, sort_by="chapter_number", sort_order="asc")
+            )
+            # 过滤出当前章节之后的细纲
+            for fo in future_outlines:
+                if fo.chapter_number and fo.chapter_number > current_chapter_number:
+                    future_outline_content += f"\n\n第{fo.chapter_number}章细纲：\n{fo.content}"
+        
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
         prompt = PromptBuilder.build_chapter_prompt(
-            project_info, worldview_dict, [], detailed_outline_content, previous_content
+            project_info, worldview_dict, [], detailed_outline_content, previous_content, future_outline_content
         )
         
         # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt)
+        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="chapter", project_id=project_id)
         
         # 解析章节标题和内容
         lines = content.split('\n')
@@ -1020,3 +1144,347 @@ class AIService:
             'title': title,
             'content': chapter_content
         }
+    
+    @staticmethod
+    def generate_scene(
+        db: Session,
+        api_config_id: int,
+        project_id: int,
+        scene_type: Optional[str],
+        input_text: Optional[str],
+        count: int,
+        model_name: str,
+        custom_prompt: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        生成场景（使用结构化输出）
+        
+        Args:
+            db: 数据库会话
+            api_config_id: AI配置ID
+            project_id: 项目ID
+            scene_type: 场景类型
+            input_text: 用户输入
+            count: 生成数量
+            model_name: 模型名称
+            custom_prompt: 自定义提示词
+            
+        Returns:
+            List[Dict[str, Any]]: 场景列表
+            
+        Raises:
+            Exception: 生成失败时抛出异常
+        """
+        # 获取项目信息
+        from app.services.project_service import ProjectService
+        project = ProjectService.get_project_by_id(db, project_id)
+        if not project:
+            raise Exception("项目不存在")
+        
+        project_info = {
+            'name': project.name,
+            'theme': project.theme or '',
+            'genre': project.genre or '',
+            'description': project.description or ''
+        }
+        
+        # 获取激活的世界观
+        from app.services.worldview_service import WorldviewService
+        worldviews, _ = WorldviewService.get_worldviews_by_project(
+            db,
+            project_id,
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
+        )
+        # 查找激活的世界观
+        worldview = None
+        for wv in worldviews:
+            if wv.is_active:
+                worldview = wv
+                break
+        # 如果没有激活的世界观，使用最新的一个
+        if not worldview and worldviews:
+            worldview = worldviews[0]
+        
+        worldview_dict = {
+            'era_background': worldview.era_background if worldview else '',
+            'geography': worldview.geography if worldview else '',
+            'social_structure': worldview.social_structure if worldview else '',
+            'internal_rules': worldview.internal_rules if worldview else ''
+        }
+        
+        # 获取已有场景列表
+        from app.services.scene_service import SceneService
+        existing_scenes, _ = SceneService.get_scenes_by_project(
+            db,
+            project_id,
+            AIChatMessageQueryParams(page=1, page_size=20, sort_by="created_at", sort_order="desc")
+        )
+        existing_scenes_list = [{'name': s.name, 'description': s.description} for s in existing_scenes]
+        
+        # 构建提示词
+        from app.utils.prompt_builder import PromptBuilder
+        prompt = PromptBuilder.build_scene_prompt(
+            project_info, worldview_dict, existing_scenes_list, input_text, custom_prompt
+        )
+        
+        # 导入结构化输出模型
+        from app.schemas.ai_structured_output import SceneStructuredOutput
+        
+        # 调用AI API（使用结构化输出）
+        parsed_content = AIService.call_ai_api_structured(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            prompt=prompt,
+            response_format=SceneStructuredOutput,
+            call_type="scene",
+            project_id=project_id
+        )
+        
+        # 将结构化输出转换为字典
+        scene = {
+            'name': parsed_content.name,
+            'scene_type': parsed_content.scene_type,
+            'description': parsed_content.description,
+            'geography': parsed_content.geography,
+            'atmosphere': parsed_content.atmosphere,
+            'environment_features': parsed_content.environment_features,
+            'visual_architecture': parsed_content.visual_architecture,
+            'sensory_details': parsed_content.sensory_details,
+            'controlling_force': parsed_content.controlling_force,
+            'survival_rules': parsed_content.survival_rules,
+            'resources_output': parsed_content.resources_output,
+            'core_function': parsed_content.core_function,
+            'potential_crisis': parsed_content.potential_crisis,
+            'hidden_secret': parsed_content.hidden_secret,
+            'entry_conditions': parsed_content.entry_conditions,
+            'time_flow': parsed_content.time_flow,
+            'scene_evolution': parsed_content.scene_evolution,
+            'others': parsed_content.others
+        }
+        
+        # 注意：场景生成器目前只生成单个场景，如需生成多个场景，需要修改提示词和返回格式
+        return [scene]
+    
+    @staticmethod
+    def _parse_scene_response(content: str) -> List[Dict[str, Any]]:
+        """
+        解析场景生成器的响应
+        
+        Args:
+            content: AI返回的原始内容
+            
+        Returns:
+            List[Dict[str, Any]]: 解析后的场景列表
+        """
+        scenes = []
+        lines = content.split('\n')
+        current_scene = None
+        current_section = None
+        current_subsection = None
+        
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            
+            # 检测场景标题
+            if line.startswith('##') and '场景' in line:
+                if current_scene:
+                    scenes.append(current_scene)
+                # 提取场景名称
+                scene_name = line.replace('##', '').replace('[', '').replace(']', '').strip()
+                if ':' in scene_name:
+                    scene_name = scene_name.split(':')[-1].strip()
+                current_scene = {
+                    'name': scene_name or '未命名场景',
+                    'scene_type': '',
+                    'description': '',
+                    'geography': '',
+                    'atmosphere': '',
+                    'environment_features': '',
+                    'visual_architecture': '',
+                    'sensory_details': '',
+                    'controlling_force': '',
+                    'survival_rules': '',
+                    'resources_output': '',
+                    'core_function': '',
+                    'potential_crisis': '',
+                    'hidden_secret': '',
+                    'entry_conditions': '',
+                    'time_flow': '',
+                    'scene_evolution': '',
+                    'others': ''
+                }
+                current_section = None
+                current_subsection = None
+            
+            elif current_scene:
+                # 检测章节
+                if line.startswith('###'):
+                    current_section = line.replace('###', '').replace('[', '').replace(']', '').strip()
+                    current_subsection = None
+                elif line.startswith('####'):
+                    current_subsection = line.replace('####', '').replace('[', '').replace(']', '').strip()
+                elif line.startswith('-') or line.startswith('**'):
+                    # 提取内容
+                    content_line = line.lstrip('-').lstrip('*').strip()
+                    if content_line.endswith(':'):
+                        continue  # 跳过标题行
+                    if content_line:
+                        # 根据当前章节和子章节，将内容添加到对应字段
+                        if current_subsection:
+                            if '地理坐标' in current_subsection or '整体氛围' in current_subsection or '环境特征' in current_subsection:
+                                key = 'environment_features'
+                            elif '建筑风格' in current_subsection or '标志性景观' in current_subsection or '感官细节' in current_subsection:
+                                key = 'sensory_details'
+                            elif '控制势力' in current_subsection or '生存法则' in current_subsection or '资源与产出' in current_subsection:
+                                key = 'survival_rules'
+                            elif '核心功能' in current_subsection or '潜在危机' in current_subsection or '隐藏秘密' in current_subsection:
+                                key = 'potential_crisis'
+                            elif '进出条件' in current_subsection or '时间流速' in current_subsection or '场景演化' in current_subsection:
+                                key = 'scene_evolution'
+                            else:
+                                key = 'description'
+                        elif current_section:
+                            if '场景类型' in current_section:
+                                key = 'scene_type'
+                            elif '场景详细信息' in current_section:
+                                key = 'description'
+                            elif '其他补充信息' in current_section:
+                                key = 'others'
+                            else:
+                                key = 'description'
+                        else:
+                            key = 'description'
+                        
+                        if current_scene[key]:
+                            current_scene[key] += '\n' + content_line
+                        else:
+                            current_scene[key] = content_line
+        
+        # 添加最后一个场景
+        if current_scene:
+            scenes.append(current_scene)
+        
+        # 如果解析失败，返回原始内容
+        if not scenes:
+            scenes.append({
+                'name': '生成的场景',
+                'scene_type': '',
+                'description': content,
+                'geography': '',
+                'atmosphere': '',
+                'environment_features': '',
+                'visual_architecture': '',
+                'sensory_details': '',
+                'controlling_force': '',
+                'survival_rules': '',
+                'resources_output': '',
+                'core_function': '',
+                'potential_crisis': '',
+                'hidden_secret': '',
+                'entry_conditions': '',
+                'time_flow': '',
+                'scene_evolution': '',
+                'others': ''
+            })
+        
+        return scenes
+    
+    # ==================== AI调用记录管理 ====================
+    
+    @staticmethod
+    def create_ai_call_record(
+        db: Session,
+        api_config_id: int,
+        call_type: str,
+        model_name: str,
+        ai_response_raw: Optional[str],
+        prompt_used: str,
+        status: str,
+        error_message: Optional[str] = None,
+        prompt_tokens: Optional[int] = None,
+        completion_tokens: Optional[int] = None,
+        total_tokens: Optional[int] = None,
+        duration_ms: Optional[int] = None,
+        project_id: Optional[int] = None
+    ) -> AICallRecord:
+        """
+        创建AI调用记录
+        
+        Args:
+            db: 数据库会话
+            api_config_id: AI配置ID
+            call_type: 调用类型
+            model_name: 模型名称
+            ai_response_raw: AI原始响应
+            prompt_used: 使用的提示词
+            status: 调用状态
+            error_message: 错误信息
+            prompt_tokens: 提示词使用的token数量
+            completion_tokens: 完成内容使用的token数量
+            total_tokens: 总共使用的token数量
+            duration_ms: 调用耗时
+            project_id: 项目ID
+            
+        Returns:
+            AICallRecord: 创建的记录对象
+        """
+        try:
+            record = AICallRecord(
+                api_config_id=api_config_id,
+                project_id=project_id,
+                call_type=call_type,
+                model_name=model_name,
+                ai_response_raw=ai_response_raw,
+                prompt_used=prompt_used,
+                status=status,
+                error_message=error_message,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                duration_ms=duration_ms
+            )
+            
+            db.add(record)
+            db.commit()
+            db.refresh(record)
+            
+            return record
+        except Exception as e:
+            db.rollback()
+            raise Exception(f"创建AI调用记录失败: {str(e)}")
+    
+    @staticmethod
+    def get_ai_call_record_by_id(db: Session, record_id: int) -> Optional[AICallRecord]:
+        """根据ID获取AI调用记录"""
+        return db.query(AICallRecord).filter(AICallRecord.id == record_id).first()
+    
+    @staticmethod
+    def get_ai_call_records(db: Session, query_params: AICallRecordQueryParams) -> tuple[List[AICallRecord], int]:
+        """获取AI调用记录列表"""
+        query = db.query(AICallRecord)
+        
+        if query_params.call_type:
+            query = query.filter(AICallRecord.call_type == query_params.call_type)
+        
+        if query_params.status:
+            query = query.filter(AICallRecord.status == query_params.status)
+        
+        if query_params.project_id:
+            query = query.filter(AICallRecord.project_id == query_params.project_id)
+        
+        if query_params.api_config_id:
+            query = query.filter(AICallRecord.api_config_id == query_params.api_config_id)
+        
+        if query_params.sort_order == "desc":
+            query = query.order_by(desc(getattr(AICallRecord, query_params.sort_by)))
+        else:
+            query = query.order_by(asc(getattr(AICallRecord, query_params.sort_by)))
+        
+        total = query.count()
+        offset = (query_params.page - 1) * query_params.page_size
+        records = query.offset(offset).limit(query_params.page_size).all()
+        
+        return records, total

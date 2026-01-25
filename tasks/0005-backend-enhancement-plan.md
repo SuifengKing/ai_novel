@@ -35,7 +35,6 @@
 | project_id | INTEGER | 否 | 关联的项目ID（普通对话可能没有） |
 | call_type | VARCHAR(50) | 是 | 调用类型（chat/inspiration/worldview/character/scene/outline/detailed_outline/chapter） |
 | model_name | VARCHAR(100) | 是 | 使用的模型名称 |
-| user_input | TEXT | 否 | 用户输入内容 |
 | ai_response_raw | TEXT | 否 | AI返回的原始响应内容 |
 | prompt_used | TEXT | 否 | 实际使用的完整提示词 |
 | status | VARCHAR(20) | 是 | 调用状态（success/failed/timeout） |
@@ -60,7 +59,6 @@ CREATE TABLE ai_call_records (
     project_id INTEGER COMMENT '关联的项目ID（可选）',
     call_type VARCHAR(50) NOT NULL COMMENT '调用类型（chat-普通对话、inspiration-灵感生成、worldview-世界观生成、character-角色生成、scene-场景生成、outline-大纲生成、detailed_outline-细纲生成、chapter-章节生成）',
     model_name VARCHAR(100) NOT NULL COMMENT '使用的模型名称',
-    user_input TEXT COMMENT '用户输入内容（原始消息或提示词）',
     ai_response_raw TEXT COMMENT 'AI返回的原始响应内容',
     prompt_used TEXT COMMENT '实际使用的完整提示词',
     status VARCHAR(20) NOT NULL COMMENT '调用状态（success-成功、failed-失败、timeout-超时）',
@@ -82,6 +80,7 @@ CREATE INDEX idx_ai_call_records_status ON ai_call_records(status);
 
 **设计说明**:
 - 该表独立于`ai_chat_messages`表，用于记录所有AI调用，包括生成器调用
+- `prompt_used`字段记录完整的提示词，包含角色设定、任务、约束等所有信息
 - 只保留原始响应，便于调试和分析
 - 支持token统计和耗时统计，便于成本分析和性能优化
 - token消耗分为prompt_tokens、completion_tokens和total_tokens三个字段，便于精确分析

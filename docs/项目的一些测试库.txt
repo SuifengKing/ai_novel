@@ -1,3 +1,4 @@
+Python虚拟环境：venv
 PostgreSQL: postgresql://postgres:suifeng@localhost:5432/ai_novel
 OpenAI API: 
 	服务商：iFlow

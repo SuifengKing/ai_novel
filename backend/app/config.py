@@ -3,6 +3,7 @@
 负责从环境变量加载配置信息
 """
 
+import os
 from pydantic_settings import BaseSettings
 from typing import List, Any
 from pydantic import Field
@@ -14,6 +15,7 @@ class Settings(BaseSettings):
     
     使用Pydantic BaseSettings从环境变量加载配置
     支持类型验证和默认值
+    支持通过 ENV_FILE 环境变量指定配置文件
     """
     
     # 应用基本信息
@@ -44,7 +46,8 @@ class Settings(BaseSettings):
     
     class Config:
         """Pydantic配置"""
-        env_file = ".env"
+        # 通过环境变量 ENV_FILE 指定配置文件，默认使用 .env
+        env_file = os.getenv("ENV_FILE", ".env")
         env_file_encoding = "utf-8"
         case_sensitive = True
 

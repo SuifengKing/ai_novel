@@ -21,6 +21,7 @@ class InspirationGeneratorRequest(BaseModel):
         input: 用户输入的想法或关键词，必填
         count: 需要生成的灵感数量，可选，默认为3
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
@@ -28,6 +29,7 @@ class InspirationGeneratorRequest(BaseModel):
     input: str = Field(..., min_length=1, description="用户输入的想法或关键词")
     count: int = Field(3, ge=1, le=10, description="需要生成的灵感数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class InspirationItem(BaseModel):
@@ -68,12 +70,14 @@ class WorldviewGeneratorRequest(BaseModel):
         api_config_id: AI配置ID，必填
         project_id: 项目ID，必填
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class WorldviewGeneratorResponse(BaseModel):
@@ -109,6 +113,7 @@ class CharacterGeneratorRequest(BaseModel):
         project_id: 项目ID，必填
         character_type: 角色类型（protagonist-主角、antagonist-反派、supporting-配角等），可选
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
@@ -116,6 +121,7 @@ class CharacterGeneratorRequest(BaseModel):
     project_id: int = Field(..., description="项目ID")
     character_type: Optional[str] = Field("protagonist", description="角色类型")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class CharacterGeneratorResponse(BaseModel):
@@ -157,6 +163,7 @@ class OutlineGeneratorRequest(BaseModel):
         project_id: 项目ID，必填
         character_ids: 角色ID列表，可选
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
@@ -164,6 +171,7 @@ class OutlineGeneratorRequest(BaseModel):
     project_id: int = Field(..., description="项目ID")
     character_ids: Optional[List[int]] = Field(default_factory=list, description="角色ID列表")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class ChapterSummary(BaseModel):
@@ -222,6 +230,7 @@ class DetailedOutlineGeneratorRequest(BaseModel):
         outline_id: 大纲ID，必填
         chapter_count: 需要生成的章节数量，可选，默认为10
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
@@ -230,6 +239,7 @@ class DetailedOutlineGeneratorRequest(BaseModel):
     outline_id: int = Field(..., description="大纲ID")
     chapter_count: int = Field(10, ge=1, le=50, description="需要生成的章节数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class DetailedOutlineItem(BaseModel):
@@ -271,7 +281,9 @@ class ChapterGeneratorRequest(BaseModel):
         project_id: 项目ID，必填
         detailed_outline_id: 细纲ID，必填
         context_chapter_count: 需要包含的前几章数量，可选，默认为3
+        future_outline_count: 需要包含的后续细纲数量，可选，默认为3
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
@@ -279,7 +291,9 @@ class ChapterGeneratorRequest(BaseModel):
     project_id: int = Field(..., description="项目ID")
     detailed_outline_id: int = Field(..., description="细纲ID")
     context_chapter_count: int = Field(3, ge=0, le=10, description="需要包含的前几章数量")
+    future_outline_count: int = Field(3, ge=0, le=10, description="需要包含的后续细纲数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class ChapterGeneratorResponse(BaseModel):
@@ -296,3 +310,43 @@ class ChapterGeneratorResponse(BaseModel):
     chapter_number: int = Field(..., description="章节序号")
     title: str = Field(..., description="章节标题")
     content: str = Field(..., description="章节内容")
+
+
+# ==================== 场景生成器 ====================
+
+class SceneGeneratorRequest(BaseModel):
+    """
+    场景生成器请求模型
+    
+    用于验证场景生成器的请求参数
+    
+    Attributes:
+        api_config_id: AI配置ID，必填
+        project_id: 项目ID，必填
+        scene_type: 场景类型，可选
+        input: 用户输入的场景描述或提示，可选
+        count: 需要生成的场景数量，可选，默认为1
+        model_name: 模型名称，可选，默认为gpt-3.5-turbo
+        custom_prompt: 自定义提示词，可选
+    """
+    model_config = ConfigDict(protected_namespaces=())
+    
+    api_config_id: int = Field(..., description="AI配置ID")
+    project_id: int = Field(..., description="项目ID")
+    scene_type: Optional[str] = Field(None, description="场景类型")
+    input: Optional[str] = Field(None, description="用户输入的场景描述或提示")
+    count: int = Field(1, ge=1, le=5, description="需要生成的场景数量")
+    model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+
+
+class SceneGeneratorResponse(BaseModel):
+    """
+    场景生成器响应模型
+    
+    用于返回场景生成结果
+    
+    Attributes:
+        scenes: 场景列表
+    """
+    scenes: List[Dict[str, Any]] = Field(..., description="场景列表")
