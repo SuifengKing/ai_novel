@@ -352,21 +352,15 @@ class SceneGeneratorRequest(BaseModel):
     Attributes:
         api_config_id: AI配置ID,必填
         project_id: 项目ID,必填
-        scene_type: 场景类型,可选
-        input: 用户输入的场景描述或提示,可选
-        count: 需要生成的场景数量,可选,默认为1
         model_name: 模型名称,可选,默认为gpt-3.5-turbo
-        custom_prompt: 自定义提示词,可选
+        custom_prompt: 自定义提示词,可选（用于指定具体要生成的场景描述或额外要求）
     """
     model_config = ConfigDict(protected_namespaces=())
     
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    scene_type: Optional[str] = Field(None, description="场景类型")
-    input: Optional[str] = Field(None, description="用户输入的场景描述或提示")
-    count: int = Field(1, ge=1, le=5, description="需要生成的场景数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
-    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词（用于指定具体要生成的场景描述或额外要求）")
 
 
 class SceneGeneratorResponse(BaseModel):
@@ -376,16 +370,16 @@ class SceneGeneratorResponse(BaseModel):
     用于返回场景生成结果
     
     Attributes:
-        scenes: 场景列表
+        scene: 场景对象
     """
-    scenes: List[Dict[str, Any]] = Field(..., description="场景列表")
+    scene: Dict[str, Any] = Field(..., description="场景对象")
 ```
 
 **新增PromptBuilder方法** (`backend/app/utils/prompt_builder.py`):
 
 ```python
 @staticmethod
-def build_scene_prompt(project_info: dict, worldview: dict, existing_scenes: list, input_text: Optional[str] = None, custom_prompt: Optional[str] = None) -> str:
+def build_scene_prompt(project: 'NovelProject', worldview: 'Worldview', existing_scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
     """
     构建场景生成器的提示词
     
@@ -393,8 +387,7 @@ def build_scene_prompt(project_info: dict, worldview: dict, existing_scenes: lis
         project_info: 项目信息字典
         worldview: 世界观信息字典
         existing_scenes: 已有场景列表
-        input_text: 用户输入的场景描述或提示
-        custom_prompt: 自定义提示词
+        custom_prompt: 自定义提示词（用于指定具体要生成的场景描述或额外要求）
         
     Returns:
         str: 构建好的提示词
@@ -472,12 +465,8 @@ def build_scene_prompt(project_info: dict, worldview: dict, existing_scenes: lis
 ---
 
 # Input (用户输入)
-【用户的提示信息】: {input_text if input_text else '无'}
+【用户的提示信息】: {custom_prompt if custom_prompt else '无'}
 """
-    
-    # 如果有自定义提示词,追加到基础提示词后
-    if custom_prompt:
-        base_prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
     
     return base_prompt
 ```
@@ -501,19 +490,16 @@ def generate_scene(
     """
     try:
         # 调用服务生成场景
-        scenes = AIService.generate_scene(
+        scene = AIService.generate_scene(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            scene_type=request_data.scene_type,
-            input_text=request_data.input,
-            count=request_data.count,
             model_name=request_data.model_name or "gpt-3.5-turbo",
             custom_prompt=request_data.custom_prompt
         )
         
         # 构建响应
-        response_data = SceneGeneratorResponse(scenes=scenes)
+        response_data = SceneGeneratorResponse(scene=scene)
         
         return success_response(
             data=response_data,
@@ -532,12 +518,9 @@ def generate_scene(
     db: Session,
     api_config_id: int,
     project_id: int,
-    scene_type: Optional[str],
-    input_text: Optional[str],
-    count: int,
     model_name: str,
     custom_prompt: Optional[str] = None
-) -> List[Dict[str, Any]]:
+) -> Dict[str, Any]:
     """
     生成场景
     
@@ -545,14 +528,11 @@ def generate_scene(
         db: 数据库会话
         api_config_id: AI配置ID
         project_id: 项目ID
-        scene_type: 场景类型
-        input_text: 用户输入
-        count: 生成数量
         model_name: 模型名称
-        custom_prompt: 自定义提示词
+        custom_prompt: 自定义提示词（用于指定具体要生成的场景描述或额外要求）
         
     Returns:
-        List[Dict[str, Any]]: 场景列表
+        Dict[str, Any]: 场景对象
         
     Raises:
         Exception: 生成失败时抛出异常
@@ -598,7 +578,7 @@ def generate_scene(
     # 构建提示词
     from app.utils.prompt_builder import PromptBuilder
     prompt = PromptBuilder.build_scene_prompt(
-        project_info, worldview_dict, existing_scenes_list, input_text, custom_prompt
+        project, worldview, existing_scenes, custom_prompt
     )
     
     # 调用AI API
@@ -2594,6 +2574,35 @@ python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 ---
 
-**文档版本**: 1.0
+### 9.4 代码优化（2026-01-25）
+
+#### 9.4.1 场景生成器优化
+1. **移除无用参数**：
+   - 移除 `scene_type` 参数（未在提示词中使用）
+   - 移除 `count` 参数（当前只支持生成单个场景）
+
+2. **简化返回格式**：
+   - 从返回场景列表改为返回单个场景对象
+   - `SceneGeneratorResponse.scenes` 改为 `SceneGeneratorResponse.scene`
+
+3. **简化结构化输出**：
+   - `SceneStructuredOutput` 只包含数据库模型的字段：`name`, `scene_type`, `description`, `others`
+   - 移除了详细的子字段（geography, atmosphere等），这些内容包含在 `description` 字段中以Markdown格式存储
+
+4. **类型注解优化**：
+   - 所有生成器方法添加完整的类型注解
+   - 使用 `TYPE_CHECKING` 导入模型类型，避免循环导入
+
+5. **参数传递优化**：
+   - 所有生成器方法使用完整对象传递信息，而非使用 `dict`
+   - `build_scene_prompt` 接收 `project: NovelProject`, `worldview: Worldview`, `existing_scenes: List[Scene]`
+
+6. **默认值优化**：
+   - 结构化输出中原本默认值为 `None` 的 `Optional[str]` 字段改为空字符串 `""`
+   - 保留 `Optional` 类型，只修改默认值
+
+---
+
+**文档版本**: 1.1
 **创建日期**: 2026-01-24
-**最后更新**: 2026-01-24
+**最后更新**: 2026-01-25

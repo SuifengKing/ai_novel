@@ -3,7 +3,7 @@ AI服务基础类
 负责处理AI相关的业务逻辑
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, TYPE_CHECKING
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc
 
@@ -17,6 +17,13 @@ from app.schemas.ai_chat_template import AIChatTemplateCreate, AIChatTemplateUpd
 from app.schemas.ai_chat_session import AIChatSessionCreate, AIChatSessionUpdate, AIChatSessionQueryParams
 from app.schemas.ai_chat_message import AIChatMessageCreate, AIChatMessageQueryParams
 from app.schemas.ai_call_record import AICallRecordQueryParams
+
+# 使用TYPE_CHECKING避免循环导入
+if TYPE_CHECKING:
+    from app.models.novel_project import NovelProject
+    from app.models.worldview import Worldview
+    from app.models.character import Character
+    from app.models.scene import Scene
 
 
 class AIService:
@@ -722,16 +729,9 @@ class AIService:
         if not project:
             raise Exception("项目不存在")
         
-        project_info = {
-            'name': project.name,
-            'theme': project.theme or '',
-            'genre': project.genre or '',
-            'description': project.description or ''
-        }
-        
-        # 构建提示词
+        # 构建提示词（传递完整对象）
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_worldview_prompt(project_info, custom_prompt)
+        prompt = PromptBuilder.build_worldview_prompt(project, custom_prompt)
         
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import WorldviewStructuredOutput
@@ -786,33 +786,11 @@ class AIService:
         
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
-        worldviews, _ = WorldviewService.get_worldviews_by_project(
-            db,
-            project_id,
-            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
-        )
-        # 查找激活的世界观
-        worldview = None
-        for wv in worldviews:
-            if wv.is_active:
-                worldview = wv
-                break
-        # 如果没有激活的世界观，使用最新的一个
-        if not worldview and worldviews:
-            worldview = worldviews[0]
-        
-        worldview_dict = {
-            'era_background': worldview.era_background if worldview else '',
-            'geography': worldview.geography if worldview else '',
-            'social_structure': worldview.social_structure if worldview else '',
-            'culture_customs': worldview.culture_customs if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else '',
-            'others': worldview.others if worldview else ''
-        }
+        worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
         
         # 构建提示词（传入角色类型和自定义提示词）
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_character_prompt(project, worldview_dict, character_type, custom_prompt)
+        prompt = PromptBuilder.build_character_prompt(project, worldview, character_type, custom_prompt)
         
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import CharacterStructuredOutput
@@ -876,25 +854,9 @@ class AIService:
         
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
-        worldviews, _ = WorldviewService.get_worldviews_by_project(
-            db,
-            project_id,
-            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
-        )
-        # 查找激活的世界观
-        worldview = None
-        for wv in worldviews:
-            if wv.is_active:
-                worldview = wv
-                break
-        # 如果没有激活的世界观，使用最新的一个
-        if not worldview and worldviews:
-            worldview = worldviews[0]
-        worldview_dict = {
-            'era_background': worldview.era_background if worldview else '',
-            'social_structure': worldview.social_structure if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else ''
-        }
+        worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
+        if not worldview:
+            raise Exception("项目没有激活的世界观")
         
         # 获取角色信息
         from app.services.character_service import CharacterService
@@ -977,29 +939,9 @@ class AIService:
             raise Exception("项目不存在")
         
         # 获取激活的世界观
+        # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
-        worldviews, _ = WorldviewService.get_worldviews_by_project(
-            db,
-            project_id,
-            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
-        )
-        # 查找激活的世界观
-        worldview = None
-        for wv in worldviews:
-            if wv.is_active:
-                worldview = wv
-                break
-        # 如果没有激活的世界观，使用最新的一个
-        if not worldview and worldviews:
-            worldview = worldviews[0]
-        worldview_dict = {
-            'era_background': worldview.era_background if worldview else '',
-            'geography': worldview.geography if worldview else '',
-            'social_structure': worldview.social_structure if worldview else '',
-            'culture_customs': worldview.culture_customs if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else '',
-            'others': worldview.others if worldview else ''
-        }
+        worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
         
         # 获取大纲信息
         from app.services.outline_service import OutlineService
@@ -1015,7 +957,7 @@ class AIService:
         
         for i in range(1, chapter_count + 1):
             prompt = PromptBuilder.build_detailed_outline_prompt(
-                project, worldview_dict, [], outline_content, i
+                project, worldview, [], outline_content, i
             )
             
             content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
@@ -1055,28 +997,9 @@ class AIService:
         
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
-        worldviews, _ = WorldviewService.get_worldviews_by_project(
-            db,
-            project_id,
-            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
-        )
-        # 查找激活的世界观
-        worldview = None
-        for wv in worldviews:
-            if wv.is_active:
-                worldview = wv
-                break
-        # 如果没有激活的世界观，使用最新的一个
-        if not worldview and worldviews:
-            worldview = worldviews[0]
-        worldview_dict = {
-            'era_background': worldview.era_background if worldview else '',
-            'geography': worldview.geography if worldview else '',
-            'social_structure': worldview.social_structure if worldview else '',
-            'culture_customs': worldview.culture_customs if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else '',
-            'others': worldview.others if worldview else ''
-        }
+        # 获取激活的世界观
+        from app.services.worldview_service import WorldviewService
+        worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
         
         # 获取细纲信息
         from app.services.detailed_outline_service import DetailedOutlineService
@@ -1122,7 +1045,7 @@ class AIService:
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
         prompt = PromptBuilder.build_chapter_prompt(
-            project_info, worldview_dict, [], detailed_outline_content, previous_content, future_outline_content
+            project, worldview, [], detailed_outline_content, previous_content, future_outline_content
         )
         
         # 调用AI API
@@ -1150,12 +1073,9 @@ class AIService:
         db: Session,
         api_config_id: int,
         project_id: int,
-        scene_type: Optional[str],
-        input_text: Optional[str],
-        count: int,
         model_name: str,
         custom_prompt: Optional[str] = None
-    ) -> List[Dict[str, Any]]:
+    ) -> Dict[str, Any]:
         """
         生成场景（使用结构化输出）
         
@@ -1163,11 +1083,8 @@ class AIService:
             db: 数据库会话
             api_config_id: AI配置ID
             project_id: 项目ID
-            scene_type: 场景类型
-            input_text: 用户输入
-            count: 生成数量
             model_name: 模型名称
-            custom_prompt: 自定义提示词
+            custom_prompt: 自定义提示词（用于指定具体要生成的场景描述或额外要求）
             
         Returns:
             List[Dict[str, Any]]: 场景列表
@@ -1181,50 +1098,23 @@ class AIService:
         if not project:
             raise Exception("项目不存在")
         
-        project_info = {
-            'name': project.name,
-            'theme': project.theme or '',
-            'genre': project.genre or '',
-            'description': project.description or ''
-        }
-        
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
-        worldviews, _ = WorldviewService.get_worldviews_by_project(
-            db,
-            project_id,
-            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
-        )
-        # 查找激活的世界观
-        worldview = None
-        for wv in worldviews:
-            if wv.is_active:
-                worldview = wv
-                break
-        # 如果没有激活的世界观，使用最新的一个
-        if not worldview and worldviews:
-            worldview = worldviews[0]
+        worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
         
-        worldview_dict = {
-            'era_background': worldview.era_background if worldview else '',
-            'geography': worldview.geography if worldview else '',
-            'social_structure': worldview.social_structure if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else ''
-        }
-        
-        # 获取已有场景列表
+        # 获取已有场景列表（保留完整对象）
         from app.services.scene_service import SceneService
+        from app.schemas.scene import SceneQueryParams
         existing_scenes, _ = SceneService.get_scenes_by_project(
             db,
             project_id,
-            AIChatMessageQueryParams(page=1, page_size=20, sort_by="created_at", sort_order="desc")
+            SceneQueryParams(page=1, page_size=20, sort_by="created_at", sort_order="desc")
         )
-        existing_scenes_list = [{'name': s.name, 'description': s.description} for s in existing_scenes]
         
-        # 构建提示词
+        # 构建提示词（传递完整对象）
         from app.utils.prompt_builder import PromptBuilder
         prompt = PromptBuilder.build_scene_prompt(
-            project_info, worldview_dict, existing_scenes_list, input_text, custom_prompt
+            project, worldview, existing_scenes, custom_prompt
         )
         
         # 导入结构化输出模型
@@ -1246,25 +1136,10 @@ class AIService:
             'name': parsed_content.name,
             'scene_type': parsed_content.scene_type,
             'description': parsed_content.description,
-            'geography': parsed_content.geography,
-            'atmosphere': parsed_content.atmosphere,
-            'environment_features': parsed_content.environment_features,
-            'visual_architecture': parsed_content.visual_architecture,
-            'sensory_details': parsed_content.sensory_details,
-            'controlling_force': parsed_content.controlling_force,
-            'survival_rules': parsed_content.survival_rules,
-            'resources_output': parsed_content.resources_output,
-            'core_function': parsed_content.core_function,
-            'potential_crisis': parsed_content.potential_crisis,
-            'hidden_secret': parsed_content.hidden_secret,
-            'entry_conditions': parsed_content.entry_conditions,
-            'time_flow': parsed_content.time_flow,
-            'scene_evolution': parsed_content.scene_evolution,
             'others': parsed_content.others
         }
         
-        # 注意：场景生成器目前只生成单个场景，如需生成多个场景，需要修改提示词和返回格式
-        return [scene]
+        return scene
     
     @staticmethod
     def _parse_scene_response(content: str) -> List[Dict[str, Any]]:

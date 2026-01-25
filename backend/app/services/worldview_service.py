@@ -89,6 +89,24 @@ class WorldviewService:
         ).first()
     
     @staticmethod
+    def get_active_worldview_by_project(db: Session, project_id: int) -> Optional[Worldview]:
+        """
+        根据项目ID获取激活的世界观
+        
+        Args:
+            db: 数据库会话
+            project_id: 项目ID
+            
+        Returns:
+            Optional[Worldview]: 激活的世界观对象，不存在则返回None
+        """
+        return db.query(Worldview).filter(
+            Worldview.project_id == project_id,
+            Worldview.is_active == True,
+            Worldview.deleted_at.is_(None)
+        ).first()
+    
+    @staticmethod
     def update_worldview(
         db: Session,
         worldview_id: int,

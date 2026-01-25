@@ -796,7 +796,7 @@ def generate_character(
 def generate_scene(
     request_data: SceneGeneratorRequest,
     db: Session = Depends(get_db)
-):
+) -> Response:
     """
     场景生成器
     
@@ -804,19 +804,16 @@ def generate_scene(
     """
     try:
         # 调用服务生成场景
-        scenes = AIService.generate_scene(
+        scene = AIService.generate_scene(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            scene_type=request_data.scene_type,
-            input_text=request_data.input,
-            count=request_data.count,
             model_name=request_data.model_name or "gpt-3.5-turbo",
             custom_prompt=request_data.custom_prompt
         )
         
         # 构建响应
-        response_data = SceneGeneratorResponse(scenes=scenes)
+        response_data = SceneGeneratorResponse(scene=scene)
         
         return success_response(
             data=response_data,

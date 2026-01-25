@@ -3,7 +3,14 @@
 用于构建各种AI生成器的提示词
 """
 
-from typing import Optional
+from typing import Optional, List, TYPE_CHECKING
+
+# 使用TYPE_CHECKING避免循环导入
+if TYPE_CHECKING:
+    from app.models.novel_project import NovelProject
+    from app.models.worldview import Worldview
+    from app.models.character import Character
+    from app.models.scene import Scene
 
 
 class PromptBuilder:
@@ -68,12 +75,12 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_worldview_prompt(project_info: dict, custom_prompt: Optional[str] = None) -> str:
+    def build_worldview_prompt(project: 'NovelProject', custom_prompt: Optional[str] = None) -> str:
         """
         构建世界观生成器的提示词
         
         Args:
-            project_info: 项目信息字典，包含项目名称、主题、类型等
+            project: 项目对象（SQLAlchemy模型，包含完整的项目信息）
             custom_prompt: 自定义提示词
             
         Returns:
@@ -86,10 +93,10 @@ class PromptBuilder:
 我已构思好小说的灵感，现在需要你基于以下核心信息，搭建一套完整的世界观设定。
 
 # Input Data (输入数据)
-- **小说名称**：{project_info.get('name', '未命名')}
-- **主题设定**：{project_info.get('theme', '未指定')}
-- **小说类型**：{project_info.get('genre', '未指定')}
-- **灵感详情描述**：{project_info.get('description', '未指定')}
+- **小说名称**：{project.name or '未命名'}
+- **主题设定**：{project.theme or '未指定'}
+- **小说类型**：{project.genre or '未指定'}
+- **灵感详情描述**：{project.description or '未指定'}
 
 # Task (任务)
 请根据输入信息，构建一个结构化的世界观。重点在于：**社会阶级的矛盾、力量体系的成长性、以及资源分配的争夺逻辑**。
@@ -156,13 +163,13 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_character_prompt(project, worldview: dict, character_type: str = "protagonist", custom_prompt: Optional[str] = None) -> str:
+    def build_character_prompt(project: 'NovelProject', worldview: 'Worldview', character_type: str = "protagonist", custom_prompt: Optional[str] = None) -> str:
         """
         构建角色生成器的提示词
         
         Args:
             project: 项目对象（SQLAlchemy模型）
-            worldview: 世界观信息字典
+            worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
             character_type: 角色类型（protagonist-主角、antagonist-反派、supporting-配角等）
             custom_prompt: 自定义提示词
             
@@ -180,6 +187,27 @@ class PromptBuilder:
         }
         character_type_cn = character_type_map.get(character_type, character_type)
         
+        # 构建世界观信息（使用完整对象）
+        worldview_info = ""
+        if worldview:
+            worldview_info = f"""### 1. 世界观-时代背景
+{worldview.era_background or '未设置'}
+
+### 2. 世界观-地理环境
+{worldview.geography or '未设置'}
+
+### 3. 世界观-社会结构
+{worldview.social_structure or '未设置'}
+
+### 4. 世界观-文化风俗
+{worldview.culture_customs or '未设置'}
+
+### 5. 世界观-内部逻辑规则
+{worldview.internal_rules or '未设置'}
+
+### 6. 世界观-其他信息
+{worldview.others or '未设置'}"""
+        
         prompt = f"""# Role (角色设定)
 你是一位深谙人性、擅长为长篇网文塑造灵魂人物的金牌角色设计师。你懂得如何通过"性格缺陷"、"核心欲望"和"成长弧线"来让读者对角色产生强烈的共情或仇恨。
 
@@ -193,18 +221,7 @@ class PromptBuilder:
 - **灵感详情描述**：{project.description or '未指定'}
 
 ## 世界观设定
-### 1. 世界观-时代背景
-{worldview.get('era_background', '未设置')}
-### 2. 世界观-地理环境
-{worldview.get('geography', '未设置')}
-### 3. 世界观-社会结构
-{worldview.get('social_structure', '未设置')}
-### 4. 世界观-文化风俗
-{worldview.get('culture_customs', '未设置')}
-### 5. 世界观-内部逻辑规则
-{worldview.get('internal_rules', '未设置')}
-### 6. 世界观-其他信息
-{worldview.get('others', '未设置')}
+{worldview_info if worldview_info else '未设置世界观'}
 
 # Task (任务)
 请根据【用户的提示信息】，为本书设计主要角色档案。
@@ -289,20 +306,44 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_outline_prompt(project, worldview: dict, characters: list, custom_prompt: Optional[str] = None) -> str:
+    def build_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], custom_prompt: Optional[str] = None) -> str:
         """
         构建大纲生成器的提示词
         
         Args:
-            project: 项目对象
-            worldview: 世界观信息字典
-            characters: 角色信息列表
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
+            characters: 角色对象列表（Character对象列表）
             custom_prompt: 自定义提示词
             
         Returns:
             str: 构建好的提示词
         """
-        characters_str = "\n".join([f"- {c.get('name', '未命名')}: {c.get('background_story', '未描述')}" for c in characters])
+        # 构建角色列表（使用完整对象）
+        characters_str = "\n".join([f"- {c.name}: {c.background_story or '未描述'}" for c in characters])
+        
+        # 构建世界观信息（使用完整对象）
+        worldview_info = ""
+        if worldview:
+            worldview_info = f"""
+### 1. 时代背景
+{worldview.era_background or '未设置'}
+
+### 2. 地理环境
+{worldview.geography or '未设置'}
+
+### 3. 社会结构
+{worldview.social_structure or '未设置'}
+
+### 4. 文化风俗
+{worldview.culture_customs or '未设置'}
+
+### 5. 内部逻辑规则
+{worldview.internal_rules or '未设置'}
+
+### 6. 其他信息
+{worldview.others or '未设置'}
+"""
         
         prompt = f"""# Role (角色设定)
 你是一位深谙长篇网文连载规律、精通宏观架构的金牌主编兼总策划。你擅长将零散的灵感、世界观、角色和场景串联成一个逻辑严密、节奏跌宕的有机整体。你懂得如何通过设置"钩子"和"爽点"来留住读者，同时确保百万字长篇不崩不烂。
@@ -313,8 +354,12 @@ class PromptBuilder:
 - **主题设定**：{project.theme or '未指定'}
 - **小说类型**：{project.genre or '未指定'}
 - **灵感详情描述**：{project.description or '未指定'}
-- **世界观设定**：{worldview.get('era_background', '')}
-- **角色列表**：{characters_str}
+
+## 世界观设定
+{worldview_info if worldview_info else '未设置世界观'}
+
+## 角色列表
+{characters_str if characters_str else '无'}
 
 # Task (任务)
 根据【用户的提示信息】，为这部长篇小说设计一份结构严谨、商业价值高的剧情大纲。
@@ -400,14 +445,14 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_detailed_outline_prompt(project, worldview: dict, characters: list, outline: str, chapter_number: int, custom_prompt: Optional[str] = None) -> str:
+    def build_detailed_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], outline: str, chapter_number: int, custom_prompt: Optional[str] = None) -> str:
         """
         构建细纲生成器的提示词
         
         Args:
-            project: 项目对象
-            worldview: 世界观信息字典
-            characters: 角色信息列表
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
+            characters: 角色对象列表（Character对象列表）
             outline: 大纲内容
             chapter_number: 章节序号
             custom_prompt: 自定义提示词
@@ -415,6 +460,29 @@ class PromptBuilder:
         Returns:
             str: 构建好的提示词
         """
+        # 构建世界观信息（使用完整对象）
+        worldview_info = ""
+        if worldview:
+            worldview_info = f"""
+### 1. 时代背景
+{worldview.era_background or '未设置'}
+
+### 2. 地理环境
+{worldview.geography or '未设置'}
+
+### 3. 社会结构
+{worldview.social_structure or '未设置'}
+
+### 4. 文化风俗
+{worldview.culture_customs or '未设置'}
+
+### 5. 内部逻辑规则
+{worldview.internal_rules or '未设置'}
+
+### 6. 其他信息
+{worldview.others or '未设置'}
+"""
+        
         prompt = f"""# Role (角色设定)
 你是一位深谙网文连载节奏、擅长将宏观蓝图拆解为可执行方案的金牌细纲师。你能够精准把控每一章的"起承转合"，确保剧情紧凑、爽点密集，同时巧妙调度已有角色与场景，埋设伏笔。
 
@@ -424,9 +492,15 @@ class PromptBuilder:
 - **主题设定**：{project.theme or '未指定'}
 - **小说类型**：{project.genre or '未指定'}
 - **灵感详情描述**：{project.description or '未指定'}
-- **世界观设定**：{worldview.get('era_background', '')}
-- **角色列表**：{characters}
-- **总体大纲**：{outline}
+
+## 世界观设定
+{worldview_info if worldview_info else '未设置世界观'}
+
+## 角色列表
+{characters}
+
+## 总体大纲
+{outline}
 
 # Task (任务)
 请根据【用户的提示信息】指定的范围，对《总体大纲》中的对应部分进行拆解，生成精确到"章"的详细细纲。
@@ -514,14 +588,14 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_chapter_prompt(project, worldview: dict, characters: list, detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
+    def build_chapter_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
         """
         构建章节生成器的提示词
         
         Args:
-            project: 项目对象
-            worldview: 世界观信息字典
-            characters: 角色信息列表
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
+            characters: 角色对象列表（Character对象列表）
             detailed_outline: 细纲内容
             previous_chapters: 前几章的内容（用于保持一致性）
             future_outlines: 后续几章的细纲（用于埋设伏笔）
@@ -533,6 +607,29 @@ class PromptBuilder:
         context = f"\n\n## 2. 剧情记忆 (前文回顾)\n### 近期章节摘要 (前3-5章)\n{previous_chapters}" if previous_chapters else ""
         future_context = f"\n\n### 后续规划\n{future_outlines}" if future_outlines else ""
         
+        # 构建世界观信息（使用完整对象）
+        worldview_info = ""
+        if worldview:
+            worldview_info = f"""
+### 1. 时代背景
+{worldview.era_background or '未设置'}
+
+### 2. 地理环境
+{worldview.geography or '未设置'}
+
+### 3. 社会结构
+{worldview.social_structure or '未设置'}
+
+### 4. 文化风俗
+{worldview.culture_customs or '未设置'}
+
+### 5. 内部逻辑规则
+{worldview.internal_rules or '未设置'}
+
+### 6. 其他信息
+{worldview.others or '未设置'}
+"""
+        
         prompt = f"""# Role (角色设定)
 你是一位文笔老练、深谙网文连载节奏的资深作家。你拥有极强的文本连贯性把控能力，能够根据既定的细纲框架，输出画面感强、人物性格鲜明、完全符合世界观的正文内容。你擅长使用"Show, Don't Tell"的技巧，通过动作、神态和环境描写来推动故事。
 
@@ -542,8 +639,12 @@ class PromptBuilder:
 ## 1. 核心设定 (世界观与角色库)
 - **小说名称**：{project.name or '未命名'}
 - **类型与主题**：{project.genre or '未指定'}、{project.theme or '未指定'}
-- **世界观摘要**：{worldview.get('era_background', '')} (请重点关注本章涉及的环境规则、力量体系)
-- **角色列表**：{characters} (请重点关注本章登场角色的性格特征、当前状态及说话方式)
+
+## 世界观设定
+{worldview_info if worldview_info else '未设置世界观'}
+
+## 角色列表
+{characters} (请重点关注本章登场角色的性格特征、当前状态及说话方式)
 {context}
 {future_context}
 
@@ -584,16 +685,15 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_scene_prompt(project, worldview: dict, existing_scenes: list, input_text: Optional[str] = None, custom_prompt: Optional[str] = None) -> str:
+    def build_scene_prompt(project: 'NovelProject', worldview: 'Worldview', existing_scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
         """
         构建场景生成器的提示词
         
         Args:
-            project: 项目对象
-            worldview: 世界观信息字典
-            existing_scenes: 已有场景列表
-            input_text: 用户输入的场景描述或提示
-            custom_prompt: 自定义提示词
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
+            existing_scenes: 已有场景列表（Scene对象列表）
+            custom_prompt: 自定义提示词（用于指定具体要生成的场景描述或额外要求）
             
         Returns:
             str: 构建好的提示词
@@ -601,7 +701,30 @@ class PromptBuilder:
         # 构建已有场景列表
         existing_scenes_str = ""
         if existing_scenes:
-            existing_scenes_str = "\n".join([f"- {scene.get('name', '未命名')}: {scene.get('description', '')}" for scene in existing_scenes])
+            existing_scenes_str = "\n".join([f"- {scene.name}: {scene.description or ''}" for scene in existing_scenes])
+        
+        # 构建世界观信息（使用完整对象）
+        worldview_info = ""
+        if worldview:
+            worldview_info = f"""
+### 1. 时代背景
+{worldview.era_background or '未设置'}
+
+### 2. 地理环境
+{worldview.geography or '未设置'}
+
+### 3. 社会结构
+{worldview.social_structure or '未设置'}
+
+### 4. 文化风俗
+{worldview.culture_customs or '未设置'}
+
+### 5. 内部逻辑规则
+{worldview.internal_rules or '未设置'}
+
+### 6. 其他信息
+{worldview.others or '未设置'}
+"""
         
         # 基础提示词
         base_prompt = f"""# Role (角色设定)
@@ -613,8 +736,12 @@ class PromptBuilder:
 - **主题设定**: {project.theme or '未指定'}
 - **小说类型**: {project.genre or '未指定'}
 - **灵感详情描述**: {project.description or '未指定'}
-- **世界观设定**: {worldview.get('era_background', '')}
-- **已有场景列表**: {existing_scenes_str if existing_scenes_str else '无'}
+
+## 世界观设定
+{worldview_info if worldview_info else '未设置世界观'}
+
+## 已有场景列表
+{existing_scenes_str if existing_scenes_str else '无'}
 
 # Task (任务)
 根据【用户的提示信息】生成场景设计方案。
@@ -629,7 +756,8 @@ class PromptBuilder:
 4.  **功能性**: 场景必须能承载剧情功能(如:提供资源、制造危机、揭示秘密)。
 
 # Output Structure (输出结构)
-请严格按照以下Markdown格式输出，最后需要将内容转换为JSON格式。每个标题后的括号内标注了对应的JSON字段名（key）,最终生成应该包含场景名称(name)、场景类型(scene_type)、场景详情(description)以及其他额外信息(others)。如果是批量生成，请为每个场景重复以下结构。
+请严格按照以下Markdown要求输出，最后需要输出JSON格式。每个标题后的括号内标注了对应的JSON字段名（key）,最终生成应该包含场景名称(name)、场景类型(scene_type)、场景详情(description)以及其他额外信息(others)。如果是批量生成，请为每个场景重复以下结构。
+**最终输出必须是纯JSON,不要任何格式、解释，不要包裹在Markdown代码块中，字段名必须与标题后的括号内的key完全一致，字段内容务必是string(可以是Markdown格式的string)**
 
 ---
 ## [场景 1/2/3]: [场景名称]
@@ -671,11 +799,7 @@ class PromptBuilder:
 ---
 
 # Input (用户输入)
-【用户的提示信息】: {input_text if input_text else '无'}
+【用户的提示信息】: {custom_prompt if custom_prompt else '无'}
 """
-        
-        # 如果有自定义提示词,追加到基础提示词后
-        if custom_prompt:
-            base_prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
         
         return base_prompt

@@ -321,21 +321,15 @@ class SceneGeneratorRequest(BaseModel):
     Attributes:
         api_config_id: AI配置ID，必填
         project_id: 项目ID，必填
-        scene_type: 场景类型，可选
-        input: 用户输入的场景描述或提示，可选
-        count: 需要生成的场景数量，可选，默认为1
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
-        custom_prompt: 自定义提示词，可选
+        custom_prompt: 自定义提示词，可选（用于指定具体要生成的场景描述或额外要求）
     """
     model_config = ConfigDict(protected_namespaces=())
     
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    scene_type: Optional[str] = Field(None, description="场景类型")
-    input: Optional[str] = Field(None, description="用户输入的场景描述或提示")
-    count: int = Field(1, ge=1, le=5, description="需要生成的场景数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
-    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词（用于指定具体要生成的场景描述或额外要求）")
 
 
 class SceneGeneratorResponse(BaseModel):
@@ -345,6 +339,6 @@ class SceneGeneratorResponse(BaseModel):
     用于返回场景生成结果
     
     Attributes:
-        scenes: 场景列表
+        scene: 场景对象
     """
-    scenes: List[Dict[str, Any]] = Field(..., description="场景列表")
+    scene: Dict[str, Any] = Field(..., description="场景对象")

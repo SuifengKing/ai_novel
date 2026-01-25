@@ -20,7 +20,7 @@ class WorldviewStructuredOutput(BaseModel):
     social_structure: str = Field(description="社会结构")
     culture_customs: str = Field(description="文化风俗")
     internal_rules: str = Field(description="内部逻辑规则")
-    others: Optional[str] = Field(default=None, description="其他信息（用于AI结构化输出的额外内容）")
+    others: Optional[str] = Field(default="", description="其他信息（用于AI结构化输出的额外内容）")
 
 
 # ==================== 角色结构化输出 ====================
@@ -39,7 +39,7 @@ class CharacterStructuredOutput(BaseModel):
     abilities: str = Field(description="能力描述")
     growth_arc: str = Field(description="成长弧线")
     relationships: Any = Field(default_factory=list, description="人物关系")
-    others: Optional[str] = Field(default=None, description="其他信息（用于AI结构化输出的额外内容）")
+    others: Optional[str] = Field(default="", description="其他信息（用于AI结构化输出的额外内容）")
 
 
 # ==================== 场景结构化输出 ====================
@@ -52,22 +52,8 @@ class SceneStructuredOutput(BaseModel):
     """
     name: str = Field(description="场景名称")
     scene_type: str = Field(description="场景类型")
-    description: str = Field(description="场景描述")
-    geography: Optional[str] = Field(default=None, description="地理信息")
-    atmosphere: Optional[str] = Field(default=None, description="整体氛围")
-    environment_features: Optional[str] = Field(default=None, description="环境特征")
-    visual_architecture: Optional[str] = Field(default=None, description="视觉与建筑")
-    sensory_details: Optional[str] = Field(default=None, description="感官细节")
-    controlling_force: Optional[str] = Field(default=None, description="控制势力/生物")
-    survival_rules: Optional[str] = Field(default=None, description="生存法则/特殊规则")
-    resources_output: Optional[str] = Field(default=None, description="资源与产出")
-    core_function: Optional[str] = Field(default=None, description="核心功能")
-    potential_crisis: Optional[str] = Field(default=None, description="潜在危机/冲突点")
-    hidden_secret: Optional[str] = Field(default=None, description="隐藏秘密/伏笔")
-    entry_conditions: Optional[str] = Field(default=None, description="进出条件")
-    time_flow: Optional[str] = Field(default=None, description="时间流速")
-    scene_evolution: Optional[str] = Field(default=None, description="场景演化")
-    others: Optional[str] = Field(default=None, description="其他信息（用于AI结构化输出的额外内容）")
+    description: str = Field(description="场景描述（包含地理、氛围、建筑、生态等所有详细信息）")
+    others: Optional[str] = Field(default="", description="其他信息（用于AI结构化输出的额外内容）")
 
 
 if __name__ == '__main__':
