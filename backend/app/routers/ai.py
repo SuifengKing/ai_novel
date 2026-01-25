@@ -696,7 +696,7 @@ def generate_inspirations(
     """
     try:
         # 调用服务生成灵感
-        inspirations = AIService.generate_inspirations(
+        content = AIService.generate_inspirations(
             db=db,
             api_config_id=request_data.api_config_id,
             input_text=request_data.input,
@@ -705,7 +705,7 @@ def generate_inspirations(
         )
         
         # 构建响应
-        response_data = InspirationGeneratorResponse(inspirations=inspirations)
+        response_data = InspirationGeneratorResponse(content=content)
         
         return success_response(
             data=response_data,

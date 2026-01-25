@@ -1,8 +1,9 @@
-"""初始化数据库表结构
+# -*- coding: utf-8 -*-
+"""Initial database schema
 
 Revision ID: 001
-Revises: 
-Create Date: 2026-01-17
+Revises:
+Create Date: 2026-01-25
 
 """
 from alembic import op
@@ -17,146 +18,149 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # 创建小说项目表
+    # Create novel_projects table
     op.create_table(
         'novel_projects',
-        sa.Column('id', sa.Integer(), nullable=False, comment='项目ID'),
-        sa.Column('name', sa.String(length=255), nullable=False, comment='项目名称'),
-        sa.Column('theme', sa.Text(), nullable=True, comment='主题设定'),
-        sa.Column('genre', sa.String(length=100), nullable=True, comment='小说类型'),
-        sa.Column('description', sa.Text(), nullable=True, comment='项目描述'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Project ID'),
+        sa.Column('name', sa.String(length=255), nullable=False, comment='Project name'),
+        sa.Column('theme', sa.Text(), nullable=True, comment='Theme setting'),
+        sa.Column('genre', sa.String(length=100), nullable=True, comment='Novel genre'),
+        sa.Column('description', sa.Text(), nullable=True, comment='Project description'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='小说项目表'
+        comment='Novel projects table'
     )
     op.create_index('idx_novel_projects_deleted_at', 'novel_projects', ['deleted_at'])
     op.create_index('idx_novel_projects_created_at', 'novel_projects', ['created_at'])
     op.create_index('idx_novel_projects_updated_at', 'novel_projects', ['updated_at'])
     
-    # 创建世界观表
+    # Create worldviews table
     op.create_table(
         'worldviews',
-        sa.Column('id', sa.Integer(), nullable=False, comment='世界观ID'),
-        sa.Column('project_id', sa.Integer(), nullable=False, comment='关联的小说项目ID'),
-        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='版本号'),
-        sa.Column('era_background', sa.Text(), nullable=True, comment='时代背景'),
-        sa.Column('geography', sa.Text(), nullable=True, comment='地理环境'),
-        sa.Column('social_structure', sa.Text(), nullable=True, comment='社会结构'),
-        sa.Column('culture_customs', sa.Text(), nullable=True, comment='文化风俗'),
-        sa.Column('internal_rules', sa.Text(), nullable=True, comment='内部逻辑规则（修炼体系、魔法系统、科技水平等）'),
-        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='false', comment='是否为当前激活的世界观'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Worldview ID'),
+        sa.Column('project_id', sa.Integer(), nullable=False, comment='Associated novel project ID'),
+        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='Version number'),
+        sa.Column('era_background', sa.Text(), nullable=True, comment='Era background'),
+        sa.Column('geography', sa.Text(), nullable=True, comment='Geographical environment'),
+        sa.Column('social_structure', sa.Text(), nullable=True, comment='Social structure'),
+        sa.Column('culture_customs', sa.Text(), nullable=True, comment='Culture and customs'),
+        sa.Column('internal_rules', sa.Text(), nullable=True, comment='Internal logic rules (cultivation system, magic system, tech level, etc.)'),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='false', comment='Whether it is the currently active worldview'),
+        sa.Column('others', sa.Text(), nullable=True, comment='Other information (for AI structured output additional content)'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='世界观表'
+        comment='Worldviews table'
     )
     op.create_index('idx_worldviews_project_id', 'worldviews', ['project_id'])
     op.create_index('idx_worldviews_is_active', 'worldviews', ['is_active'])
     op.create_index('idx_worldviews_deleted_at', 'worldviews', ['deleted_at'])
     op.create_index('idx_worldviews_created_at', 'worldviews', ['created_at'])
     
-    # 创建场景库表
+    # Create scenes table
     op.create_table(
         'scenes',
-        sa.Column('id', sa.Integer(), nullable=False, comment='场景ID'),
-        sa.Column('project_id', sa.Integer(), nullable=False, comment='关联的小说项目ID'),
-        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='版本号'),
-        sa.Column('name', sa.String(length=255), nullable=False, comment='场景名称'),
-        sa.Column('description', sa.Text(), nullable=True, comment='场景描述'),
-        sa.Column('scene_type', sa.String(length=100), nullable=True, comment='场景类型（城市、宗门、战场、秘境等）'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Scene ID'),
+        sa.Column('project_id', sa.Integer(), nullable=False, comment='Associated novel project ID'),
+        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='Version number'),
+        sa.Column('name', sa.String(length=255), nullable=False, comment='Scene name'),
+        sa.Column('description', sa.Text(), nullable=True, comment='Scene description'),
+        sa.Column('scene_type', sa.String(length=100), nullable=True, comment='Scene type (city, sect, battlefield, secret realm, etc.)'),
+        sa.Column('others', sa.Text(), nullable=True, comment='Other information (for AI structured output additional content)'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='场景库表'
+        comment='Scenes table'
     )
     op.create_index('idx_scenes_project_id', 'scenes', ['project_id'])
     op.create_index('idx_scenes_scene_type', 'scenes', ['scene_type'])
     op.create_index('idx_scenes_deleted_at', 'scenes', ['deleted_at'])
     op.create_index('idx_scenes_created_at', 'scenes', ['created_at'])
     
-    # 创建角色表
+    # Create characters table
     op.create_table(
         'characters',
-        sa.Column('id', sa.Integer(), nullable=False, comment='角色ID'),
-        sa.Column('project_id', sa.Integer(), nullable=False, comment='关联的小说项目ID'),
-        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='版本号'),
-        sa.Column('name', sa.String(length=255), nullable=False, comment='角色姓名'),
-        sa.Column('age', sa.Integer(), nullable=True, comment='年龄'),
-        sa.Column('appearance', sa.Text(), nullable=True, comment='外貌描述'),
-        sa.Column('personality', sa.Text(), nullable=True, comment='性格特征'),
-        sa.Column('background_story', sa.Text(), nullable=True, comment='故事背景'),
-        sa.Column('abilities', sa.Text(), nullable=True, comment='能力描述'),
-        sa.Column('growth_arc', sa.Text(), nullable=True, comment='成长弧线'),
-        sa.Column('relationships', sa.Text(), nullable=True, comment='人物关系网络（JSON格式）'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Character ID'),
+        sa.Column('project_id', sa.Integer(), nullable=False, comment='Associated novel project ID'),
+        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='Version number'),
+        sa.Column('name', sa.String(length=255), nullable=False, comment='Character name'),
+        sa.Column('age', sa.Integer(), nullable=True, comment='Age'),
+        sa.Column('appearance', sa.Text(), nullable=True, comment='Appearance description'),
+        sa.Column('personality', sa.Text(), nullable=True, comment='Personality traits'),
+        sa.Column('background_story', sa.Text(), nullable=True, comment='Background story'),
+        sa.Column('abilities', sa.Text(), nullable=True, comment='Abilities description'),
+        sa.Column('growth_arc', sa.Text(), nullable=True, comment='Growth arc'),
+        sa.Column('relationships', sa.Text(), nullable=True, comment='Character relationship network (JSON format)'),
+        sa.Column('others', sa.Text(), nullable=True, comment='Other information (for AI structured output additional content)'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='角色表'
+        comment='Characters table'
     )
     op.create_index('idx_characters_project_id', 'characters', ['project_id'])
     op.create_index('idx_characters_deleted_at', 'characters', ['deleted_at'])
     op.create_index('idx_characters_created_at', 'characters', ['created_at'])
     
-    # 创建大纲表
+    # Create outlines table
     op.create_table(
         'outlines',
-        sa.Column('id', sa.Integer(), nullable=False, comment='大纲ID'),
-        sa.Column('project_id', sa.Integer(), nullable=False, comment='关联的小说项目ID'),
-        sa.Column('content', sa.Text(), nullable=False, comment='大纲内容'),
-        sa.Column('structure', sa.Text(), nullable=True, comment='大纲结构（JSON格式）'),
-        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='false', comment='是否为当前激活的大纲'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Outline ID'),
+        sa.Column('project_id', sa.Integer(), nullable=False, comment='Associated novel project ID'),
+        sa.Column('content', sa.Text(), nullable=False, comment='Outline content'),
+        sa.Column('structure', sa.Text(), nullable=True, comment='Outline structure (JSON format)'),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default='false', comment='Whether it is the currently active outline'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='大纲表'
+        comment='Outlines table'
     )
     op.create_index('idx_outlines_project_id', 'outlines', ['project_id'])
     op.create_index('idx_outlines_is_active', 'outlines', ['is_active'])
     op.create_index('idx_outlines_deleted_at', 'outlines', ['deleted_at'])
     op.create_index('idx_outlines_created_at', 'outlines', ['created_at'])
     
-    # 创建细纲表
+    # Create detailed_outlines table
     op.create_table(
         'detailed_outlines',
-        sa.Column('id', sa.Integer(), nullable=False, comment='细纲ID'),
-        sa.Column('project_id', sa.Integer(), nullable=False, comment='关联的小说项目ID'),
-        sa.Column('outline_id', sa.Integer(), nullable=True, comment='关联的大纲ID（可选）'),
-        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='版本号'),
-        sa.Column('chapter_number', sa.Integer(), nullable=False, comment='章节序号'),
-        sa.Column('content', sa.Text(), nullable=False, comment='细纲内容'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Detailed outline ID'),
+        sa.Column('project_id', sa.Integer(), nullable=False, comment='Associated novel project ID'),
+        sa.Column('outline_id', sa.Integer(), nullable=True, comment='Associated outline ID (optional)'),
+        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='Version number'),
+        sa.Column('chapter_number', sa.Integer(), nullable=True, comment='Chapter number (optional, as detailed outlines may generate multiple chapters at once)'),
+        sa.Column('content', sa.Text(), nullable=False, comment='Detailed outline content'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='细纲表'
+        comment='Detailed outlines table'
     )
     op.create_index('idx_detailed_outlines_project_id', 'detailed_outlines', ['project_id'])
     op.create_index('idx_detailed_outlines_outline_id', 'detailed_outlines', ['outline_id'])
     op.create_index('idx_detailed_outlines_chapter_number', 'detailed_outlines', ['chapter_number'])
     op.create_index('idx_detailed_outlines_deleted_at', 'detailed_outlines', ['deleted_at'])
     
-    # 创建章节表
+    # Create chapters table
     op.create_table(
         'chapters',
-        sa.Column('id', sa.Integer(), nullable=False, comment='章节ID'),
-        sa.Column('project_id', sa.Integer(), nullable=False, comment='关联的小说项目ID'),
-        sa.Column('outline_id', sa.Integer(), nullable=True, comment='关联的大纲ID（可选）'),
-        sa.Column('detailed_outline_id', sa.Integer(), nullable=True, comment='关联的细纲ID（可选）'),
-        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='版本号'),
-        sa.Column('chapter_number', sa.Integer(), nullable=False, comment='章节序号'),
-        sa.Column('title', sa.String(length=255), nullable=False, comment='章节标题'),
-        sa.Column('content', sa.Text(), nullable=True, comment='章节内容'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Chapter ID'),
+        sa.Column('project_id', sa.Integer(), nullable=False, comment='Associated novel project ID'),
+        sa.Column('outline_id', sa.Integer(), nullable=True, comment='Associated outline ID (optional)'),
+        sa.Column('detailed_outline_id', sa.Integer(), nullable=True, comment='Associated detailed outline ID (optional)'),
+        sa.Column('version', sa.Integer(), nullable=False, server_default='1', comment='Version number'),
+        sa.Column('chapter_number', sa.Integer(), nullable=False, comment='Chapter number'),
+        sa.Column('title', sa.String(length=255), nullable=False, comment='Chapter title'),
+        sa.Column('content', sa.Text(), nullable=True, comment='Chapter content'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='章节表'
+        comment='Chapters table'
     )
     op.create_index('idx_chapters_project_id', 'chapters', ['project_id'])
     op.create_index('idx_chapters_outline_id', 'chapters', ['outline_id'])
@@ -164,75 +168,109 @@ def upgrade() -> None:
     op.create_index('idx_chapters_chapter_number', 'chapters', ['chapter_number'])
     op.create_index('idx_chapters_deleted_at', 'chapters', ['deleted_at'])
     
-    # 创建AI API配置表
+    # Create ai_api_configs table
     op.create_table(
         'ai_api_configs',
-        sa.Column('id', sa.Integer(), nullable=False, comment='配置ID'),
-        sa.Column('provider_name', sa.String(length=100), nullable=False, comment='服务商名称（如openai、claude等）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Configuration ID'),
+        sa.Column('provider_name', sa.String(length=100), nullable=False, comment='Provider name (e.g., openai, claude)'),
         sa.Column('api_url', sa.String(length=500), nullable=False, comment='API URL'),
         sa.Column('api_key', sa.String(length=500), nullable=False, comment='API Key'),
-        sa.Column('is_enabled', sa.Boolean(), nullable=False, server_default='true', comment='是否启用'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('is_enabled', sa.Boolean(), nullable=False, server_default='true', comment='Whether enabled'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='AI API配置表'
+        comment='AI API configurations table'
     )
     op.create_index('idx_ai_api_configs_provider_name', 'ai_api_configs', ['provider_name'])
     op.create_index('idx_ai_api_configs_is_enabled', 'ai_api_configs', ['is_enabled'])
     op.create_index('idx_ai_api_configs_deleted_at', 'ai_api_configs', ['deleted_at'])
     
-    # 创建AI对话模板表
+    # Create ai_chat_templates table
     op.create_table(
         'ai_chat_templates',
-        sa.Column('id', sa.Integer(), nullable=False, comment='模板ID'),
-        sa.Column('name', sa.String(length=255), nullable=False, comment='模板名称（如作家、编辑、审稿人）'),
-        sa.Column('role_setting', sa.Text(), nullable=True, comment='角色设定'),
-        sa.Column('system_prompt', sa.Text(), nullable=True, comment='系统提示词'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Template ID'),
+        sa.Column('name', sa.String(length=255), nullable=False, comment='Template name (e.g., writer, editor, reviewer)'),
+        sa.Column('role_setting', sa.Text(), nullable=True, comment='Role setting'),
+        sa.Column('system_prompt', sa.Text(), nullable=True, comment='System prompt'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='AI对话模板表'
+        comment='AI chat templates table'
     )
     op.create_index('idx_ai_chat_templates_name', 'ai_chat_templates', ['name'])
     op.create_index('idx_ai_chat_templates_deleted_at', 'ai_chat_templates', ['deleted_at'])
     
-    # 创建AI对话会话表
+    # Create ai_chat_sessions table
     op.create_table(
         'ai_chat_sessions',
-        sa.Column('id', sa.Integer(), nullable=False, comment='会话ID'),
-        sa.Column('template_id', sa.Integer(), nullable=True, comment='使用的模板ID（可选）'),
-        sa.Column('api_config_id', sa.Integer(), nullable=False, comment='使用的API配置ID'),
-        sa.Column('session_name', sa.String(length=255), nullable=True, comment='会话名称'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
-        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='更新时间'),
-        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='删除时间（软删除）'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Session ID'),
+        sa.Column('template_id', sa.Integer(), nullable=True, comment='Used template ID (optional)'),
+        sa.Column('api_config_id', sa.Integer(), nullable=False, comment='Used API configuration ID'),
+        sa.Column('session_name', sa.String(length=255), nullable=True, comment='Session name'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Update time'),
+        sa.Column('deleted_at', sa.DateTime(timezone=True), nullable=True, comment='Deletion time (soft delete)'),
         sa.PrimaryKeyConstraint('id'),
-        comment='AI对话会话表'
+        comment='AI chat sessions table'
     )
     op.create_index('idx_ai_chat_sessions_template_id', 'ai_chat_sessions', ['template_id'])
     op.create_index('idx_ai_chat_sessions_api_config_id', 'ai_chat_sessions', ['api_config_id'])
     op.create_index('idx_ai_chat_sessions_deleted_at', 'ai_chat_sessions', ['deleted_at'])
     op.create_index('idx_ai_chat_sessions_created_at', 'ai_chat_sessions', ['created_at'])
     
-    # 创建AI对话消息表
+    # Create ai_chat_messages table
     op.create_table(
         'ai_chat_messages',
-        sa.Column('id', sa.Integer(), nullable=False, comment='消息ID'),
-        sa.Column('session_id', sa.Integer(), nullable=False, comment='会话ID'),
-        sa.Column('role', sa.String(length=50), nullable=False, comment='角色（user、assistant、system）'),
-        sa.Column('content', sa.Text(), nullable=False, comment='消息内容'),
-        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='创建时间'),
+        sa.Column('id', sa.Integer(), nullable=False, comment='Message ID'),
+        sa.Column('session_id', sa.Integer(), nullable=False, comment='Session ID'),
+        sa.Column('role', sa.String(length=50), nullable=False, comment='Role (user, assistant, system)'),
+        sa.Column('content', sa.Text(), nullable=False, comment='Message content'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
         sa.PrimaryKeyConstraint('id'),
-        comment='AI对话消息表'
+        comment='AI chat messages table'
     )
     op.create_index('idx_ai_chat_messages_session_id', 'ai_chat_messages', ['session_id'])
     op.create_index('idx_ai_chat_messages_created_at', 'ai_chat_messages', ['created_at'])
+    
+    # Create ai_call_records table
+    op.create_table(
+        'ai_call_records',
+        sa.Column('id', sa.Integer(), nullable=False, comment='Record ID'),
+        sa.Column('api_config_id', sa.Integer(), nullable=False, comment='Used AI API configuration ID'),
+        sa.Column('project_id', sa.Integer(), nullable=True, comment='Associated project ID (optional)'),
+        sa.Column('call_type', sa.String(length=50), nullable=False, comment='Call type (chat-normal conversation, inspiration-inspiration generation, worldview-worldview generation, character-character generation, scene-scene generation, outline-outline generation, detailed_outline-detailed outline generation, chapter-chapter generation)'),
+        sa.Column('model_name', sa.String(length=100), nullable=False, comment='Used model name'),
+        sa.Column('user_input', sa.Text(), nullable=True, comment='User input content (original message or prompt)'),
+        sa.Column('ai_response_raw', sa.Text(), nullable=True, comment='AI returned raw response content'),
+        sa.Column('prompt_used', sa.Text(), nullable=True, comment='Actually used complete prompt'),
+        sa.Column('status', sa.String(length=20), nullable=False, comment='Call status (success-success, failed-failed, timeout-timeout)'),
+        sa.Column('error_message', sa.Text(), nullable=True, comment='Error message (if failed)'),
+        sa.Column('prompt_tokens', sa.Integer(), nullable=True, comment='Number of tokens used in prompt'),
+        sa.Column('completion_tokens', sa.Integer(), nullable=True, comment='Number of tokens used in completion'),
+        sa.Column('total_tokens', sa.Integer(), nullable=True, comment='Total number of tokens used'),
+        sa.Column('duration_ms', sa.Integer(), nullable=True, comment='Call duration in milliseconds'),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True, comment='Creation time'),
+        sa.PrimaryKeyConstraint('id'),
+        comment='AI call records table'
+    )
+    op.create_index('idx_ai_call_records_api_config_id', 'ai_call_records', ['api_config_id'])
+    op.create_index('idx_ai_call_records_project_id', 'ai_call_records', ['project_id'])
+    op.create_index('idx_ai_call_records_call_type', 'ai_call_records', ['call_type'])
+    op.create_index('idx_ai_call_records_created_at', 'ai_call_records', ['created_at'])
+    op.create_index('idx_ai_call_records_status', 'ai_call_records', ['status'])
 
 
 def downgrade() -> None:
-    # 按照依赖关系反向删除表
+    # Drop tables in reverse order of dependencies
+    op.drop_index('idx_ai_call_records_status', table_name='ai_call_records')
+    op.drop_index('idx_ai_call_records_created_at', table_name='ai_call_records')
+    op.drop_index('idx_ai_call_records_call_type', table_name='ai_call_records')
+    op.drop_index('idx_ai_call_records_project_id', table_name='ai_call_records')
+    op.drop_index('idx_ai_call_records_api_config_id', table_name='ai_call_records')
+    op.drop_table('ai_call_records')
+    
     op.drop_index('idx_ai_chat_messages_created_at', table_name='ai_chat_messages')
     op.drop_index('idx_ai_chat_messages_session_id', table_name='ai_chat_messages')
     op.drop_table('ai_chat_messages')

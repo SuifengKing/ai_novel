@@ -618,7 +618,7 @@ class AIService:
                 print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
-    def generate_inspirations(db: Session, api_config_id: int, input_text: str, count: int, model_name: str, custom_prompt: Optional[str] = None) -> List[Dict[str, str]]:
+    def generate_inspirations(db: Session, api_config_id: int, input_text: str, count: int, model_name: str) -> str:
         """
         生成灵感
         
@@ -628,60 +628,22 @@ class AIService:
             input_text: 用户输入
             count: 生成数量
             model_name: 模型名称
-            custom_prompt: 自定义提示词
             
         Returns:
-            List[Dict[str, str]]: 灵感列表
+            str: AI生成的完整灵感内容
             
         Raises:
             Exception: 生成失败时抛出异常
         """
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_inpiration_prompt(input_text, custom_prompt)
+        prompt = PromptBuilder.build_inpiration_prompt(input_text, count)
         
         # 调用AI API
         content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="inspiration")
         
-        # 解析AI返回结果
-        inspirations = []
-        lines = content.strip().split('\n')
-        current_inspiration = None
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
-            # 尝试匹配格式：1. 情节/角色1：[详细描述]
-            if line[0].isdigit() and '：' in line:
-                parts = line.split('：', 1)
-                if len(parts) == 2:
-                    title = parts[0].strip()
-                    content_text = parts[1].strip()
-                    
-                    # 判断类型
-                    if '情节' in title:
-                        inspiration_type = 'plot'
-                    elif '角色' in title:
-                        inspiration_type = 'character'
-                    else:
-                        inspiration_type = 'setting'
-                    
-                    current_inspiration = {
-                        'type': inspiration_type,
-                        'content': content_text
-                    }
-                    inspirations.append(current_inspiration)
-        
-        # 如果解析失败，返回原始内容
-        if not inspirations:
-            inspirations.append({
-                'type': 'plot',
-                'content': content
-            })
-        
-        return inspirations[:count]
+        # 直接返回完整内容
+        return content
     
     @staticmethod
     def generate_worldview(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:

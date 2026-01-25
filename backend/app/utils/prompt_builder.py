@@ -15,13 +15,13 @@ class PromptBuilder:
     """
     
     @staticmethod
-    def build_inpiration_prompt(idea: str, custom_prompt: Optional[str] = None) -> str:
+    def build_inpiration_prompt(idea: str, count: int = 3) -> str:
         """
         构建灵感生成器的提示词
         
         Args:
             idea: 用户输入的想法或关键词
-            custom_prompt: 自定义提示词
+            count: 需要生成的灵感数量，默认为3
             
         Returns:
             str: 构建好的提示词
@@ -33,7 +33,7 @@ class PromptBuilder:
 用户希望通过【一句话提示】（或随机脑洞）获得长篇小说的灵感。长篇网文的核心在于：开篇抓人（黄金三章）、中期有期待（升级与地图变换）、后期有升华（世界观揭秘）。
 
 ## Task (任务)
-请根据用户的【一句话提示】，进行联想与发散，生成 2个具备爆款潜质且适合长篇连载的网文灵感。（如果用户输入为空，请基于近期最火的趋势（如：克苏鲁+民俗、赛博+修仙、直播+悬疑）进行随机组合。）
+请根据用户的【一句话提示】，进行联想与发散，生成 {count}个具备爆款潜质且适合长篇连载的网文灵感。（如果用户输入为空，请基于近期最火的趋势（如：克苏鲁+民俗、赛博+修仙、直播+悬疑）进行随机组合。）
 
 # Workflow (思维链 - 在输出前请先思考)
 1. **拆解提示**：分析用户输入的核心关键词，联想相关流行元素。
@@ -64,10 +64,6 @@ class PromptBuilder:
 ## Input (用户输入)
 【一句话提示】：{idea}
 """
-        
-        # 如果有自定义提示词，追加到基础提示词后
-        if custom_prompt:
-            prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
         
         return prompt
     

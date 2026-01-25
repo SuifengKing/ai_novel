@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     
     # 数据库配置
-    DATABASE_URL: str = "postgresql://postgres:password@localhost:5432/ai_novel"
+    DATABASE_URL: str = "postgresql://postgres:password@localhost:5432/ai_novel_test"
     
     # API配置
     API_V1_PREFIX: str = "/api/v1"

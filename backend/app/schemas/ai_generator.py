@@ -21,7 +21,6 @@ class InspirationGeneratorRequest(BaseModel):
         input: 用户输入的想法或关键词，必填
         count: 需要生成的灵感数量，可选，默认为3
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
-        custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
     
@@ -29,7 +28,6 @@ class InspirationGeneratorRequest(BaseModel):
     input: str = Field(..., min_length=1, description="用户输入的想法或关键词")
     count: int = Field(3, ge=1, le=10, description="需要生成的灵感数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
-    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 
 class InspirationItem(BaseModel):
@@ -53,9 +51,9 @@ class InspirationGeneratorResponse(BaseModel):
     用于返回灵感生成结果
     
     Attributes:
-        inspirations: 灵感列表
+        content: AI生成的完整灵感内容
     """
-    inspirations: List[InspirationItem] = Field(..., description="灵感列表")
+    content: str = Field(..., description="AI生成的完整灵感内容")
 
 
 # ==================== 世界观生成器 ====================
