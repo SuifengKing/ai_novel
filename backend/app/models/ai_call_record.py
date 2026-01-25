@@ -35,7 +35,7 @@ class AICallRecord(Base):
     prompt_used = Column(Text, nullable=True, comment="实际使用的完整提示词")
     
     # 状态信息
-    status = Column(String(20), nullable=False, comment="调用状态（success-成功、failed-失败、timeout-超时）")
+    status = Column(String(20), nullable=False, comment="调用状态（success-成功、parse_failed-解析失败、failed-失败、timeout-超时）")
     error_message = Column(Text, nullable=True, comment="错误信息（如果失败）")
     
     # 统计信息

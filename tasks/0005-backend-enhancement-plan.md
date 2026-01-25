@@ -37,7 +37,7 @@
 | model_name | VARCHAR(100) | 是 | 使用的模型名称 |
 | ai_response_raw | TEXT | 否 | AI返回的原始响应内容 |
 | prompt_used | TEXT | 否 | 实际使用的完整提示词 |
-| status | VARCHAR(20) | 是 | 调用状态（success/failed/timeout） |
+| status | VARCHAR(20) | 是 | 调用状态（success-成功、parse_failed-解析失败、failed-失败、timeout-超时） |
 | error_message | TEXT | 否 | 错误信息（如果失败） |
 | prompt_tokens | INTEGER | 否 | 提示词使用的token数量 |
 | completion_tokens | INTEGER | 否 | 完成内容使用的token数量 |
@@ -61,7 +61,7 @@ CREATE TABLE ai_call_records (
     model_name VARCHAR(100) NOT NULL COMMENT '使用的模型名称',
     ai_response_raw TEXT COMMENT 'AI返回的原始响应内容',
     prompt_used TEXT COMMENT '实际使用的完整提示词',
-    status VARCHAR(20) NOT NULL COMMENT '调用状态（success-成功、failed-失败、timeout-超时）',
+    status VARCHAR(20) NOT NULL COMMENT '调用状态（success-成功、parse_failed-解析失败、failed-失败、timeout-超时）',
     error_message TEXT COMMENT '错误信息（如果失败）',
     prompt_tokens INTEGER COMMENT '提示词使用的token数量',
     completion_tokens INTEGER COMMENT '完成内容使用的token数量',
@@ -1078,7 +1078,40 @@ class SceneStructuredOutput(BaseModel):
 
 **修改AI服务方法** (`backend/app/services/ai_service.py`):
 
+**重要说明**: 为了确保即使AI返回内容解析失败也能保存原始响应到调用记录中,我们采用 `create` + 手动解析的方式,而不是使用 `parse` 方法。
+
 ```python
+@staticmethod
+def get_response_format(model):
+    """
+    根据 Pydantic 模型生成 OpenAI 的 response_format 配置
+
+    Args:
+        model: Pydantic v2 模型类（如 WorldviewStructuredOutput）
+
+    Returns:
+        dict: 可直接用于 OpenAI API 的 response_format 参数
+
+    Example:
+        response_format = AIService.get_response_format(WorldviewStructuredOutput)
+        client.chat.completions.create(..., response_format=response_format)
+    """
+    from pydantic import BaseModel
+
+    if not issubclass(model, BaseModel):
+        raise TypeError("model 必须是 pydantic.BaseModel 的子类")
+
+    schema_name = model.__name__
+
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": schema_name,
+            "schema": model.model_json_schema(),
+            "strict": True,
+        }
+    }
+
 @staticmethod
 def call_ai_api_structured(
     db: Session,
@@ -1086,90 +1119,135 @@ def call_ai_api_structured(
     model_name: str,
     prompt: str,
     response_format: BaseModel,
+    call_type: str = "chat",
     project_id: Optional[int] = None
-) -> tuple[Any, Dict[str, Any]]:
+):
     """
-    调用AI API并使用结构化输出
-    
+    调用AI API生成结构化输出内容（带调用记录）
+    使用 create + 手动解析的方式，即使解析失败也能保存原始响应
+
     Args:
         db: 数据库会话
         api_config_id: AI配置ID
         model_name: 模型名称
         prompt: 提示词
-        response_format: 响应格式(Pydantic模型)
+        response_format: 响应格式（Pydantic模型）
+        call_type: 调用类型
         project_id: 项目ID
-        
+
     Returns:
-        tuple: (解析后的对象, API响应信息)
-        
+        解析后的结构化数据
+
     Raises:
         Exception: API调用失败时抛出异常
     """
     import time
-    from datetime import datetime
-    
+    import json
+    from pydantic import ValidationError
+
+    # 记录开始时间
+    start_time = time.time()
+
     # 获取API配置
     config = AIService.get_ai_config_by_id(db, api_config_id)
     if not config:
         raise Exception("AI配置不存在")
-    
-    # 记录开始时间
-    start_time = time.time()
-    
+
+    # 初始化记录变量
+    ai_response_raw = None
+    status = "success"
+    error_message = None
+    prompt_tokens = None
+    completion_tokens = None
+    total_tokens = None
+
     # 使用OpenAI库调用API
     try:
         from openai import OpenAI
-        
+
         # 创建OpenAI客户端
         client = OpenAI(
             api_key=config.api_key,
             base_url=config.api_url
         )
-        
-        # 调用API(使用结构化输出)
-        response = client.chat.completions.parse(
+
+        # 生成 response_format 配置
+        response_format_config = AIService.get_response_format(response_format)
+
+        # 调用API（使用 create + 手动解析）
+        response = client.chat.completions.create(
             model=model_name,
             messages=[
                 {"role": "user", "content": prompt}
             ],
-            temperature=0.7,
-            response_format=response_format
+            temperature=0.3,
+            response_format=response_format_config
         )
-        
+
+        # 获取模型返回的原始内容
+        content_origin = response.choices[0].message.content
+        ai_response_raw = content_origin
+
+        # 获取token使用情况
+        if hasattr(response, 'usage') and response.usage:
+            prompt_tokens = response.usage.prompt_tokens
+            completion_tokens = response.usage.completion_tokens
+            total_tokens = response.usage.total_tokens
+
+        # 手动解析JSON内容
+        try:
+            parsed_data = json.loads(content_origin)
+            parsed_content = response_format.model_validate(parsed_data)
+            return parsed_content
+        except (json.JSONDecodeError, ValidationError) as e:
+            # 解析失败，但原始内容已保存
+            status = "success"  # API调用成功，只是解析失败
+            error_message = f"解析失败: {str(e)}"
+            # 抛出异常，让调用方知道解析失败了
+            raise Exception(f"AI返回内容解析失败: {str(e)}")
+
+    except Exception as e:
+        # 区分是API调用失败还是解析失败
+        if ai_response_raw is None:
+            # API调用失败
+            status = "failed"
+            error_message = str(e)
+            raise Exception(f"AI API调用失败: {str(e)}")
+        else:
+            # 解析失败，已经在上面处理了
+            raise
+    finally:
         # 计算耗时
         duration_ms = int((time.time() - start_time) * 1000)
-        
-        # 检查响应
-        if not hasattr(response, 'choices') or response.choices is None or len(response.choices) == 0:
-            raise Exception("AI API返回了无效的响应")
-        
-        # 获取生成的内容
-        parsed_content = response.choices[0].message.parsed
-        raw_content = response.choices[0].message.content
-        
-        # 获取token使用量
-        prompt_tokens = response.usage.prompt_tokens if hasattr(response, 'usage') and response.usage else None
-        completion_tokens = response.usage.completion_tokens if hasattr(response, 'usage') and response.usage else None
-        total_tokens = response.usage.total_tokens if hasattr(response, 'usage') and response.usage else None
-        
-        # 构建响应信息
-        response_info = {
-            'raw_content': raw_content,
-            'prompt_tokens': prompt_tokens,
-            'completion_tokens': completion_tokens,
-            'total_tokens': total_tokens,
-            'duration_ms': duration_ms,
-            'finish_reason': response.choices[0].finish_reason if hasattr(response.choices[0], 'finish_reason') else None
-        }
-        
-        return parsed_content, response_info
-        
-    except Exception as e:
-        # 计算耗时(失败情况)
-        duration_ms = int((time.time() - start_time) * 1000)
-        
-        raise Exception(f"AI API调用失败: {str(e)}")
+
+        # 记录AI调用
+        try:
+            AIService.create_ai_call_record(
+                db=db,
+                api_config_id=api_config_id,
+                project_id=project_id,
+                call_type=call_type,
+                model_name=model_name,
+                ai_response_raw=ai_response_raw,
+                prompt_used=prompt,
+                status=status,
+                error_message=error_message,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                total_tokens=total_tokens,
+                duration_ms=duration_ms
+            )
+        except Exception as record_error:
+            # 记录失败不影响主流程
+            print(f"记录AI调用失败: {str(record_error)}")
 ```
+
+**关键改进点**:
+1. 使用 `client.chat.completions.create` 替代 `client.chat.completions.parse`
+2. 先获取原始响应内容 `content_origin`
+3. 使用 `json.loads` 和 `model_validate` 手动解析
+4. 即使解析失败，原始响应也会被保存到 `ai_call_records` 表
+5. 通过 `status` 和 `error_message` 字段区分API调用失败和解析失败
 
 **修改世界观生成方法** (`backend/app/services/ai_service.py`):
 

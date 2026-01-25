@@ -99,7 +99,7 @@ def get_ai_configs(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     sort_by: str = Query("created_at", description="排序字段"),
-    sort_order: str = Query("desc", regex="^(asc|desc)$", description="排序方向"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$", description="排序方向"),
     provider_name: str = Query(None, description="服务商名称过滤"),
     is_enabled: bool = Query(None, description="是否启用过滤"),
     db: Session = Depends(get_db)
@@ -221,7 +221,7 @@ def get_chat_templates(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     sort_by: str = Query("created_at", description="排序字段"),
-    sort_order: str = Query("desc", regex="^(asc|desc)$", description="排序方向"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$", description="排序方向"),
     name: str = Query(None, description="模板名称过滤"),
     db: Session = Depends(get_db)
 ):
@@ -320,7 +320,7 @@ def get_chat_sessions(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     sort_by: str = Query("created_at", description="排序字段"),
-    sort_order: str = Query("desc", regex="^(asc|desc)$", description="排序方向"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$", description="排序方向"),
     template_id: int = Query(None, description="模板ID过滤"),
     api_config_id: int = Query(None, description="API配置ID过滤"),
     db: Session = Depends(get_db)
@@ -648,8 +648,8 @@ def get_chat_messages(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     sort_by: str = Query("created_at", description="排序字段"),
-    sort_order: str = Query("asc", regex="^(asc|desc)$", description="排序方向"),
-    role: str = Query(None, regex="^(user|assistant|system)$", description="角色过滤"),
+    sort_order: str = Query("asc", pattern="^(asc|desc)$", description="排序方向"),
+    role: str = Query(None, pattern="^(user|assistant|system)$", description="角色过滤"),
     db: Session = Depends(get_db)
 ):
     """获取对话历史"""
@@ -772,7 +772,8 @@ def generate_character(
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
             character_type=request_data.character_type or "protagonist",
-            model_name=request_data.model_name or "gpt-3.5-turbo"
+            model_name=request_data.model_name or "gpt-3.5-turbo",
+            custom_prompt=request_data.custom_prompt
         )
         
         # 构建响应
@@ -1048,7 +1049,7 @@ def get_ai_call_records(
     page: int = Query(1, ge=1, description="页码"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量"),
     sort_by: str = Query("created_at", description="排序字段"),
-    sort_order: str = Query("desc", regex="^(asc|desc)$", description="排序方向"),
+    sort_order: str = Query("desc", pattern="^(asc|desc)$", description="排序方向"),
     call_type: str = Query(None, description="调用类型过滤"),
     status: str = Query(None, description="状态过滤"),
     project_id: int = Query(None, description="项目ID过滤"),

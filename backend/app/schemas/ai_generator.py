@@ -4,7 +4,7 @@ AI生成器相关的Pydantic模型
 """
 
 from datetime import datetime
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Union
 from pydantic import BaseModel, Field, ConfigDict
 
 
@@ -145,7 +145,7 @@ class CharacterGeneratorResponse(BaseModel):
     background_story: str = Field(..., description="故事背景")
     abilities: str = Field(..., description="能力描述")
     growth_arc: str = Field(..., description="成长弧线")
-    relationships: Dict[str, List[str]] = Field(default_factory=dict, description="人物关系网络")
+    relationships: Any = Field(default_factory=dict, description="人物关系网络")
 
 
 # ==================== 大纲生成器 ====================

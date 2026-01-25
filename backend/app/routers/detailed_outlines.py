@@ -163,7 +163,7 @@ def get_detailed_outlines(
     page: int = Query(1, ge=1, description="页码，从1开始"),
     page_size: int = Query(20, ge=1, le=100, description="每页数量，最大100"),
     sort_by: str = Query("chapter_number", description="排序字段"),
-    sort_order: str = Query("asc", regex="^(asc|desc)$", description="排序方向"),
+    sort_order: str = Query("asc", pattern="^(asc|desc)$", description="排序方向"),
     outline_id: int = Query(None, description="大纲ID过滤"),
     db: Session = Depends(get_db)
 ):

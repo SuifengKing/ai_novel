@@ -519,10 +519,42 @@ class AIService:
                 print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
+    def get_response_format(model):
+        """
+        根据 Pydantic 模型生成 OpenAI 的 response_format 配置
+
+        Args:
+            model: Pydantic v2 模型类（如 WorldviewStructuredOutput）
+
+        Returns:
+            dict: 可直接用于 OpenAI API 的 response_format 参数
+
+        Example:
+            response_format = AIService.get_response_format(WorldviewStructuredOutput)
+            client.chat.completions.create(..., response_format=response_format)
+        """
+        from pydantic import BaseModel
+
+        if not issubclass(model, BaseModel):
+            raise TypeError("model 必须是 pydantic.BaseModel 的子类")
+
+        schema_name = model.__name__
+
+        return {
+            "type": "json_schema",
+            "json_schema": {
+                "name": schema_name,
+                "schema": model.model_json_schema(),
+                "strict": True,
+            }
+        }
+
+    @staticmethod
     def call_ai_api_structured(db: Session, api_config_id: int, model_name: str, prompt: str, response_format, call_type: str = "chat", project_id: Optional[int] = None):
         """
         调用AI API生成结构化输出内容（带调用记录）
-        
+        使用 create + 手动解析的方式，即使解析失败也能保存原始响应
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
@@ -531,23 +563,25 @@ class AIService:
             response_format: 响应格式（Pydantic模型）
             call_type: 调用类型
             project_id: 项目ID
-            
+
         Returns:
             解析后的结构化数据
-            
+
         Raises:
             Exception: API调用失败时抛出异常
         """
         import time
-        
+        import json
+        from pydantic import ValidationError
+
         # 记录开始时间
         start_time = time.time()
-        
+
         # 获取API配置
         config = AIService.get_ai_config_by_id(db, api_config_id)
         if not config:
             raise Exception("AI配置不存在")
-        
+
         # 初始化记录变量
         ai_response_raw = None
         status = "success"
@@ -555,47 +589,66 @@ class AIService:
         prompt_tokens = None
         completion_tokens = None
         total_tokens = None
-        
+
         # 使用OpenAI库调用API
         try:
             from openai import OpenAI
-            
+
             # 创建OpenAI客户端
             client = OpenAI(
                 api_key=config.api_key,
                 base_url=config.api_url
             )
-            
-            # 调用API（结构化输出模式）
-            response = client.chat.completions.parse(
+
+            # 生成 response_format 配置
+            response_format_config = AIService.get_response_format(response_format)
+
+            # 调用API（使用 create + 手动解析）
+            response = client.chat.completions.create(
                 model=model_name,
                 messages=[
                     {"role": "user", "content": prompt}
                 ],
-                temperature=0.3,
-                response_format=response_format
+                temperature=1.0,
+                response_format=response_format_config
             )
-            
-            # 获取解析后的内容
-            parsed_content = response.choices[0].message.parsed
-            ai_response_raw = str(parsed_content.model_dump_json())
-            
+
+            # 获取模型返回的原始内容
+            content_origin = response.choices[0].message.content
+            ai_response_raw = content_origin
+
             # 获取token使用情况
             if hasattr(response, 'usage') and response.usage:
                 prompt_tokens = response.usage.prompt_tokens
                 completion_tokens = response.usage.completion_tokens
                 total_tokens = response.usage.total_tokens
-            
-            return parsed_content
-            
+
+            # 手动解析JSON内容
+            try:
+                parsed_data = json.loads(content_origin)
+                parsed_content = response_format.model_validate(parsed_data)
+                return parsed_content
+            except (json.JSONDecodeError, ValidationError) as e:
+                # 解析失败，但原始内容已保存
+                status = "parse_failed"  # API调用成功，但解析失败
+                error_message = f"解析失败: {str(e)}"
+                # 抛出异常，让调用方知道解析失败了
+                raise Exception(f"AI返回内容解析失败: {str(e)}")
+
         except Exception as e:
-            status = "failed"
-            error_message = str(e)
-            raise Exception(f"AI API调用失败: {str(e)}")
+            # 区分是API调用失败还是解析失败
+            if ai_response_raw is None:
+                # API调用失败
+                status = "failed"
+                error_message = str(e)
+                raise Exception(f"AI API调用失败: {str(e)}")
+            else:
+                # 解析失败，已经在上面处理了
+                raise
         finally:
             # 计算耗时
             duration_ms = int((time.time() - start_time) * 1000)
-            
+
             # 记录AI调用
             try:
                 AIService.create_ai_call_record(
@@ -731,12 +784,6 @@ class AIService:
         if not project:
             raise Exception("项目不存在")
         
-        project_info = {
-            'name': project.name,
-            'theme': project.theme or '',
-            'genre': project.genre or ''
-        }
-        
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldviews, _ = WorldviewService.get_worldviews_by_project(
@@ -756,13 +803,16 @@ class AIService:
         
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
+            'geography': worldview.geography if worldview else '',
             'social_structure': worldview.social_structure if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else ''
+            'culture_customs': worldview.culture_customs if worldview else '',
+            'internal_rules': worldview.internal_rules if worldview else '',
+            'others': worldview.others if worldview else ''
         }
         
         # 构建提示词（传入角色类型和自定义提示词）
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_character_prompt(project_info, worldview_dict, character_type, custom_prompt)
+        prompt = PromptBuilder.build_character_prompt(project, worldview_dict, character_type, custom_prompt)
         
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import CharacterStructuredOutput
@@ -778,16 +828,6 @@ class AIService:
             project_id=project_id
         )
         
-        # 将relationships转换为字典格式
-        relationships_dict = {}
-        for rel in parsed_content.relationships:
-            relationships_dict[rel.target] = {
-                'relation': rel.relation,
-                'attitude': rel.attitude,
-                'trend': rel.trend,
-                'dynamic': rel.dynamic
-            }
-        
         # 将结构化输出转换为字典
         character = {
             'name': parsed_content.name,
@@ -797,7 +837,7 @@ class AIService:
             'background_story': parsed_content.background_story,
             'abilities': parsed_content.abilities,
             'growth_arc': parsed_content.growth_arc,
-            'relationships': relationships_dict,
+            'relationships': parsed_content.relationships,
             'others': parsed_content.others
         }
         
@@ -936,11 +976,6 @@ class AIService:
         if not project:
             raise Exception("项目不存在")
         
-        project_info = {
-            'name': project.name,
-            'genre': project.genre or ''
-        }
-        
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldviews, _ = WorldviewService.get_worldviews_by_project(
@@ -959,7 +994,11 @@ class AIService:
             worldview = worldviews[0]
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else ''
+            'geography': worldview.geography if worldview else '',
+            'social_structure': worldview.social_structure if worldview else '',
+            'culture_customs': worldview.culture_customs if worldview else '',
+            'internal_rules': worldview.internal_rules if worldview else '',
+            'others': worldview.others if worldview else ''
         }
         
         # 获取大纲信息
@@ -976,7 +1015,7 @@ class AIService:
         
         for i in range(1, chapter_count + 1):
             prompt = PromptBuilder.build_detailed_outline_prompt(
-                project_info, worldview_dict, [], outline_content, i
+                project, worldview_dict, [], outline_content, i
             )
             
             content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
@@ -1014,11 +1053,6 @@ class AIService:
         if not project:
             raise Exception("项目不存在")
         
-        project_info = {
-            'name': project.name,
-            'genre': project.genre or ''
-        }
-        
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldviews, _ = WorldviewService.get_worldviews_by_project(
@@ -1037,7 +1071,11 @@ class AIService:
             worldview = worldviews[0]
         worldview_dict = {
             'era_background': worldview.era_background if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else ''
+            'geography': worldview.geography if worldview else '',
+            'social_structure': worldview.social_structure if worldview else '',
+            'culture_customs': worldview.culture_customs if worldview else '',
+            'internal_rules': worldview.internal_rules if worldview else '',
+            'others': worldview.others if worldview else ''
         }
         
         # 获取细纲信息

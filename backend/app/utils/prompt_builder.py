@@ -97,25 +97,25 @@ class PromptBuilder:
 # Constraints (输出要求)
 请严格按照以下Markdown格式输出。如果某模块确实不适用该类型，请填写"[该类型不适用]"。
 
-## 1. 时代背景
+## 1. 时代背景 (era_background)
 - **当前纪元与氛围**：用一句话概括时代基调（如：灵气枯竭的末法时代、赛博义体泛滥的黑暗未来）。
 - **关键历史节点**：列出3个影响当今世界格局的历史事件（作为背景伏笔）。
 - **核心矛盾**：当前时代最大的社会危机或对立是什么？
 
-## 2. 地理环境 (服务于地图换挡)
+## 2. 地理环境 (geography) (服务于地图换挡)
 - **世界版图**：简述宏观布局（如：九大州、星际联邦四辖区），各区域的核心划分逻辑（如按势力范围、地理地貌、能量浓度划分）。
 - **新手村 (开局地图)**：详细描述主角出发地点的环境、资源匮乏程度、潜在危机。
 - **高级区域 (后期地图)**：列出1-2个高等级区域，作为主角中期的奋斗目标。
 - **禁地/险地**：列出3个高风险高回报的特殊区域。
 
-## 3. 社会结构与势力 (服务于冲突与打脸)
+## 3. 社会结构与势力 (social_structure) (服务于冲突与打脸)
 - **金字塔阶层**：描述社会的分层逻辑（如：血脉决定论、资产决定论、修为决定论）。
 - **核心资源与经济**：
     - 通用货币/硬通货是什么？
     - 核心战略资源是什么（谁掌握了它谁就说了算）？
 - **主要势力**：列出3个核心势力，需包含：立场（正/邪/混乱）、核心宗旨、与主角的潜在冲突点。
 
-## 4. 内部逻辑规则 (核心重点)
+## 4. 内部逻辑规则 (internal_rules) (核心重点)
 ### 力量/修炼体系表格
 根据小说类型选择对应方向展开，请用表格形式列出等级体系，确保成长逻辑清晰：
 
@@ -132,11 +132,11 @@ class PromptBuilder:
 - **克制关系**：是否存在属性/流派克制？（为战斗智斗提供空间）
 - **金手指定位**：根据灵感详情，解释主角的金手指在这个规则体系下的"Bug"之处（为什么它能打破规则）。
 
-## 5. 文化风俗与禁忌 (服务于剧情钩子)
+## 5. 文化风俗与禁忌 (culture_customs) (服务于剧情钩子)
 - **潜规则/禁忌**：列出2条这个世界的"铁律"或"禁忌"（主角打破这些禁忌将产生极大的戏剧冲突）。
 - **信仰/价值观**：人们崇拜什么？鄙视什么？
 
-## 6. 长线伏笔与扩展 (服务于百万字连载)
+## 6. 长线伏笔与扩展 (others) (服务于百万字连载)
 - **世界终极秘密**：埋藏一个关于世界起源或真相的悬念（供大后期揭秘）。
 - **规则漏洞**：当前世界体系中存在的逻辑漏洞或可以利用的灰色地带。
 - **待扩展领域**：后期可以引入的新地图或新体系方向。
@@ -145,6 +145,8 @@ class PromptBuilder:
 1.  **拒绝空洞形容词**：描述能力时，尽量具象化（例如：不要说"极强的破坏力"，要说"能一拳打碎十米厚的钢筋混凝土墙"）。
 2.  **逻辑闭环**：资源分配必须解释得通——为什么强者不杀光弱者？为什么新手村还有活路？
 3.  **适配爽文节奏**：等级划分要细致，保证主角在前期（前50-100章）有频繁的晋升感。
+4.  **JSON输出**：最终输出必须是纯JSON格式，字段名必须与标题后的括号内的key完全一致。
+5.  **各模块格式**：各个字段的value要求是Markdown格式，但尽量不要有标题行。
 """
         
         # 如果有自定义提示词，追加到基础提示词后
@@ -154,12 +156,12 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_character_prompt(project_info: dict, worldview: dict, character_type: str = "protagonist", custom_prompt: Optional[str] = None) -> str:
+    def build_character_prompt(project, worldview: dict, character_type: str = "protagonist", custom_prompt: Optional[str] = None) -> str:
         """
         构建角色生成器的提示词
         
         Args:
-            project_info: 项目信息字典
+            project: 项目对象（SQLAlchemy模型）
             worldview: 世界观信息字典
             character_type: 角色类型（protagonist-主角、antagonist-反派、supporting-配角等）
             custom_prompt: 自定义提示词
@@ -183,11 +185,26 @@ class PromptBuilder:
 
 # Context (背景信息)
 请仔细阅读以下长篇小说的基础设定，这将是我们设计角色的基石：
-- **小说名称**：{project_info.get('name', '未命名')}
-- **主题设定**：{project_info.get('theme', '未指定')}
-- **小说类型**：{project_info.get('genre', '未指定')}
-- **灵感详情描述**：{project_info.get('description', '未指定')}
-- **世界观设定**：{worldview.get('era_background', '')}
+
+## 项目信息
+- **小说名称**：{project.name or '未命名'}
+- **主题设定**：{project.theme or '未指定'}
+- **小说类型**：{project.genre or '未指定'}
+- **灵感详情描述**：{project.description or '未指定'}
+
+## 世界观设定
+### 1. 世界观-时代背景
+{worldview.get('era_background', '未设置')}
+### 2. 世界观-地理环境
+{worldview.get('geography', '未设置')}
+### 3. 世界观-社会结构
+{worldview.get('social_structure', '未设置')}
+### 4. 世界观-文化风俗
+{worldview.get('culture_customs', '未设置')}
+### 5. 世界观-内部逻辑规则
+{worldview.get('internal_rules', '未设置')}
+### 6. 世界观-其他信息
+{worldview.get('others', '未设置')}
 
 # Task (任务)
 请根据【用户的提示信息】，为本书设计主要角色档案。
@@ -204,59 +221,60 @@ class PromptBuilder:
 4.  **独特性**：外貌和能力必须有独特的"记忆点"，便于读者识别。
 
 # Output Structure (输出结构)
-请严格按照以下Markdown格式输出，每位角色单独成块。第8项必须使用标准JSON格式。
-
+请严格按照以下Markdown要求输出，每位角色单独成块，最后需要输出JSON格式。每个标题后的括号内标注了对应的JSON字段名（key）。第8项的value必须使用标准JSON格式。
+**最终输出必须是纯JSON,不要任何格式、解释，不要包裹在Markdown代码块中，字段名必须与标题后的括号内的key完全一致，除了年龄和人物关系外，字段务必是string(可以是Markdown格式的string)**
 ---
-## [角色]：姓名（角色定位）
+## [角色]：
 
-### 1. 姓名
+### 1. 姓名 (name)
 {{角色的姓名，可补充绰号或代号}}
 
-### 2. 年龄
-{{具体年龄，注明世界观下的生理/心理状态}}
+### 2. 年龄 (age)
+{{具体年龄，整数}}
 
-### 3. 外貌描述
+### 3. 外貌描述 (appearance)
 - **整体气质**：
 - **五官特征**：
 - **标志性装扮/记忆点**：{{如：一道伤疤、特殊的瞳色、总是佩戴的破旧护身符等}}
 
-### 4. 性格特征
+### 4. 性格特征 (personality)
 - **显性性格（表象）**：{{他人眼中的样子，如：阳光开朗}}
 - **隐性性格（真相）**：{{内心的真实底色，如：极度自私、抑郁}}
 - **核心缺陷/弱点**：{{性格中最大的短板，这是剧情冲突的关键}}
 
-### 5. 故事背景
+### 5. 故事背景 (background_story)
 {{简述身世、童年创伤或荣耀，以及当前处境的成因，解释其核心动机}}
 
-### 6. 能力描述
+### 6. 能力描述 (abilities)
 - **核心能力/职业**：{{符合世界观的设定}}
 - **战斗/行事风格**：
 - **特殊技能/绝招**：
 - **能力限制/代价**：{{使用力量的副作用，增加博弈感}}
 
-### 7. 成长弧线
+### 7. 成长弧线 (growth_arc)
 - **前期（起点）**：{{初始状态与目标}}
 - **中期（转折）**：{{遭遇的重大变故与心态/能力变化}}
 - **后期（终点）**：{{最终达到的高度或结局}}
 
-### 8. 人物关系 (JSON)
-```json
-{{
-  "角色姓名": "当前角色的姓名",
-  "relationships": [
+### 8. 人物关系 (relationships) (JSON格式，列表)
+```
+[
     {{
       "target": "关联对象姓名（如果是新配角请直接编造）",
       "relation": "关系类型（如：宿敌、青梅竹马、师徒）",
       "attitude": "当前态度（如：嫉恨、暗慕、利用）",
-      "关系走向": "如(持续对立，最终决战后反派陨落/洗白)",
+      "trend": "关系走向 (如持续对立，最终决战后反派陨落/洗白)",
       "dynamic_description": "互动模式简述（如：表面互相挖苦，生死关头却把后背交给对方）"
     }}
-  ]
-}}
+]
 ```
 
-### 9. 其他
+### 9. 其他 (others)
 {{补充核心执念、专属口头禅、随身物品或伏笔}}
+
+
+# Note (注意事项)
+**JSON输出**：最终输出必须是纯JSON字符串，不要包裹在Markdown代码块中，字段名必须与标题后的括号内的key完全一致。
 
 ---
 
@@ -271,12 +289,12 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_outline_prompt(project_info: dict, worldview: dict, characters: list, custom_prompt: Optional[str] = None) -> str:
+    def build_outline_prompt(project, worldview: dict, characters: list, custom_prompt: Optional[str] = None) -> str:
         """
         构建大纲生成器的提示词
         
         Args:
-            project_info: 项目信息字典
+            project: 项目对象
             worldview: 世界观信息字典
             characters: 角色信息列表
             custom_prompt: 自定义提示词
@@ -291,10 +309,10 @@ class PromptBuilder:
 
 # Context (背景信息)
 请仔细阅读以下所有前置设定，这是我们构建大纲的基石：
-- **小说名称**：{project_info.get('name', '未命名')}
-- **主题设定**：{project_info.get('theme', '未指定')}
-- **小说类型**：{project_info.get('genre', '未指定')}
-- **灵感详情描述**：{project_info.get('description', '未指定')}
+- **小说名称**：{project.name or '未命名'}
+- **主题设定**：{project.theme or '未指定'}
+- **小说类型**：{project.genre or '未指定'}
+- **灵感详情描述**：{project.description or '未指定'}
 - **世界观设定**：{worldview.get('era_background', '')}
 - **角色列表**：{characters_str}
 
@@ -382,12 +400,12 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_detailed_outline_prompt(project_info: dict, worldview: dict, characters: list, outline: str, chapter_number: int, custom_prompt: Optional[str] = None) -> str:
+    def build_detailed_outline_prompt(project, worldview: dict, characters: list, outline: str, chapter_number: int, custom_prompt: Optional[str] = None) -> str:
         """
         构建细纲生成器的提示词
         
         Args:
-            project_info: 项目信息字典
+            project: 项目对象
             worldview: 世界观信息字典
             characters: 角色信息列表
             outline: 大纲内容
@@ -402,10 +420,10 @@ class PromptBuilder:
 
 # Context (背景信息)
 请全面阅读以下小说的基础设定及总体规划，这是我们生成细纲的依据：
-- **小说名称**：{project_info.get('name', '未命名')}
-- **主题设定**：{project_info.get('theme', '未指定')}
-- **小说类型**：{project_info.get('genre', '未指定')}
-- **灵感详情描述**：{project_info.get('description', '未指定')}
+- **小说名称**：{project.name or '未命名'}
+- **主题设定**：{project.theme or '未指定'}
+- **小说类型**：{project.genre or '未指定'}
+- **灵感详情描述**：{project.description or '未指定'}
 - **世界观设定**：{worldview.get('era_background', '')}
 - **角色列表**：{characters}
 - **总体大纲**：{outline}
@@ -496,12 +514,12 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_chapter_prompt(project_info: dict, worldview: dict, characters: list, detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
+    def build_chapter_prompt(project, worldview: dict, characters: list, detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
         """
         构建章节生成器的提示词
         
         Args:
-            project_info: 项目信息字典
+            project: 项目对象
             worldview: 世界观信息字典
             characters: 角色信息列表
             detailed_outline: 细纲内容
@@ -522,8 +540,8 @@ class PromptBuilder:
 在开始创作前，请务必加载并仔细阅读以下所有信息：
 
 ## 1. 核心设定 (世界观与角色库)
-- **小说名称**：{project_info.get('name', '未命名')}
-- **类型与主题**：{project_info.get('genre', '未指定')}、{project_info.get('theme', '未指定')}
+- **小说名称**：{project.name or '未命名'}
+- **类型与主题**：{project.genre or '未指定'}、{project.theme or '未指定'}
 - **世界观摘要**：{worldview.get('era_background', '')} (请重点关注本章涉及的环境规则、力量体系)
 - **角色列表**：{characters} (请重点关注本章登场角色的性格特征、当前状态及说话方式)
 {context}
@@ -566,12 +584,12 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_scene_prompt(project_info: dict, worldview: dict, existing_scenes: list, input_text: Optional[str] = None, custom_prompt: Optional[str] = None) -> str:
+    def build_scene_prompt(project, worldview: dict, existing_scenes: list, input_text: Optional[str] = None, custom_prompt: Optional[str] = None) -> str:
         """
         构建场景生成器的提示词
         
         Args:
-            project_info: 项目信息字典
+            project: 项目对象
             worldview: 世界观信息字典
             existing_scenes: 已有场景列表
             input_text: 用户输入的场景描述或提示
@@ -591,10 +609,10 @@ class PromptBuilder:
 
 # Context (背景信息)
 请仔细阅读以下长篇小说的基础设定,这将是我们设计场景的基石:
-- **小说名称**: {project_info.get('name', '未命名')}
-- **主题设定**: {project_info.get('theme', '未指定')}
-- **小说类型**: {project_info.get('genre', '未指定')}
-- **灵感详情描述**: {project_info.get('description', '未指定')}
+- **小说名称**: {project.name or '未命名'}
+- **主题设定**: {project.theme or '未指定'}
+- **小说类型**: {project.genre or '未指定'}
+- **灵感详情描述**: {project.description or '未指定'}
 - **世界观设定**: {worldview.get('era_background', '')}
 - **已有场景列表**: {existing_scenes_str if existing_scenes_str else '无'}
 
@@ -611,18 +629,18 @@ class PromptBuilder:
 4.  **功能性**: 场景必须能承载剧情功能(如:提供资源、制造危机、揭示秘密)。
 
 # Output Structure (输出结构)
-请严格按照以下Markdown格式输出。如果是批量生成,请为每个场景重复以下结构。
+请严格按照以下Markdown格式输出，最后需要将内容转换为JSON格式。每个标题后的括号内标注了对应的JSON字段名（key）,最终生成应该包含场景名称(name)、场景类型(scene_type)、场景详情(description)以及其他额外信息(others)。如果是批量生成，请为每个场景重复以下结构。
 
 ---
 ## [场景 1/2/3]: [场景名称]
 
-### 1. 场景名称
+### 1. 场景名称 (name)
 **[场景全名]**(可附带别名、古称或代号)
 
-### 2. 场景类型
+### 2. 场景类型 (scene_type)
 [选择:起始城市 / 势力据点 / 野外禁地 / 秘境副本 / 特殊位面 / 交通枢纽]
 
-### 3. 场景详细信息
+### 3. 场景详细信息 (description)
 请使用Markdown格式,从以下维度展开:
 
 #### 3.1 概览与定位
@@ -645,7 +663,7 @@ class PromptBuilder:
 - **潜在危机/冲突点**: 这里可能发生的危机。
 - **隐藏秘密/伏笔**: 埋藏一个关于世界观或主角身世的秘密。
 
-### 4. 其他补充信息
+### 4. 其他补充信息 (others)
 - **进出条件**: 如何进入和离开?
 - **时间流速**: 如有特殊,如洞天福地一天外界一年
 - **场景演化**: 随着剧情发展,该场景可能发生的变化
