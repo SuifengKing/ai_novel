@@ -191,7 +191,6 @@ CREATE TABLE outlines (
     id SERIAL PRIMARY KEY,
     project_id INTEGER NOT NULL COMMENT '关联的小说项目ID',
     content TEXT NOT NULL COMMENT '大纲内容',
-    structure JSONB COMMENT '大纲结构（JSON格式）',
     is_active BOOLEAN NOT NULL DEFAULT FALSE COMMENT '是否为当前激活的大纲',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -209,13 +208,38 @@ CREATE INDEX idx_outlines_created_at ON outlines(created_at);
 - `id`: 主键，自增
 - `project_id`: 关联的小说项目ID
 - `content`: 大纲内容，必填
-- `structure`: 大纲结构（JSONB格式，存储结构化数据）
 - `is_active`: 是否激活，同一项目只能有一个激活的大纲
 - `created_at`: 创建时间
 - `updated_at`: 更新时间
 - `deleted_at`: 删除时间
 
 **大纲说明**: 大纲是故事的整体结构和主要情节规划，描述故事的开端、发展、高潮、结局等核心情节，但不精确到每一章的具体内容。细纲才是精确到每一章的详细安排。
+
+**【修改记录 - 2026-01-26】**:
+1. 移除了 `structure` 字段（原为 JSONB 格式，用于存储结构化数据）
+   - 修改原因：简化设计，只需要存储纯文本的大纲内容即可，结构化数据由前端或后续解析处理
+   
+2. 灵感生成器参数调整
+   - 将 `input_text` 参数统一改为 `custom_prompt`
+   - 修改原因：统一命名，所有生成器的自定义提示词都使用 `custom_prompt` 参数
+   
+3. 大纲生成器功能增强
+   - 移除 `character_ids` 参数，自动获取项目的所有角色
+   - 新增 `scenes` 参数，自动获取项目的所有场景
+   - 修改原因：简化接口调用，确保AI生成时能获取完整的角色和场景信息
+   
+4. 角色生成器功能调整
+   - 移除 `character_type` 参数
+   - 新增已有角色列表作为参考
+   - 修改原因：参考Prompt模板，已有角色信息能帮助AI生成更协调的新角色
+   
+5. 角色接口优化
+   - `relationships` 字段类型改为 `Any`
+   - 修改原因：更灵活地支持各种格式的人物关系数据
+   
+6. Schema 清理
+   - 移除 `ChapterSummary` 和 `OutlineStructure` 类
+   - 修改原因：配合 `structure` 字段的移除，清理不再使用的类
 
 ---
 
@@ -1307,12 +1331,6 @@ sort_order: desc
 ```json
 {
     "content": "第一章：少年林凡\n\n林凡出生于偏远山村，父母早亡，独自一人闯荡修仙界...",
-    "structure": {
-        "chapters": [
-            {"number": 1, "title": "少年林凡", "summary": "林凡的身世和成长"},
-            {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
-        ]
-    },
     "is_active": true
 }
 ```
@@ -1326,12 +1344,6 @@ sort_order: desc
         "id": 1,
         "project_id": 1,
         "content": "第一章：少年林凡\n\n林凡出生于偏远山村，父母早亡，独自一人闯荡修仙界...",
-        "structure": {
-            "chapters": [
-                {"number": 1, "title": "少年林凡", "summary": "林凡的身世和成长"},
-                {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
-            ]
-        },
         "is_active": true,
         "created_at": "2026-01-17T10:00:00Z",
         "updated_at": "2026-01-17T10:00:00Z"
@@ -1343,10 +1355,9 @@ sort_order: desc
 1. 验证project_id是否存在
 2. 验证请求参数（content必填）
 3. 如果is_active为true，将该项目的其他大纲设置为false
-4. 将structure转换为JSONB
-5. 创建Outline对象
-6. 保存到数据库
-7. 返回创建的大纲信息
+4. 创建Outline对象
+5. 保存到数据库
+6. 返回创建的大纲信息
 
 ---
 
@@ -1365,12 +1376,6 @@ sort_order: desc
         "id": 1,
         "project_id": 1,
         "content": "第一章：少年林凡\n\n林凡出生于偏远山村，父母早亡，独自一人闯荡修仙界...",
-        "structure": {
-            "chapters": [
-                {"number": 1, "title": "少年林凡", "summary": "林凡的身世和成长"},
-                {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"}
-            ]
-        },
         "is_active": true,
         "created_at": "2026-01-17T10:00:00Z",
         "updated_at": "2026-01-17T10:00:00Z"
@@ -1396,13 +1401,6 @@ sort_order: desc
 ```json
 {
     "content": "第一章：少年林凡\n\n林凡出生于偏远山村，父母早亡，独自一人闯荡修仙界...",
-    "structure": {
-        "chapters": [
-            {"number": 1, "title": "少年林凡", "summary": "林凡的身世和成长"},
-            {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"},
-            {"number": 3, "title": "宗门试炼", "summary": "林凡参加宗门试炼"}
-        ]
-    },
     "is_active": false
 }
 ```
@@ -1416,13 +1414,6 @@ sort_order: desc
         "id": 1,
         "project_id": 1,
         "content": "第一章：少年林凡\n\n林凡出生于偏远山村，父母早亡，独自一人闯荡修仙界...",
-        "structure": {
-            "chapters": [
-                {"number": 1, "title": "少年林凡", "summary": "林凡的身世和成长"},
-                {"number": 2, "title": "初入宗门", "summary": "林凡加入青云宗"},
-                {"number": 3, "title": "宗门试炼", "summary": "林凡参加宗门试炼"}
-            ]
-        },
         "is_active": false,
         "created_at": "2026-01-17T10:00:00Z",
         "updated_at": "2026-01-17T10:05:00Z"
@@ -1434,10 +1425,9 @@ sort_order: desc
 1. 验证outline_id是否存在
 2. 验证请求参数
 3. 如果is_active从false变为true，将该项目的其他大纲设置为false
-4. 将structure转换为JSONB
-5. 更新大纲信息（自动更新updated_at）
-6. 保存到数据库
-7. 返回更新后的大纲信息
+4. 更新大纲信息（自动更新updated_at）
+5. 保存到数据库
+6. 返回更新后的大纲信息
 
 ---
 

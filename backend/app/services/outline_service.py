@@ -6,8 +6,6 @@
 from typing import Optional, List
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc
-from sqlalchemy.dialects.postgresql import JSONB
-import json
 
 from app.models.outline import Outline
 from app.schemas.outline import OutlineCreate, OutlineUpdate, OutlineQueryParams
@@ -50,23 +48,19 @@ class OutlineService:
                     Outline.is_active == True,
                     Outline.deleted_at.is_(None)
                 ).update({"is_active": False})
-            
-            # 将structure转换为JSONB
-            structure_jsonb = json.dumps(outline_data.structure) if outline_data.structure else None
-            
+
             # 创建大纲对象
             outline = Outline(
                 project_id=project_id,
                 content=outline_data.content,
-                structure=structure_jsonb,
                 is_active=outline_data.is_active
             )
-            
+
             # 保存到数据库
             db.add(outline)
             db.commit()
             db.refresh(outline)
-            
+
             return outline
         except Exception as e:
             db.rollback()
@@ -114,7 +108,7 @@ class OutlineService:
             outline = OutlineService.get_outline_by_id(db, outline_id)
             if not outline:
                 return None
-            
+
             # 如果设置为激活，需要将该项目的其他大纲设置为非激活
             if outline_data.is_active:
                 db.query(Outline).filter(
@@ -123,21 +117,18 @@ class OutlineService:
                     Outline.deleted_at.is_(None),
                     Outline.id != outline_id
                 ).update({"is_active": False})
-            
+
             # 更新字段
             if outline_data.content is not None:
                 outline.content = outline_data.content
-            
-            if outline_data.structure is not None:
-                outline.structure = json.dumps(outline_data.structure)
-            
+
             if outline_data.is_active is not None:
                 outline.is_active = outline_data.is_active
-            
+
             # 保存到数据库
             db.commit()
             db.refresh(outline)
-            
+
             return outline
         except Exception as e:
             db.rollback()

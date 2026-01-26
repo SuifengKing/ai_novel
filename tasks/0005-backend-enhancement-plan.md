@@ -181,12 +181,11 @@ ai_api_configs (AI配置)
 class InspirationGeneratorRequest(BaseModel):
     """灵感生成器请求模型"""
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
-    input: str = Field(..., min_length=1, description="用户输入的想法或关键词")
+    input: str = Field(..., min_length=1, description="用户输入的想法或关键词（本质上就是自定义提示词）")
     count: int = Field(3, ge=1, le=10, description="需要生成的灵感数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
-    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
 class WorldviewGeneratorRequest(BaseModel):
     """世界观生成器请求模型"""
@@ -200,22 +199,22 @@ class WorldviewGeneratorRequest(BaseModel):
 class CharacterGeneratorRequest(BaseModel):
     """角色生成器请求模型"""
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    character_type: Optional[str] = Field("protagonist", description="角色类型")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
     custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+    # 注意：系统会自动获取项目的已有角色作为参考，无需手动传入character_type
 
 class OutlineGeneratorRequest(BaseModel):
     """大纲生成器请求模型"""
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    character_ids: Optional[List[int]] = Field(default_factory=list, description="角色ID列表")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
     custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+    # 注意：系统会自动获取项目的所有角色，无需手动传入character_ids
 
 class DetailedOutlineGeneratorRequest(BaseModel):
     """细纲生成器请求模型"""

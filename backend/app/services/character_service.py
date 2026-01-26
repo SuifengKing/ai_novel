@@ -42,8 +42,10 @@ class CharacterService:
             Exception: 创建失败时抛出异常
         """
         try:
-            # 将relationships转换为JSON字符串
-            relationships_json = json.dumps(character_data.relationships) if character_data.relationships else None
+            # 处理relationships字段：如果是对象则转换为JSON字符串，如果是字符串则直接使用
+            relationships_value = character_data.relationships
+            if relationships_value is not None and not isinstance(relationships_value, str):
+                relationships_value = json.dumps(relationships_value, ensure_ascii=False)
             
             # 创建角色对象
             character = Character(
@@ -56,7 +58,8 @@ class CharacterService:
                 background_story=character_data.background_story,
                 abilities=character_data.abilities,
                 growth_arc=character_data.growth_arc,
-                relationships=relationships_json
+                relationships=relationships_value,
+                others=character_data.others
             )
             
             # 保存到数据库
@@ -111,14 +114,16 @@ class CharacterService:
             old_character = CharacterService.get_character_by_id(db, character_id)
             if not old_character:
                 return None
-            
+
             # 将旧版本标记为删除（软删除）
             from datetime import datetime
             old_character.deleted_at = datetime.utcnow()
-            
-            # 将relationships转换为JSON字符串
-            relationships_json = json.dumps(character_data.relationships) if character_data.relationships else None
-            
+
+            # 处理relationships字段：如果是对象则转换为JSON字符串，如果是字符串则直接使用
+            relationships_value = character_data.relationships
+            if relationships_value is not None and not isinstance(relationships_value, str):
+                relationships_value = json.dumps(relationships_value, ensure_ascii=False)
+
             # 创建新版本，版本号递增
             new_version = old_character.version + 1
             new_character = Character(
@@ -131,7 +136,8 @@ class CharacterService:
                 background_story=character_data.background_story or old_character.background_story,
                 abilities=character_data.abilities or old_character.abilities,
                 growth_arc=character_data.growth_arc or old_character.growth_arc,
-                relationships=relationships_json or old_character.relationships
+                relationships=relationships_value if relationships_value is not None else old_character.relationships,
+                others=character_data.others if character_data.others is not None else old_character.others
             )
             
             # 保存到数据库

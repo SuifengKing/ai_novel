@@ -4,7 +4,7 @@
 """
 
 from datetime import datetime
-from typing import Optional, Dict, Any, Union
+from typing import Optional, Any, Union
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 import json
 
@@ -33,7 +33,7 @@ class CharacterCreate(BaseModel):
     background_story: Optional[str] = Field(None, description="故事背景")
     abilities: Optional[str] = Field(None, description="能力描述")
     growth_arc: Optional[str] = Field(None, description="成长弧线")
-    relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
+    relationships: Optional[Any] = Field(None, description="人物关系网络")
     others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
 
 
@@ -62,7 +62,7 @@ class CharacterUpdate(BaseModel):
     background_story: Optional[str] = Field(None, description="故事背景")
     abilities: Optional[str] = Field(None, description="能力描述")
     growth_arc: Optional[str] = Field(None, description="成长弧线")
-    relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
+    relationships: Optional[Any] = Field(None, description="人物关系网络")
     others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
 
 
@@ -100,20 +100,20 @@ class CharacterResponse(BaseModel):
     background_story: Optional[str] = Field(None, description="故事背景")
     abilities: Optional[str] = Field(None, description="能力描述")
     growth_arc: Optional[str] = Field(None, description="成长弧线")
-    relationships: Optional[Dict[str, Any]] = Field(None, description="人物关系网络")
+    relationships: Optional[Any] = Field(None, description="人物关系网络")
     others: Optional[str] = Field(None, description="其他信息（用于AI结构化输出的额外内容）")
     created_at: datetime = Field(..., description="创建时间")
     updated_at: datetime = Field(..., description="更新时间")
     
     @field_validator('relationships', mode='before')
     @classmethod
-    def parse_relationships(cls, v: Union[str, Dict[str, Any], None]) -> Optional[Dict[str, Any]]:
+    def parse_relationships(cls, v: Union[str, Any, None]) -> Optional[Any]:
         """
         解析relationships字段，支持JSON字符串和字典格式
-        
+
         Args:
             v: relationships字段的值，可以是JSON字符串或字典
-            
+
         Returns:
             解析后的字典，如果输入为None或空字符串则返回None
         """
@@ -125,7 +125,8 @@ class CharacterResponse(BaseModel):
             try:
                 return json.loads(v)
             except json.JSONDecodeError:
-                return None
+                # 如果不是有效的JSON，直接返回原字符串
+                return v
         return v
 
 

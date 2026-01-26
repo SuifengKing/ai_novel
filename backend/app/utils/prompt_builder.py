@@ -22,14 +22,14 @@ class PromptBuilder:
     """
     
     @staticmethod
-    def build_inpiration_prompt(idea: str, count: int = 3) -> str:
+    def build_inpiration_prompt(custom_prompt: str, count: int = 3) -> str:
         """
         构建灵感生成器的提示词
-        
+
         Args:
-            idea: 用户输入的想法或关键词
+            custom_prompt: 用户输入的想法或关键词（自定义提示词）
             count: 需要生成的灵感数量，默认为3
-            
+
         Returns:
             str: 构建好的提示词
         """
@@ -69,9 +69,9 @@ class PromptBuilder:
 7.**【未来看点】**：列出3个后续剧情的预期爽点（如：获得第一个神级随从、揭开第一个副本真相等）。
 
 ## Input (用户输入)
-【一句话提示】：{idea}
+【一句话提示】：{custom_prompt}
 """
-        
+
         return prompt
     
     @staticmethod
@@ -163,30 +163,36 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_character_prompt(project: 'NovelProject', worldview: 'Worldview', character_type: str = "protagonist", custom_prompt: Optional[str] = None) -> str:
+    def build_character_prompt(project: 'NovelProject', worldview: 'Worldview', existing_characters: List['Character'], custom_prompt: Optional[str] = None) -> str:
         """
         构建角色生成器的提示词
-        
+
         Args:
             project: 项目对象（SQLAlchemy模型）
             worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
-            character_type: 角色类型（protagonist-主角、antagonist-反派、supporting-配角等）
+            existing_characters: 已有角色对象列表（用于参考）
             custom_prompt: 自定义提示词
-            
+
         Returns:
             str: 构建好的提示词
         """
-        # 角色类型映射
-        character_type_map = {
-            'protagonist': '主角',
-            'antagonist': '反派',
-            'supporting': '配角',
-            'sidekick': '伙伴',
-            'mentor': '导师',
-            'love_interest': '恋爱对象'
-        }
-        character_type_cn = character_type_map.get(character_type, character_type)
-        
+        # 构建已有角色列表
+        existing_characters_str = ""
+        if existing_characters:
+            for idx, c in enumerate(existing_characters, 1):
+                relationships_str = c.relationships if c.relationships else '无'
+                existing_characters_str += f"""
+### 已有角色 {idx}: {c.name}
+- **年龄**: {c.age or '未设置'}
+- **外貌**: {c.appearance or '未描述'}
+- **性格**: {c.personality or '未描述'}
+- **背景**: {c.background_story or '未描述'}
+- **能力**: {c.abilities or '未描述'}
+- **成长弧线**: {c.growth_arc or '未描述'}
+- **人物关系**: {relationships_str}
+- **其他**: {c.others or '未描述'}
+"""
+
         # 构建世界观信息（使用完整对象）
         worldview_info = ""
         if worldview:
@@ -207,7 +213,7 @@ class PromptBuilder:
 
 ### 6. 世界观-其他信息
 {worldview.others or '未设置'}"""
-        
+
         prompt = f"""# Role (角色设定)
 你是一位深谙人性、擅长为长篇网文塑造灵魂人物的金牌角色设计师。你懂得如何通过"性格缺陷"、"核心欲望"和"成长弧线"来让读者对角色产生强烈的共情或仇恨。
 
@@ -223,13 +229,14 @@ class PromptBuilder:
 ## 世界观设定
 {worldview_info if worldview_info else '未设置世界观'}
 
+## 已有角色列表
+{existing_characters_str if existing_characters_str else '无'}
+
 # Task (任务)
 请根据【用户的提示信息】，为本书设计主要角色档案。
 **逻辑判断**：
 - 如果【用户提示信息】为空，请默认设计**核心三人组**：**1位主角**、**1位核心配角/盟友**、**1位关键反派**。
 - 如果【用户提示信息】指定了具体角色（如"设计一个冷酷的女杀手"），则请针对该角色进行**单角色**的深度设计。
-
-**当前角色类型**：{character_type_cn}
 
 # Constraints (创作约束)
 1.  **一致性**：角色的能力体系、社会地位必须严格符合【世界观设定】。
@@ -296,31 +303,50 @@ class PromptBuilder:
 ---
 
 # Input (用户输入)
-【用户的提示信息】：设计一个{character_type_cn}
+【用户的提示信息】：{custom_prompt or '无'}
 """
-        
-        # 如果有自定义提示词，追加到基础提示词后
-        if custom_prompt:
-            prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
-        
+
         return prompt
     
     @staticmethod
-    def build_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], custom_prompt: Optional[str] = None) -> str:
+    def build_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
         """
         构建大纲生成器的提示词
-        
+
         Args:
             project: 项目对象（SQLAlchemy模型）
             worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
             characters: 角色对象列表（Character对象列表）
+            scenes: 场景对象列表（Scene对象列表）
             custom_prompt: 自定义提示词
-            
+
         Returns:
             str: 构建好的提示词
         """
         # 构建角色列表（使用完整对象）
-        characters_str = "\n".join([f"- {c.name}: {c.background_story or '未描述'}" for c in characters])
+        characters_str = ""
+        if characters:
+            for idx, c in enumerate(characters, 1):
+                characters_str += f"""
+### 角色 {idx}: {c.name}
+- **年龄**: {c.age or '未设置'}
+- **外貌**: {c.appearance or '未描述'}
+- **性格**: {c.personality or '未描述'}
+- **背景**: {c.background_story or '未描述'}
+- **能力**: {c.abilities or '未描述'}
+- **成长弧线**: {c.growth_arc or '未描述'}
+"""
+
+        # 构建场景列表
+        scenes_str = ""
+        if scenes:
+            for idx, s in enumerate(scenes, 1):
+                scenes_str += f"""
+### 场景 {idx}: {s.name}
+- **类型**: {s.scene_type or '未设置'}
+- **描述**: {s.description or '未描述'}
+- **其他**: {s.others or '未描述'}
+"""
         
         # 构建世界观信息（使用完整对象）
         worldview_info = ""
@@ -344,7 +370,7 @@ class PromptBuilder:
 ### 6. 其他信息
 {worldview.others or '未设置'}
 """
-        
+
         prompt = f"""# Role (角色设定)
 你是一位深谙长篇网文连载规律、精通宏观架构的金牌主编兼总策划。你擅长将零散的灵感、世界观、角色和场景串联成一个逻辑严密、节奏跌宕的有机整体。你懂得如何通过设置"钩子"和"爽点"来留住读者，同时确保百万字长篇不崩不烂。
 
@@ -361,16 +387,19 @@ class PromptBuilder:
 ## 角色列表
 {characters_str if characters_str else '无'}
 
+## 场景列表
+{scenes_str if scenes_str else '无'}
+
 # Task (任务)
 根据【用户的提示信息】，为这部长篇小说设计一份结构严谨、商业价值高的剧情大纲。
 **注意**：
 1.  **不需要精确到章节**，请使用"卷/篇/阶段"作为结构单位，或使用剧情进度百分比（如"开篇10%"）来划分。
 2.  如果【用户提示信息】为空，请默认设计全书大纲。
-3.  **必须调用资源**：大纲中必须明确体现如何利用【角色列表】中的元素。
+3.  **必须调用资源**：大纲中必须明确体现如何利用【角色列表】和【场景列表】中的元素。
 
 # Constraints (创作约束)
-1.  **逻辑自洽**：剧情发展必须符合{worldview.get('era_background', '')}的规则，角色行为不能OOC。
-2.  **资源复用**：请合理规划{characters_str}，不要让某些角色只是摆设；确保主要角色在关键节点出场。
+1.  **逻辑自洽**：剧情发展必须符合【世界观设定】的规则，角色行为不能OOC。
+2.  **资源复用**：请合理规划【场景列表】，不要让某些场景只是摆设；确保主要角色在关键节点出场。
 3.  **节奏把控**：遵循"铺垫-冲突-高潮-转折"的螺旋上升结构，每一阶段结束都要有向下一阶段过渡的"钩子"。
 4.  **长线支撑**：预留足够的成长空间和伏笔，支撑百万字以上的体量。
 
@@ -435,13 +464,9 @@ class PromptBuilder:
 - **创新点回顾**：重申本故事区别于同类题材的核心亮点。
 
 # Input (用户输入)
-【用户的提示信息】：无
+【用户的提示信息】：{custom_prompt}
 """
-        
-        # 如果有自定义提示词，追加到基础提示词后
-        if custom_prompt:
-            prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
-        
+
         return prompt
     
     @staticmethod

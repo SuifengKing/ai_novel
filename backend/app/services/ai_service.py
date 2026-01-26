@@ -678,30 +678,30 @@ class AIService:
                 print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
-    def generate_inspirations(db: Session, api_config_id: int, input_text: str, count: int, model_name: str) -> str:
+    def generate_inspirations(db: Session, api_config_id: int, custom_prompt: str, count: int, model_name: str) -> str:
         """
         生成灵感
-        
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
-            input_text: 用户输入
+            custom_prompt: 用户输入的想法或关键词（自定义提示词）
             count: 生成数量
             model_name: 模型名称
-            
+
         Returns:
             str: AI生成的完整灵感内容
-            
+
         Raises:
             Exception: 生成失败时抛出异常
         """
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_inpiration_prompt(input_text, count)
-        
+        prompt = PromptBuilder.build_inpiration_prompt(custom_prompt, count)
+
         # 调用AI API
         content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="inspiration")
-        
+
         # 直接返回完整内容
         return content
     
@@ -760,21 +760,20 @@ class AIService:
         return worldview
     
     @staticmethod
-    def generate_character(db: Session, api_config_id: int, project_id: int, character_type: str, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
+    def generate_character(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
         """
         生成角色（使用结构化输出）
-        
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
             project_id: 项目ID
-            character_type: 角色类型
             model_name: 模型名称
             custom_prompt: 自定义提示词
-            
+
         Returns:
             Dict[str, Any]: 角色信息
-            
+
         Raises:
             Exception: 生成失败时抛出异常
         """
@@ -783,18 +782,27 @@ class AIService:
         project = ProjectService.get_project_by_id(db, project_id)
         if not project:
             raise Exception("项目不存在")
-        
+
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
-        
-        # 构建提示词（传入角色类型和自定义提示词）
+
+        # 获取已有角色列表
+        from app.services.character_service import CharacterService
+        from app.schemas.character import CharacterQueryParams
+        existing_characters, _ = CharacterService.get_characters_by_project(
+            db,
+            project_id,
+            CharacterQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
+        )
+
+        # 构建提示词（传入已有角色列表和自定义提示词）
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_character_prompt(project, worldview, character_type, custom_prompt)
-        
+        prompt = PromptBuilder.build_character_prompt(project, worldview, existing_characters, custom_prompt)
+
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import CharacterStructuredOutput
-        
+
         # 调用AI API（使用结构化输出）
         parsed_content = AIService.call_ai_api_structured(
             db=db,
@@ -805,7 +813,7 @@ class AIService:
             call_type="character",
             project_id=project_id
         )
-        
+
         # 将结构化输出转换为字典
         character = {
             'name': parsed_content.name,
@@ -822,20 +830,20 @@ class AIService:
         return character
     
     @staticmethod
-    def generate_outline(db: Session, api_config_id: int, project_id: int, character_ids: List[int], model_name: str) -> Dict[str, Any]:
+    def generate_outline(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
         """
         生成大纲
-        
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
             project_id: 项目ID
-            character_ids: 角色ID列表
             model_name: 模型名称
-            
+            custom_prompt: 自定义提示词（可选）
+
         Returns:
             Dict[str, Any]: 大纲信息
-            
+
         Raises:
             Exception: 生成失败时抛出异常
         """
@@ -844,80 +852,48 @@ class AIService:
         project = ProjectService.get_project_by_id(db, project_id)
         if not project:
             raise Exception("项目不存在")
-        
-        project_info = {
-            'name': project.name,
-            'theme': project.theme or '',
-            'genre': project.genre or '',
-            'description': project.description or ''
-        }
-        
+
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
         if not worldview:
             raise Exception("项目没有激活的世界观")
-        
-        # 获取角色信息
+
+        # 获取项目的所有角色
         from app.services.character_service import CharacterService
-        characters = []
-        for char_id in character_ids:
-            char = CharacterService.get_character_by_id(db, char_id)
-            if char:
-                characters.append({
-                    'name': char.name,
-                    'background_story': char.background_story or ''
-                })
-        
+        from app.schemas.character import CharacterQueryParams
+        characters, _ = CharacterService.get_characters_by_project(
+            db,
+            project_id,
+            CharacterQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
+        )
+
+        # 获取项目的所有场景
+        from app.services.scene_service import SceneService
+        from app.schemas.scene import SceneQueryParams
+        scenes, _ = SceneService.get_scenes_by_project(
+            db,
+            project_id,
+            SceneQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
+        )
+
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_outline_prompt(project_info, worldview_dict, characters)
-        
+        prompt = PromptBuilder.build_outline_prompt(project, worldview, characters, scenes, custom_prompt)
+
         # 调用AI API
         content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="outline", project_id=project_id)
-        
-        # 解析AI返回结果（简化处理）
-        outline = {
-            'content': content,
-            'structure': {
-                'chapters': []
-            }
+
+        # 直接返回内容
+        return {
+            'content': content
         }
-        
-        # 尝试解析章节
-        lines = content.split('\n')
-        current_chapter = None
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
-            # 尝试匹配章节格式：第一章：标题
-            if '第' in line and '章' in line and '：' in line:
-                if current_chapter:
-                    outline['structure']['chapters'].append(current_chapter)
-                
-                parts = line.split('：', 1)
-                title = parts[1].strip() if len(parts) > 1 else line
-                current_chapter = {
-                    'number': len(outline['structure']['chapters']) + 1,
-                    'title': title,
-                    'summary': ''
-                }
-            elif current_chapter:
-                current_chapter['summary'] += '\n' + line
-        
-        if current_chapter:
-            outline['structure']['chapters'].append(current_chapter)
-        
-        return outline
     
     @staticmethod
-    def generate_detailed_outline(db: Session, api_config_id: int, project_id: int, outline_id: int, chapter_count: int, model_name: str) -> List[Dict[str, Any]]:
+    def generate_detailed_outline(db: Session, api_config_id: int, project_id: int, outline_id: int, chapter_count: int, model_name: str, custom_prompt: Optional[str] = None) -> List[Dict[str, Any]]:
         """
         生成细纲
-        
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
@@ -925,10 +901,11 @@ class AIService:
             outline_id: 大纲ID
             chapter_count: 章节数量
             model_name: 模型名称
-            
+            custom_prompt: 自定义提示词（可选）
+
         Returns:
             List[Dict[str, Any]]: 细纲列表
-            
+
         Raises:
             Exception: 生成失败时抛出异常
         """
@@ -937,43 +914,42 @@ class AIService:
         project = ProjectService.get_project_by_id(db, project_id)
         if not project:
             raise Exception("项目不存在")
-        
-        # 获取激活的世界观
+
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
-        
+
         # 获取大纲信息
         from app.services.outline_service import OutlineService
         outline = OutlineService.get_outline_by_id(db, outline_id)
         if not outline:
             raise Exception("大纲不存在")
-        
+
         outline_content = outline.content or ''
-        
+
         # 构建提示词并生成细纲
         from app.utils.prompt_builder import PromptBuilder
         detailed_outlines = []
-        
+
         for i in range(1, chapter_count + 1):
             prompt = PromptBuilder.build_detailed_outline_prompt(
-                project, worldview, [], outline_content, i
+                project, worldview, [], outline_content, i, custom_prompt
             )
-            
+
             content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
-            
+
             detailed_outlines.append({
                 'chapter_number': i,
                 'content': content
             })
-        
+
         return detailed_outlines
     
     @staticmethod
-    def generate_chapter(db: Session, api_config_id: int, project_id: int, detailed_outline_id: int, context_chapter_count: int, future_outline_count: int, model_name: str) -> Dict[str, str]:
+    def generate_chapter(db: Session, api_config_id: int, project_id: int, detailed_outline_id: int, context_chapter_count: int, future_outline_count: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
         """
         生成章节
-        
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
@@ -982,10 +958,11 @@ class AIService:
             context_chapter_count: 前几章数量
             future_outline_count: 后续细纲数量
             model_name: 模型名称
-            
+            custom_prompt: 自定义提示词（可选）
+
         Returns:
             Dict[str, str]: 章节信息
-            
+
         Raises:
             Exception: 生成失败时抛出异常
         """
@@ -994,21 +971,19 @@ class AIService:
         project = ProjectService.get_project_by_id(db, project_id)
         if not project:
             raise Exception("项目不存在")
-        
-        # 获取激活的世界观
-        from app.services.worldview_service import WorldviewService
+
         # 获取激活的世界观
         from app.services.worldview_service import WorldviewService
         worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
-        
+
         # 获取细纲信息
         from app.services.detailed_outline_service import DetailedOutlineService
         detailed_outline = DetailedOutlineService.get_detailed_outline_by_id(db, detailed_outline_id)
         if not detailed_outline:
             raise Exception("细纲不存在")
-        
+
         detailed_outline_content = detailed_outline.content or ''
-        
+
         # 获取前几章内容作为上下文
         from app.services.chapter_service import ChapterService
         from app.schemas.chapter import ChapterQueryParams
@@ -1020,11 +995,11 @@ class AIService:
                 ChapterQueryParams(page=1, page_size=context_chapter_count, sort_by="chapter_number", sort_order="desc")
             )
         previous_content = ''
-        
+
         for i, chapter in enumerate(previous_chapters[-context_chapter_count:] if context_chapter_count > 0 else []):
             if chapter.content:
                 previous_content += f"\n\n第{chapter.chapter_number}章：{chapter.title}\n{chapter.content}"
-        
+
         # 获取后续几章的细纲作为提示
         future_outline_content = ''
         if future_outline_count > 0:
@@ -1041,11 +1016,11 @@ class AIService:
             for fo in future_outlines:
                 if fo.chapter_number and fo.chapter_number > current_chapter_number:
                     future_outline_content += f"\n\n第{fo.chapter_number}章细纲：\n{fo.content}"
-        
+
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
         prompt = PromptBuilder.build_chapter_prompt(
-            project, worldview, [], detailed_outline_content, previous_content, future_outline_content
+            project, worldview, [], detailed_outline_content, previous_content, future_outline_content, custom_prompt
         )
         
         # 调用AI API

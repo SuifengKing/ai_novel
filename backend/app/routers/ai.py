@@ -691,7 +691,7 @@ def generate_inspirations(
 ):
     """
     灵感生成器
-    
+
     根据用户输入的想法或关键词，生成多个富有创意的故事情节或角色设定
     """
     try:
@@ -699,14 +699,14 @@ def generate_inspirations(
         content = AIService.generate_inspirations(
             db=db,
             api_config_id=request_data.api_config_id,
-            input_text=request_data.input,
+            custom_prompt=request_data.input,
             count=request_data.count,
             model_name=request_data.model_name or "gpt-3.5-turbo"
         )
-        
+
         # 构建响应
         response_data = InspirationGeneratorResponse(content=content)
-        
+
         return success_response(
             data=response_data,
             message="灵感生成成功",
@@ -762,7 +762,7 @@ def generate_character(
 ):
     """
     角色生成器
-    
+
     根据项目信息和世界观设定，生成包含姓名、外貌、性格、背景等信息的角色档案
     """
     try:
@@ -771,14 +771,13 @@ def generate_character(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            character_type=request_data.character_type or "protagonist",
             model_name=request_data.model_name or "gpt-3.5-turbo",
             custom_prompt=request_data.custom_prompt
         )
-        
+
         # 构建响应
         response_data = CharacterGeneratorResponse(**character)
-        
+
         return success_response(
             data=response_data,
             message="角色生成成功",
@@ -835,7 +834,7 @@ def generate_outline(
 ):
     """
     大纲生成器
-    
+
     根据项目信息、世界观设定和角色信息，生成包含故事开端、发展、高潮和结局的大纲
     """
     try:
@@ -844,13 +843,13 @@ def generate_outline(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            character_ids=request_data.character_ids or [],
-            model_name=request_data.model_name or "gpt-3.5-turbo"
+            model_name=request_data.model_name or "gpt-3.5-turbo",
+            custom_prompt=request_data.custom_prompt
         )
-        
+
         # 构建响应
         response_data = OutlineGeneratorResponse(**outline)
-        
+
         return success_response(
             data=response_data,
             message="大纲生成成功",

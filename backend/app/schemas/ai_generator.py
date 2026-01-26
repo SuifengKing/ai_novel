@@ -103,21 +103,19 @@ class WorldviewGeneratorResponse(BaseModel):
 class CharacterGeneratorRequest(BaseModel):
     """
     角色生成器请求模型
-    
+
     用于验证角色生成器的请求参数
-    
+
     Attributes:
         api_config_id: AI配置ID，必填
         project_id: 项目ID，必填
-        character_type: 角色类型（protagonist-主角、antagonist-反派、supporting-配角等），可选
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
         custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    character_type: Optional[str] = Field("protagonist", description="角色类型")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
     custom_prompt: Optional[str] = Field(None, description="自定义提示词")
 
@@ -153,65 +151,33 @@ class CharacterGeneratorResponse(BaseModel):
 class OutlineGeneratorRequest(BaseModel):
     """
     大纲生成器请求模型
-    
+
     用于验证大纲生成器的请求参数
-    
+
     Attributes:
         api_config_id: AI配置ID，必填
         project_id: 项目ID，必填
-        character_ids: 角色ID列表，可选
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
         custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    character_ids: Optional[List[int]] = Field(default_factory=list, description="角色ID列表")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
     custom_prompt: Optional[str] = Field(None, description="自定义提示词")
-
-
-class ChapterSummary(BaseModel):
-    """
-    章节摘要模型
-    
-    用于表示大纲中的章节摘要
-    
-    Attributes:
-        number: 章节序号
-        title: 章节标题
-        summary: 章节摘要
-    """
-    number: int = Field(..., description="章节序号")
-    title: str = Field(..., description="章节标题")
-    summary: str = Field(..., description="章节摘要")
-
-
-class OutlineStructure(BaseModel):
-    """
-    大纲结构模型
-    
-    用于表示大纲的结构化数据
-    
-    Attributes:
-        chapters: 章节列表
-    """
-    chapters: List[ChapterSummary] = Field(..., description="章节列表")
 
 
 class OutlineGeneratorResponse(BaseModel):
     """
     大纲生成器响应模型
-    
+
     用于返回大纲生成结果
-    
+
     Attributes:
         content: 大纲内容
-        structure: 大纲结构
     """
     content: str = Field(..., description="大纲内容")
-    structure: OutlineStructure = Field(..., description="大纲结构")
 
 
 # ==================== 细纲生成器 ====================
