@@ -470,21 +470,49 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
-    def build_detailed_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], outline: str, chapter_number: int, custom_prompt: Optional[str] = None) -> str:
+    def build_detailed_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], scenes: List['Scene'], outline: str, custom_prompt: Optional[str] = None) -> str:
         """
         构建细纲生成器的提示词
-        
+
         Args:
             project: 项目对象（SQLAlchemy模型）
             worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
             characters: 角色对象列表（Character对象列表）
+            scenes: 场景对象列表（Scene对象列表）
             outline: 大纲内容
-            chapter_number: 章节序号
-            custom_prompt: 自定义提示词
-            
+            custom_prompt: 自定义提示词（用户可以在其中描述生成要求，如章节数量、范围等）
+
         Returns:
             str: 构建好的提示词
         """
+        # 构建角色列表
+        characters_str = ""
+        if characters:
+            for idx, c in enumerate(characters, 1):
+                relationships_str = c.relationships if c.relationships else '无'
+                characters_str += f"""
+### 角色 {idx}: {c.name}
+- **年龄**: {c.age or '未设置'}
+- **外貌**: {c.appearance or '未描述'}
+- **性格**: {c.personality or '未描述'}
+- **背景**: {c.background_story or '未描述'}
+- **能力**: {c.abilities or '未描述'}
+- **成长弧线**: {c.growth_arc or '未描述'}
+- **人物关系**: {relationships_str}
+- **其他**: {c.others or '未描述'}
+"""
+
+        # 构建场景列表
+        scenes_str = ""
+        if scenes:
+            for idx, s in enumerate(scenes, 1):
+                scenes_str += f"""
+### 场景 {idx}: {s.name}
+- **类型**: {s.scene_type or '未设置'}
+- **描述**: {s.description or '未描述'}
+- **其他**: {s.others or '未描述'}
+"""
+
         # 构建世界观信息（使用完整对象）
         worldview_info = ""
         if worldview:
@@ -507,7 +535,7 @@ class PromptBuilder:
 ### 6. 其他信息
 {worldview.others or '未设置'}
 """
-        
+
         prompt = f"""# Role (角色设定)
 你是一位深谙网文连载节奏、擅长将宏观蓝图拆解为可执行方案的金牌细纲师。你能够精准把控每一章的"起承转合"，确保剧情紧凑、爽点密集，同时巧妙调度已有角色与场景，埋设伏笔。
 
@@ -522,7 +550,10 @@ class PromptBuilder:
 {worldview_info if worldview_info else '未设置世界观'}
 
 ## 角色列表
-{characters}
+{characters_str if characters_str else '无'}
+
+## 场景列表
+{scenes_str if scenes_str else '无'}
 
 ## 总体大纲
 {outline}
@@ -603,15 +634,10 @@ class PromptBuilder:
 ---
 
 # Input (用户输入)
-【用户的提示信息】：生成第{chapter_number}章细纲
+【用户的提示信息】：{custom_prompt if custom_prompt else '无'}
 """
-        
-        # 如果有自定义提示词，追加到基础提示词后
-        if custom_prompt:
-            prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
-        
         return prompt
-    
+
     @staticmethod
     def build_chapter_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
         """
@@ -706,9 +732,8 @@ class PromptBuilder:
         # 如果有自定义提示词，追加到基础提示词后
         if custom_prompt:
             prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
-        
+
         return prompt
-    
     @staticmethod
     def build_scene_prompt(project: 'NovelProject', worldview: 'Worldview', existing_scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
         """

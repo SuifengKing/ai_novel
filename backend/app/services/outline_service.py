@@ -206,6 +206,24 @@ class OutlineService:
         return outlines, total
     
     @staticmethod
+    def get_active_outline_by_project(db: Session, project_id: int) -> Optional[Outline]:
+        """
+        获取指定项目的激活大纲
+        
+        Args:
+            db: 数据库会话
+            project_id: 项目ID
+            
+        Returns:
+            Optional[Outline]: 激活的大纲对象，不存在则返回None
+        """
+        return db.query(Outline).filter(
+            Outline.project_id == project_id,
+            Outline.is_active == True,
+            Outline.deleted_at.is_(None)
+        ).first()
+    
+    @staticmethod
     def outline_exists(db: Session, outline_id: int) -> bool:
         """
         检查大纲是否存在

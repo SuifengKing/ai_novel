@@ -862,7 +862,7 @@ def generate_outline(
 @router.post(
     "/ai/detailed-outline-generator",
     summary="细纲生成器",
-    description="根据大纲信息，生成详细的章节细纲"
+    description="根据项目激活的大纲信息，生成详细的章节细纲"
 )
 def generate_detailed_outline(
     request_data: DetailedOutlineGeneratorRequest,
@@ -870,23 +870,22 @@ def generate_detailed_outline(
 ):
     """
     细纲生成器
-    
-    根据大纲信息，为指定数量的章节生成详细的细纲，包含章节标题、场景设置、情节发展等
+
+    根据项目激活的大纲信息，生成详细的细纲，包含章节标题、场景设置、情节发展等
     """
     try:
         # 调用服务生成细纲
-        detailed_outlines = AIService.generate_detailed_outline(
+        content = AIService.generate_detailed_outline(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            outline_id=request_data.outline_id,
-            chapter_count=request_data.chapter_count,
-            model_name=request_data.model_name or "gpt-3.5-turbo"
+            model_name=request_data.model_name or "gpt-3.5-turbo",
+            custom_prompt=request_data.custom_prompt
         )
-        
+
         # 构建响应
-        response_data = DetailedOutlineGeneratorResponse(detailed_outlines=detailed_outlines)
-        
+        response_data = DetailedOutlineGeneratorResponse(content=content)
+
         return success_response(
             data=response_data,
             message="细纲生成成功",

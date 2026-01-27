@@ -890,7 +890,13 @@ class AIService:
         }
     
     @staticmethod
-    def generate_detailed_outline(db: Session, api_config_id: int, project_id: int, outline_id: int, chapter_count: int, model_name: str, custom_prompt: Optional[str] = None) -> List[Dict[str, Any]]:
+    def generate_detailed_outline(
+        db: Session,
+        api_config_id: int,
+        project_id: int,
+        model_name: str,
+        custom_prompt: Optional[str] = None
+    ) -> str:
         """
         生成细纲
 
@@ -898,13 +904,11 @@ class AIService:
             db: 数据库会话
             api_config_id: AI配置ID
             project_id: 项目ID
-            outline_id: 大纲ID
-            chapter_count: 章节数量
             model_name: 模型名称
-            custom_prompt: 自定义提示词（可选）
+            custom_prompt: 自定义提示词（可选，用户可以在其中描述生成要求，如"生成第1-10章的细纲"）
 
         Returns:
-            List[Dict[str, Any]]: 细纲列表
+            str: 细纲内容（纯文本Markdown格式）
 
         Raises:
             Exception: 生成失败时抛出异常
@@ -919,31 +923,42 @@ class AIService:
         from app.services.worldview_service import WorldviewService
         worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
 
-        # 获取大纲信息
+        # 获取激活的大纲
         from app.services.outline_service import OutlineService
-        outline = OutlineService.get_outline_by_id(db, outline_id)
+        outline = OutlineService.get_active_outline_by_project(db, project_id)
         if not outline:
-            raise Exception("大纲不存在")
+            raise Exception("项目没有激活的大纲")
 
         outline_content = outline.content or ''
 
+        # 获取项目的所有角色
+        from app.services.character_service import CharacterService
+        from app.schemas.character import CharacterQueryParams
+        characters, _ = CharacterService.get_characters_by_project(
+            db,
+            project_id,
+            CharacterQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
+        )
+
+        # 获取项目的所有场景
+        from app.services.scene_service import SceneService
+        from app.schemas.scene import SceneQueryParams
+        scenes, _ = SceneService.get_scenes_by_project(
+            db,
+            project_id,
+            SceneQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
+        )
+
         # 构建提示词并生成细纲
         from app.utils.prompt_builder import PromptBuilder
-        detailed_outlines = []
+        prompt = PromptBuilder.build_detailed_outline_prompt(
+            project, worldview, characters, scenes, outline_content, custom_prompt
+        )
 
-        for i in range(1, chapter_count + 1):
-            prompt = PromptBuilder.build_detailed_outline_prompt(
-                project, worldview, [], outline_content, i, custom_prompt
-            )
+        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
 
-            content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
-
-            detailed_outlines.append({
-                'chapter_number': i,
-                'content': content
-            })
-
-        return detailed_outlines
+        # 直接返回生成的内容
+        return content
     
     @staticmethod
     def generate_chapter(db: Session, api_config_id: int, project_id: int, detailed_outline_id: int, context_chapter_count: int, future_outline_count: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:

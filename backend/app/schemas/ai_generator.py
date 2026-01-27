@@ -185,51 +185,33 @@ class OutlineGeneratorResponse(BaseModel):
 class DetailedOutlineGeneratorRequest(BaseModel):
     """
     细纲生成器请求模型
-    
+
     用于验证细纲生成器的请求参数
-    
+
     Attributes:
         api_config_id: AI配置ID，必填
         project_id: 项目ID，必填
-        outline_id: 大纲ID，必填
-        chapter_count: 需要生成的章节数量，可选，默认为10
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
-        custom_prompt: 自定义提示词，可选
+        custom_prompt: 自定义提示词，可选（用户可以在其中描述生成要求，如"生成第1-10章的细纲"）
     """
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    outline_id: int = Field(..., description="大纲ID")
-    chapter_count: int = Field(10, ge=1, le=50, description="需要生成的章节数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
-    custom_prompt: Optional[str] = Field(None, description="自定义提示词")
-
-
-class DetailedOutlineItem(BaseModel):
-    """
-    细纲项模型
-    
-    用于表示单个章节的细纲
-    
-    Attributes:
-        chapter_number: 章节序号
-        content: 细纲内容
-    """
-    chapter_number: int = Field(..., description="章节序号")
-    content: str = Field(..., description="细纲内容")
+    custom_prompt: Optional[str] = Field(None, description="自定义提示词（用户可以在其中描述生成要求，如'生成第1-10章的细纲'）")
 
 
 class DetailedOutlineGeneratorResponse(BaseModel):
     """
     细纲生成器响应模型
-    
-    用于返回细纲生成结果
-    
+
+    用于返回细纲生成结果（纯文本Markdown格式）
+
     Attributes:
-        detailed_outlines: 细纲列表
+        content: 细纲内容（纯文本Markdown格式）
     """
-    detailed_outlines: List[DetailedOutlineItem] = Field(..., description="细纲列表")
+    content: str = Field(..., description="细纲内容（纯文本Markdown格式）")
 
 
 # ==================== 章节生成器 ====================

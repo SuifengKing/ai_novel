@@ -219,13 +219,13 @@ class OutlineGeneratorRequest(BaseModel):
 class DetailedOutlineGeneratorRequest(BaseModel):
     """细纲生成器请求模型"""
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    outline_id: Optional[int] = Field(None, description="大纲ID（可选）")
     chapter_count: Optional[int] = Field(None, ge=1, le=50, description="需要生成的章节数量（可选）")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
     custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+    # 注意：系统会自动获取项目激活的大纲，无需手动传入outline_id
 
 class ChapterGeneratorRequest(BaseModel):
     """章节生成器请求模型"""
@@ -1424,27 +1424,24 @@ def generate_character(
 class DetailedOutlineGeneratorRequest(BaseModel):
     """
     细纲生成器请求模型
-    
+
     用于验证细纲生成器的请求参数
-    
+
     Attributes:
         api_config_id: AI配置ID,必填
         project_id: 项目ID,必填
-        outline_id: 大纲ID,可选
         chapter_count: 需要生成的章节数量,可选
-        start_chapter: 起始章节序号,可选
         model_name: 模型名称,可选
         custom_prompt: 自定义提示词,可选
     """
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    outline_id: Optional[int] = Field(None, description="大纲ID（可选）")
     chapter_count: Optional[int] = Field(None, ge=1, le=50, description="需要生成的章节数量（可选）")
-    start_chapter: Optional[int] = Field(None, ge=1, description="起始章节序号（可选）")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
     custom_prompt: Optional[str] = Field(None, description="自定义提示词")
+    # 注意：系统会自动获取项目激活的大纲，无需手动传入outline_id
 ```
 
 **修改PromptBuilder方法** (`backend/app/utils/prompt_builder.py`):

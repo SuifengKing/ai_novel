@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 class WorldviewStructuredOutput(BaseModel):
     """
     世界观结构化输出模型
-    
+
     用于定义世界观生成的结构化输出格式
     """
     era_background: str = Field(description="时代背景")
@@ -21,7 +21,6 @@ class WorldviewStructuredOutput(BaseModel):
     culture_customs: str = Field(description="文化风俗")
     internal_rules: str = Field(description="内部逻辑规则")
     others: Optional[str] = Field(default="", description="其他信息（用于AI结构化输出的额外内容）")
-
 
 # ==================== 角色结构化输出 ====================
 
