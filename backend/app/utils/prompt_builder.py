@@ -639,25 +639,59 @@ class PromptBuilder:
         return prompt
 
     @staticmethod
-    def build_chapter_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
+    def build_chapter_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], scenes: List['Scene'], outline: str, detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
         """
         构建章节生成器的提示词
-        
+
         Args:
             project: 项目对象（SQLAlchemy模型）
             worldview: 世界观对象（SQLAlchemy模型，包含完整的世界观信息）
             characters: 角色对象列表（Character对象列表）
+            scenes: 场景对象列表（Scene对象列表）
+            outline: 大纲内容
             detailed_outline: 细纲内容
             previous_chapters: 前几章的内容（用于保持一致性）
             future_outlines: 后续几章的细纲（用于埋设伏笔）
             custom_prompt: 自定义提示词
-            
+
         Returns:
             str: 构建好的提示词
         """
-        context = f"\n\n## 2. 剧情记忆 (前文回顾)\n### 近期章节摘要 (前3-5章)\n{previous_chapters}" if previous_chapters else ""
-        future_context = f"\n\n### 后续规划\n{future_outlines}" if future_outlines else ""
-        
+        # 构建角色列表（使用完整对象）
+        characters_str = ""
+        if characters:
+            for idx, c in enumerate(characters, 1):
+                relationships_str = c.relationships if c.relationships else '无'
+                characters_str += f"""
+### 角色 {idx}: {c.name}
+- **年龄**: {c.age or '未设置'}
+- **外貌**: {c.appearance or '未描述'}
+- **性格**: {c.personality or '未描述'}
+- **背景**: {c.background_story or '未描述'}
+- **能力**: {c.abilities or '未描述'}
+- **成长弧线**: {c.growth_arc or '未描述'}
+- **人物关系**: {relationships_str}
+- **其他**: {c.others or '未描述'}
+"""
+
+        # 构建场景列表（使用完整对象）
+        scenes_str = ""
+        if scenes:
+            for idx, s in enumerate(scenes, 1):
+                scenes_str += f"""
+### 场景 {idx}: {s.name}
+- **类型**: {s.scene_type or '未设置'}
+- **描述**: {s.description or '未描述'}
+- **其他**: {s.others or '未设置'}
+"""
+
+        # 构建前文回顾
+        previous_context = ""
+        if previous_chapters:
+            previous_context = f"""
+### 近期章节摘要
+{previous_chapters}"""
+
         # 构建世界观信息（使用完整对象）
         worldview_info = ""
         if worldview:
@@ -680,7 +714,7 @@ class PromptBuilder:
 ### 6. 其他信息
 {worldview.others or '未设置'}
 """
-        
+
         prompt = f"""# Role (角色设定)
 你是一位文笔老练、深谙网文连载节奏的资深作家。你拥有极强的文本连贯性把控能力，能够根据既定的细纲框架，输出画面感强、人物性格鲜明、完全符合世界观的正文内容。你擅长使用"Show, Don't Tell"的技巧，通过动作、神态和环境描写来推动故事。
 
@@ -695,20 +729,35 @@ class PromptBuilder:
 {worldview_info if worldview_info else '未设置世界观'}
 
 ## 角色列表
-{characters} (请重点关注本章登场角色的性格特征、当前状态及说话方式)
-{context}
-{future_context}
+{characters_str if characters_str else '无'} (请重点关注本章登场角色的性格特征、当前状态及说话方式)
+
+## 场景列表
+{scenes_str if scenes_str else '无'} (请重点关注本章涉及的场景，确保描写符合环境特征)
+
+## 2. 剧情记忆 (前文回顾)
+{previous_context}
 
 ## 3. 剧情规划 (创作路标)
-- **本章细纲**：{detailed_outline} (这是本次创作的**唯一**依据，必须严格执行，不得随意增减关键剧情)
+### 总体大纲
+{outline if outline else '未设置总体大纲'}
+
+### 本章细纲
+{detailed_outline}
+
+**说明**：这是本次创作的**唯一**依据，必须严格执行，不得随意增减关键剧情。
+
+### 后续规划
+{future_outlines}
+
+**说明**：了解后续走向有助于埋设伏笔，但**严禁**在本章提前透支后续剧情。
 
 # Task (任务)
 请根据【用户的提示信息】，结合上述背景和细纲，撰写**紧接在"近期章节摘要"之后的那一章**的完整正文。
 
 # Constraints (创作约束)
 1.  **无缝衔接**：开篇第一段必须自然承接上一章的结尾（或情绪），确保时间和空间的连续性，不要生硬地开启新场景，除非细纲明确要求场景切换。
-2.  **严格遵循细纲**：本章的核心剧情节点、冲突爆发、伏笔埋设必须与细纲完全一致。**严禁**将后续几章的剧情在本章写完（如：不要在细纲要求只是"获得线索"时就直接写"击败了最终BOSS"）。
-3.  **符合人设与设定**：角色的言行举止必须严格符合角色列表中的性格描述；能力使用和场景描写必须符合世界观设定，杜绝OOC（角色崩坏）和战力崩坏。
+2.  **严格遵循细纲**：本章的核心剧情节点、冲突爆发、伏笔埋设必须与**【本章细纲】**完全一致。**严禁**将后续几章的剧情在本章写完（如：不要在细纲要求只是"获得线索"时就直接写"击败了最终BOSS"）。
+3.  **符合人设与设定**：角色的言行举止必须严格符合**【角色列表】**中的性格描述；能力使用和场景描写必须符合**【世界观设定】**，杜绝OOC（角色崩坏）和战力崩坏。
 4.  **描写细腻 (Show, Don't Tell)**：
     - 多用感官描写（视觉、听觉、嗅觉）营造氛围。
     - 打斗场面要写出动作的连贯性和打击感。
@@ -726,14 +775,11 @@ class PromptBuilder:
 [正文内容...]
 
 # Input (用户输入)
-【用户的提示信息】：无
+【用户的提示信息】：{custom_prompt if custom_prompt else '无'}
 """
-        
-        # 如果有自定义提示词，追加到基础提示词后
-        if custom_prompt:
-            prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
 
         return prompt
+
     @staticmethod
     def build_scene_prompt(project: 'NovelProject', worldview: 'Worldview', existing_scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
         """

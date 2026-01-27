@@ -16,6 +16,31 @@
 
 本文档旨在解决上述问题,完善后端技术方案。
 
+### 1.3 修改记录
+- **2026-01-27**: 章节生成器参数调整
+  - 将 `detailed_outline_id` 参数改为 `chapter_number` 参数
+  - 修改原因: 根据章节序号直接查询细纲更符合业务逻辑,简化前端调用
+
+- **2026-01-27**: 章节生成器返回结构调整
+  - `ChapterGeneratorResponse` 简化为只返回 `content` 字段
+  - 直接返回纯文本内容,不返回结构化数据
+  - 修改原因: 简化接口,保持AI生成内容的原样
+
+- **2026-01-27**: 章节生成器Prompt信息完整性优化
+  - 添加大纲信息到Prompt中,获取项目激活的大纲
+  - 添加场景列表到Prompt中,获取项目的所有场景
+  - 添加角色列表到Prompt中,获取项目的所有角色
+  - 修改原因: 为AI生成提供完整的项目上下文,确保生成内容符合设定
+
+- **2026-01-27**: 章节生成器Prompt结构优化
+  - 将剧情规划部分改为独立的三级标题结构
+  - 大纲、细纲、后续规划各自独立成块
+  - 修改原因: 支持Markdown格式的详细内容,结构更清晰
+
+- **2026-01-27**: 章节生成器custom_prompt传递修复
+  - 修复路由层未传递custom_prompt参数的问题
+  - 修改原因: 确保用户自定义提示词能够正确传递到AI服务
+
 ---
 
 ## 2. 数据库设计变更
@@ -230,10 +255,10 @@ class DetailedOutlineGeneratorRequest(BaseModel):
 class ChapterGeneratorRequest(BaseModel):
     """章节生成器请求模型"""
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    detailed_outline_id: int = Field(..., description="细纲ID")
+    chapter_number: int = Field(..., ge=1, description="章节序号")
     context_chapter_count: int = Field(3, ge=0, le=10, description="需要包含的前几章数量")
     future_outline_count: int = Field(3, ge=0, le=10, description="需要包含的后续细纲数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
@@ -1588,7 +1613,7 @@ class ChapterGeneratorRequest(BaseModel):
     Attributes:
         api_config_id: AI配置ID,必填
         project_id: 项目ID,必填
-        detailed_outline_id: 细纲ID,必填
+        chapter_number: 章节序号,必填
         context_chapter_count: 需要包含的前几章数量,可选,默认为3
         future_outline_count: 需要包含的后续细纲数量,可选,默认为3
         model_name: 模型名称,可选
@@ -1598,7 +1623,7 @@ class ChapterGeneratorRequest(BaseModel):
     
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    detailed_outline_id: int = Field(..., description="细纲ID")
+    chapter_number: int = Field(..., ge=1, description="章节序号")
     context_chapter_count: int = Field(3, ge=0, le=10, description="需要包含的前几章数量")
     future_outline_count: int = Field(3, ge=0, le=10, description="需要包含的后续细纲数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")

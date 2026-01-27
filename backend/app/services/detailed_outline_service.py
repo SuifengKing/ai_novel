@@ -64,16 +64,35 @@ class DetailedOutlineService:
     def get_detailed_outline_by_id(db: Session, detailed_outline_id: int) -> Optional[DetailedOutline]:
         """
         根据ID获取细纲
-        
+
         Args:
             db: 数据库会话
             detailed_outline_id: 细纲ID
-            
+
         Returns:
             Optional[DetailedOutline]: 细纲对象，不存在则返回None
         """
         return db.query(DetailedOutline).filter(
             DetailedOutline.id == detailed_outline_id,
+            DetailedOutline.deleted_at.is_(None)
+        ).first()
+
+    @staticmethod
+    def get_detailed_outline_by_chapter_number(db: Session, project_id: int, chapter_number: int) -> Optional[DetailedOutline]:
+        """
+        根据章节序号获取细纲
+
+        Args:
+            db: 数据库会话
+            project_id: 项目ID
+            chapter_number: 章节序号
+
+        Returns:
+            Optional[DetailedOutline]: 细纲对象，不存在则返回None
+        """
+        return db.query(DetailedOutline).filter(
+            DetailedOutline.project_id == project_id,
+            DetailedOutline.chapter_number == chapter_number,
             DetailedOutline.deleted_at.is_(None)
         ).first()
     

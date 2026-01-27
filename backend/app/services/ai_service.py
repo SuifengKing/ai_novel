@@ -961,7 +961,7 @@ class AIService:
         return content
     
     @staticmethod
-    def generate_chapter(db: Session, api_config_id: int, project_id: int, detailed_outline_id: int, context_chapter_count: int, future_outline_count: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
+    def generate_chapter(db: Session, api_config_id: int, project_id: int, chapter_number: int, context_chapter_count: int, future_outline_count: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
         """
         生成章节
 
@@ -969,7 +969,7 @@ class AIService:
             db: 数据库会话
             api_config_id: AI配置ID
             project_id: 项目ID
-            detailed_outline_id: 细纲ID
+            chapter_number: 章节序号
             context_chapter_count: 前几章数量
             future_outline_count: 后续细纲数量
             model_name: 模型名称
@@ -991,13 +991,36 @@ class AIService:
         from app.services.worldview_service import WorldviewService
         worldview = WorldviewService.get_active_worldview_by_project(db, project_id)
 
-        # 获取细纲信息
+        # 根据章节序号获取细纲信息
         from app.services.detailed_outline_service import DetailedOutlineService
-        detailed_outline = DetailedOutlineService.get_detailed_outline_by_id(db, detailed_outline_id)
+        detailed_outline = DetailedOutlineService.get_detailed_outline_by_chapter_number(db, project_id, chapter_number)
         if not detailed_outline:
-            raise Exception("细纲不存在")
+            raise Exception(f"章节序号 {chapter_number} 对应的细纲不存在")
 
         detailed_outline_content = detailed_outline.content or ''
+
+        # 获取项目激活的大纲
+        from app.services.outline_service import OutlineService
+        outline = OutlineService.get_active_outline_by_project(db, project_id)
+        outline_content = outline.content if outline else ''
+
+        # 获取项目的所有角色
+        from app.services.character_service import CharacterService
+        from app.schemas.ai_chat_message import AIChatMessageQueryParams
+        characters, _ = CharacterService.get_characters_by_project(
+            db,
+            project_id,
+            AIChatMessageQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="asc")
+        )
+
+        # 获取项目的所有场景
+        from app.services.scene_service import SceneService
+        from app.schemas.scene import SceneQueryParams
+        scenes, _ = SceneService.get_scenes_by_project(
+            db,
+            project_id,
+            SceneQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="asc")
+        )
 
         # 获取前几章内容作为上下文
         from app.services.chapter_service import ChapterService
@@ -1018,45 +1041,30 @@ class AIService:
         # 获取后续几章的细纲作为提示
         future_outline_content = ''
         if future_outline_count > 0:
-            # 获取当前细纲的章节序号
-            current_chapter_number = detailed_outline.chapter_number if detailed_outline.chapter_number else 0
             # 查询后续的细纲
             from app.services.detailed_outline_service import DetailedOutlineService
+            from app.schemas.detailed_outline import DetailedOutlineQueryParams
             future_outlines, _ = DetailedOutlineService.get_detailed_outlines_by_project(
                 db,
                 project_id,
-                AIChatMessageQueryParams(page=1, page_size=future_outline_count, sort_by="chapter_number", sort_order="asc")
+                DetailedOutlineQueryParams(page=1, page_size=future_outline_count, sort_by="chapter_number", sort_order="asc")
             )
             # 过滤出当前章节之后的细纲
             for fo in future_outlines:
-                if fo.chapter_number and fo.chapter_number > current_chapter_number:
+                if fo.chapter_number and fo.chapter_number > chapter_number:
                     future_outline_content += f"\n\n第{fo.chapter_number}章细纲：\n{fo.content}"
 
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
         prompt = PromptBuilder.build_chapter_prompt(
-            project, worldview, [], detailed_outline_content, previous_content, future_outline_content, custom_prompt
+            project, worldview, characters, scenes, outline_content, detailed_outline_content, previous_content, future_outline_content, custom_prompt
         )
-        
+
         # 调用AI API
         content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="chapter", project_id=project_id)
-        
-        # 解析章节标题和内容
-        lines = content.split('\n')
-        title = f"第{detailed_outline.chapter_number}章"
-        chapter_content = content
-        
-        # 尝试提取标题
-        for line in lines[:5]:
-            if '第' in line and '章' in line and '：' in line:
-                title = line.strip()
-                break
-        
-        return {
-            'chapter_number': detailed_outline.chapter_number,
-            'title': title,
-            'content': chapter_content
-        }
+
+        # 直接返回纯文本内容
+        return content
     
     @staticmethod
     def generate_scene(

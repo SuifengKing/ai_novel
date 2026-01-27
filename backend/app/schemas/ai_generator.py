@@ -219,23 +219,23 @@ class DetailedOutlineGeneratorResponse(BaseModel):
 class ChapterGeneratorRequest(BaseModel):
     """
     章节生成器请求模型
-    
+
     用于验证章节生成器的请求参数
-    
+
     Attributes:
         api_config_id: AI配置ID，必填
         project_id: 项目ID，必填
-        detailed_outline_id: 细纲ID，必填
+        chapter_number: 章节序号，必填
         context_chapter_count: 需要包含的前几章数量，可选，默认为3
         future_outline_count: 需要包含的后续细纲数量，可选，默认为3
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
         custom_prompt: 自定义提示词，可选
     """
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
     project_id: int = Field(..., description="项目ID")
-    detailed_outline_id: int = Field(..., description="细纲ID")
+    chapter_number: int = Field(..., ge=1, description="章节序号")
     context_chapter_count: int = Field(3, ge=0, le=10, description="需要包含的前几章数量")
     future_outline_count: int = Field(3, ge=0, le=10, description="需要包含的后续细纲数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
@@ -245,17 +245,13 @@ class ChapterGeneratorRequest(BaseModel):
 class ChapterGeneratorResponse(BaseModel):
     """
     章节生成器响应模型
-    
+
     用于返回章节生成结果
-    
+
     Attributes:
-        chapter_number: 章节序号
-        title: 章节标题
-        content: 章节内容
+        content: 章节内容（纯文本，包含标题和正文）
     """
-    chapter_number: int = Field(..., description="章节序号")
-    title: str = Field(..., description="章节标题")
-    content: str = Field(..., description="章节内容")
+    content: str = Field(..., description="章节内容（纯文本，包含标题和正文）")
 
 
 # ==================== 场景生成器 ====================

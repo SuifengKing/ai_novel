@@ -906,24 +906,25 @@ def generate_chapter(
 ):
     """
     章节生成器
-    
+
     根据细纲内容和前几章的上下文，撰写完整的章节内容
     """
     try:
         # 调用服务生成章节
-        chapter = AIService.generate_chapter(
+        content = AIService.generate_chapter(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            detailed_outline_id=request_data.detailed_outline_id,
+            chapter_number=request_data.chapter_number,
             context_chapter_count=request_data.context_chapter_count,
             future_outline_count=request_data.future_outline_count,
-            model_name=request_data.model_name or "gpt-3.5-turbo"
+            model_name=request_data.model_name or "gpt-3.5-turbo",
+            custom_prompt=request_data.custom_prompt
         )
-        
+
         # 构建响应
-        response_data = ChapterGeneratorResponse(**chapter)
-        
+        response_data = ChapterGeneratorResponse(content=content)
+
         return success_response(
             data=response_data,
             message="章节生成成功",
@@ -941,14 +942,14 @@ def generate_chapter(
 def generate_chapter_stream(
     api_config_id: int = Body(..., embed=True, description="AI配置ID"),
     project_id: int = Body(..., embed=True, description="项目ID"),
-    detailed_outline_id: int = Body(..., embed=True, description="细纲ID"),
+    chapter_number: int = Body(..., embed=True, ge=1, description="章节序号"),
     context_chapter_count: int = Body(0, embed=True, ge=0, le=10, description="前几章数量"),
     model_name: str = Body("gpt-3.5-turbo", embed=True, description="模型名称"),
     db: Session = Depends(get_db)
 ):
     """
     章节生成器（流式输出）
-    
+
     根据细纲内容和前几章的上下文，实时撰写完整的章节内容
     使用流式输出，可以边生成边显示，避免超时
     """
@@ -958,12 +959,12 @@ def generate_chapter_stream(
         project = ProjectService.get_project_by_id(db, project_id)
         if not project:
             raise HTTPException(status_code=404, detail="项目不存在")
-        
+
         project_info = {
             'name': project.name,
             'genre': project.genre or ''
         }
-        
+
         # 获取世界观列表
         from app.services.worldview_service import WorldviewService
         from app.schemas.ai_chat_message import AIChatMessageQueryParams
@@ -977,13 +978,13 @@ def generate_chapter_stream(
             'era_background': worldview.era_background if worldview else '',
             'internal_rules': worldview.internal_rules if worldview else ''
         }
-        
-        # 获取细纲信息
+
+        # 根据章节序号获取细纲信息
         from app.services.detailed_outline_service import DetailedOutlineService
-        detailed_outline = DetailedOutlineService.get_detailed_outline_by_id(db, detailed_outline_id)
+        detailed_outline = DetailedOutlineService.get_detailed_outline_by_chapter_number(db, project_id, chapter_number)
         if not detailed_outline:
-            raise HTTPException(status_code=404, detail="细纲不存在")
-        
+            raise HTTPException(status_code=404, detail=f"章节序号 {chapter_number} 对应的细纲不存在")
+
         detailed_outline_content = detailed_outline.content or ''
         
         # 获取前几章内容作为上下文
