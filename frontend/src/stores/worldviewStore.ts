@@ -18,6 +18,7 @@ interface WorldviewState {
   createWorldview: (projectId: number, data: Partial<Worldview>) => Promise<Worldview>;
   updateWorldview: (id: number, data: Partial<Worldview>) => Promise<void>;
   deleteWorldview: (id: number) => Promise<void>;
+  activateWorldview: (id: number) => Promise<void>;
   setCurrentWorldview: (worldview: Worldview | null) => void;
   clearError: () => void;
 }
@@ -104,6 +105,27 @@ export const useWorldviewStore = create<WorldviewState>()(
             });
           } catch (error: unknown) {
             const errorMessage = error instanceof Error ? error.message : '删除世界观失败';
+            set({ error: errorMessage, loading: false });
+            throw error;
+          }
+        },
+
+        // 激活世界观
+        activateWorldview: async (id: number) => {
+          set({ loading: true, error: null });
+          try {
+            const { worldviewService } = await import('@/services/worldviewService');
+            await worldviewService.activateWorldview(id);
+            // 更新列表中的激活状态
+            set({
+              worldviews: get().worldviews.map(w => ({
+                ...w,
+                is_active: w.id === id
+              })),
+              loading: false
+            });
+          } catch (error: unknown) {
+            const errorMessage = error instanceof Error ? error.message : '激活世界观失败';
             set({ error: errorMessage, loading: false });
             throw error;
           }

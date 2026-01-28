@@ -19,6 +19,19 @@ export interface ChatMessage {
 }
 
 /**
+ * AI对话会话接口
+ */
+export interface ChatSession {
+  id: number;
+  template_id: number | null;
+  api_config_id: number;
+  session_name: string | null;
+  created_at: string;
+  updated_at: string;
+  message_count?: number;
+}
+
+/**
  * AI生成参数接口
  */
 export interface GenerateParams {

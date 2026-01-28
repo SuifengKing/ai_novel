@@ -62,7 +62,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-white dark:bg-gray-900">
+    <div className="h-full flex flex-col bg-white dark:bg-gray-900">
       {/* 消息列表区域 */}
       <div className="flex-1 overflow-auto p-6">
         {messages.length === 0 ? (

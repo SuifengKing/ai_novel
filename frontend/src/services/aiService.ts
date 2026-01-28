@@ -2,6 +2,7 @@
 import api from './api';
 import type {
   ChatMessage,
+  ChatSession,
   GenerateParams,
   AIResponse,
   InspirationParams,
@@ -15,37 +16,41 @@ export const aiService = {
   /**
    * 获取AI对话会话列表
    */
-  async getSessions(projectId?: number): Promise<any[]> {
+  async getSessions(projectId?: number): Promise<ChatSession[]> {
     // 注意:后端不支持project_id参数,这里暂时获取所有会话
     // 未来可能需要在前端过滤或后端添加project_id支持
-    const response = await api.get<{ code: number; message: string; data: { items: any[] } }>('/ai/chat-sessions');
+    const response = await api.get<{ code: number; message: string; data: { items: ChatSession[] } }>('/ai/chat-sessions');
     return response.data.items;
   },
 
   /**
    * 获取AI对话会话详情
    */
-  async getSession(sessionId: number): Promise<any> {
-    const response = await api.get<any>(`/ai/chat-sessions/${sessionId}`);
-    return response;
+  async getSession(sessionId: number): Promise<ChatSession> {
+    const response = await api.get<{ code: number; message: string; data: ChatSession }>(`/ai/chat-sessions/${sessionId}`);
+    return response.data;
   },
 
   /**
    * 创建AI对话会话
    */
-  async createSession(projectId: number, templateId?: number): Promise<any> {
-    // 先获取第一个可用的API配置
-    const configs = await this.getAPIConfigs();
-    if (configs.length === 0) {
-      throw new Error('没有可用的AI配置,请先配置API');
+  async createSession(projectId: number, templateId?: number, apiConfigId?: number): Promise<ChatSession> {
+    // 如果没有传入apiConfigId，获取第一个可用的API配置
+    let configId = apiConfigId;
+    if (!configId) {
+      const configs = await this.getAPIConfigs();
+      if (configs.length === 0) {
+        throw new Error('没有可用的AI配置,请先配置API');
+      }
+      configId = configs[0].id;
     }
 
-    const response = await api.post<any>('/ai/chat-sessions', {
+    const response = await api.post<{ code: number; message: string; data: ChatSession }>('/ai/chat-sessions', {
       template_id: templateId,
-      api_config_id: configs[0].id,
-      session_name: `对话 ${new Date().toLocaleString('zh-CN')}`,
+      api_config_id: configId,
+      session_name: '新对话',
     });
-    return response;
+    return response.data;
   },
 
   /**
@@ -53,6 +58,14 @@ export const aiService = {
    */
   async deleteSession(sessionId: number): Promise<void> {
     await api.delete(`/ai/chat-sessions/${sessionId}`);
+  },
+
+  /**
+   * 更新AI对话会话
+   */
+  async updateSession(sessionId: number, data: { session_name?: string; template_id?: number }): Promise<ChatSession> {
+    const response = await api.put<{ code: number; message: string; data: ChatSession }>(`/ai/chat-sessions/${sessionId}`, data);
+    return response.data;
   },
 
   /**
@@ -64,7 +77,7 @@ export const aiService = {
   },
 
   /**
-   * 发送消息（流式输出）
+   * 发送消息（获取完整响应）
    */
   async sendMessage(
     sessionId: number,
@@ -91,22 +104,32 @@ export const aiService = {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-
-      if (!reader) {
-        throw new Error('Response body is not readable');
+      // 读取完整的响应
+      const responseText = await response.text();
+      
+      // 解析JSON响应
+      const responseData = JSON.parse(responseText);
+      
+      // 提取AI回复内容
+      if (responseData.code === 200 || responseData.code === 201) {
+        const aiContent = responseData.data?.content || '';
+        // 逐字符模拟流式输出效果
+        let currentIndex = 0;
+        const chunkSize = 5; // 每次追加的字符数
+        
+        const streamInterval = setInterval(() => {
+          if (currentIndex < aiContent.length) {
+            const chunk = aiContent.substring(currentIndex, currentIndex + chunkSize);
+            onChunk(chunk);
+            currentIndex += chunkSize;
+          } else {
+            clearInterval(streamInterval);
+            onComplete?.();
+          }
+        }, 10); // 每10ms追加一次
+      } else {
+        throw new Error(responseData.message || '发送消息失败');
       }
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        onChunk(chunk);
-      }
-
-      onComplete?.();
     } catch (error) {
       onError?.(error as Error);
     }

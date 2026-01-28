@@ -211,6 +211,11 @@ export default function Scene() {
                   await updateScene(currentScene.id, data);
                 }
                 toast.success('保存成功');
+                // 保存成功后自动返回列表
+                setActiveTab('list');
+                setCurrentScene(null);
+                // 重新加载列表以获取最新数据
+                fetchScenes(Number(projectId));
               } catch (error) {
                 toast.error('保存失败');
               }

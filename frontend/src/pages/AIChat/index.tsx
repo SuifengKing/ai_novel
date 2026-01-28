@@ -10,14 +10,14 @@ import SessionList from '@/components/features/ai/AIChat/SessionList';
 import TemplateSelector from '@/components/features/ai/AIChat/TemplateSelector';
 import Button from '@/components/common/Button';
 import Card from '@/components/common/Card';
-import type { ChatMessage, MenuItem } from '@/types';
+import type { ChatMessage, ChatSession, MenuItem } from '@/types';
 import { ROUTES } from '@/constants/routes';
 
 /**
  * AI对话页面(独立页面,不绑定项目)
  */
 export default function AIChat() {
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -108,7 +108,7 @@ export default function AIChat() {
     }
 
     try {
-      const session = await aiService.createSession(0, selectedTemplateId);
+      const session = await aiService.createSession(0, selectedTemplateId, selectedConfigId);
       setSessions([session, ...sessions]);
       setCurrentSessionId(session.id);
       setMessages([]);
@@ -136,6 +136,17 @@ export default function AIChat() {
       toast.success('删除会话成功');
     } catch (error) {
       toast.error('删除会话失败');
+    }
+  };
+
+  // 更新会话
+  const updateSession = async (sessionId: number, data: { session_name?: string }) => {
+    try {
+      const updatedSession = await aiService.updateSession(sessionId, data);
+      setSessions(sessions.map((s) => (s.id === sessionId ? updatedSession : s)));
+      toast.success('更新会话成功');
+    } catch (error) {
+      toast.error('更新会话失败');
     }
   };
 
@@ -263,13 +274,14 @@ export default function AIChat() {
               onSelectSession={selectSession}
               onCreateSession={createNewSession}
               onDeleteSession={deleteSession}
+              onUpdateSession={updateSession}
             />
           </div>
 
           {/* 右侧对话区域 */}
-          <div className="flex-1 flex flex-col">
+          <div className="flex-1 flex flex-col h-[calc(100vh-4rem)]">
         {/* 顶部工具栏 */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 sticky top-16 z-10">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
             AI 对话
           </h2>

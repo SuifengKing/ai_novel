@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastContainer } from './components/common/Toast';
 import Home from './pages/Home';
 import Settings from './pages/Settings';
@@ -33,6 +33,7 @@ function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/ai/chat" element={<AIChat />} />
           <Route path="/project/:projectId/*" element={<ProjectLayout />}>
+            <Route index element={<Navigate to="basic-info" replace />} />
             <Route path="basic-info" element={<BasicInfo />} />
             <Route path="worldview" element={<Worldview />} />
             <Route path="character" element={<Character />} />

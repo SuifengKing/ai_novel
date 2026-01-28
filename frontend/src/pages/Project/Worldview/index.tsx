@@ -26,6 +26,7 @@ export default function Worldview() {
     createWorldview,
     updateWorldview,
     deleteWorldview,
+    activateWorldview,
     setCurrentWorldview,
   } = useWorldviewStore();
 
@@ -86,6 +87,17 @@ export default function Worldview() {
     }
   };
 
+  // 激活世界观
+  const handleActivate = async (id: number, e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止点击卡片触发选择
+    try {
+      await activateWorldview(id);
+      toast.success('激活成功');
+    } catch (error) {
+      toast.error('激活失败');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -127,16 +139,27 @@ export default function Worldview() {
                         </span>
                       )}
                     </div>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(worldview.id);
-                      }}
-                    >
-                      删除
-                    </Button>
+                    <div className="flex gap-2">
+                      {!worldview.is_active && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={(e) => handleActivate(worldview.id, e)}
+                        >
+                          激活
+                        </Button>
+                      )}
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(worldview.id);
+                        }}
+                      >
+                        删除
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <div>
@@ -185,6 +208,11 @@ export default function Worldview() {
                   await updateWorldview(currentWorldview.id, data);
                 }
                 toast.success('保存成功');
+                // 保存成功后自动返回列表
+                setActiveTab('list');
+                setCurrentWorldview(null);
+                // 重新加载列表以获取最新数据
+                fetchWorldviews(Number(projectId));
               } catch (error) {
                 toast.error('保存失败');
               }

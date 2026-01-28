@@ -71,6 +71,13 @@ export const outlineService = {
   async deleteOutline(id: number): Promise<void> {
     await api.delete(`/outlines/${id}`);
   },
+
+  /**
+   * 激活大纲
+   */
+  async activateOutline(id: number): Promise<void> {
+    await api.put(`/outlines/${id}`, { is_active: true });
+  },
 };
 
 export default outlineService;

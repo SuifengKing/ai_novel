@@ -71,6 +71,13 @@ export const worldviewService = {
   async deleteWorldview(id: number): Promise<void> {
     await api.delete(`/worldviews/${id}`);
   },
+
+  /**
+   * 激活世界观
+   */
+  async activateWorldview(id: number): Promise<void> {
+    await api.put(`/worldviews/${id}`, { is_active: true });
+  },
 };
 
 export default worldviewService;

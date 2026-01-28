@@ -26,6 +26,7 @@ export default function Outline() {
     createOutline,
     updateOutline,
     deleteOutline,
+    activateOutline,
     setCurrentOutline,
   } = useOutlineStore();
 
@@ -82,6 +83,17 @@ export default function Outline() {
     }
   };
 
+  // 激活大纲
+  const handleActivate = async (id: number, e: React.MouseEvent) => {
+    e.stopPropagation(); // 阻止点击卡片触发选择
+    try {
+      await activateOutline(id);
+      toast.success('激活成功');
+    } catch (error) {
+      toast.error('激活失败');
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -123,16 +135,27 @@ export default function Outline() {
                         </span>
                       )}
                     </div>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(outline.id);
-                      }}
-                    >
-                      删除
-                    </Button>
+                    <div className="flex gap-2">
+                      {!outline.is_active && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={(e) => handleActivate(outline.id, e)}
+                        >
+                          激活
+                        </Button>
+                      )}
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(outline.id);
+                        }}
+                      >
+                        删除
+                      </Button>
+                    </div>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
@@ -172,6 +195,11 @@ export default function Outline() {
                   await updateOutline(currentOutline.id, data);
                 }
                 toast.success('保存成功');
+                // 保存成功后自动返回列表
+                setActiveTab('list');
+                setCurrentOutline(null);
+                // 重新加载列表以获取最新数据
+                fetchOutlines(Number(projectId));
               } catch (error) {
                 toast.error('保存失败');
               }
@@ -211,17 +239,9 @@ function OutlineEditor({ outline, isNew, onUpdate, onBack }: OutlineEditorProps)
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <div className="flex gap-2">
-          <Button
-            variant={formData.is_active ? 'primary' : 'secondary'}
-            onClick={() => setFormData({ ...formData, is_active: !formData.is_active })}
-          >
-            {formData.is_active ? '已激活' : '设为当前'}
-          </Button>
-          <Button onClick={handleSave}>
-            {isNew ? '创建并保存' : '保存'}
-          </Button>
-        </div>
+        <Button onClick={handleSave}>
+          {isNew ? '创建并保存' : '保存'}
+        </Button>
       </div>
 
       {/* 编辑区域 */}

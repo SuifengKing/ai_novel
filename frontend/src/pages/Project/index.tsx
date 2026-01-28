@@ -19,7 +19,20 @@ export const ProjectLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentProject, fetchProject } = useProjectStore();
-  const [activeMenu, setActiveMenu] = useState('basic-info');
+
+  // 根据路径获取激活的菜单项
+  const getActivePageFromPath = (path: string) => {
+    if (path.includes('worldview')) return 'worldview';
+    if (path.includes('character')) return 'character';
+    if (path.includes('scene')) return 'scene';
+    if (path.includes('outline')) return 'outline';
+    if (path.includes('detailed-outline')) return 'detailed-outline';
+    if (path.includes('chapter')) return 'chapter';
+    if (path.includes('settings')) return 'project-settings';
+    return 'basic-info';
+  };
+
+  const [activeMenu, setActiveMenu] = useState(() => getActivePageFromPath(location.pathname));
 
   // 根据当前路由确定激活的页面
   const getActivePage = () => {
@@ -51,6 +64,11 @@ export const ProjectLayout: React.FC = () => {
       fetchProject(Number(projectId));
     }
   }, [projectId, fetchProject]);
+
+  // 根据路由变化更新激活的菜单
+  useEffect(() => {
+    setActiveMenu(getActivePageFromPath(location.pathname));
+  }, [location.pathname]);
 
   // 处理返回
   const handleBack = () => {

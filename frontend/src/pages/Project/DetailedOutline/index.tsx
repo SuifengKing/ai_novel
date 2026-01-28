@@ -178,6 +178,11 @@ export default function DetailedOutline() {
                   await updateDetailedOutline(currentDetailedOutline.id, data);
                 }
                 toast.success('保存成功');
+                // 保存成功后自动返回列表
+                setActiveTab('list');
+                setCurrentDetailedOutline(null);
+                // 重新加载列表以获取最新数据
+                fetchDetailedOutlines(Number(projectId));
               } catch (error) {
                 toast.error('保存失败');
               }

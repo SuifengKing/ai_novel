@@ -18,6 +18,7 @@ interface OutlineState {
   createOutline: (projectId: number, data: Partial<Outline>) => Promise<Outline>;
   updateOutline: (id: number, data: Partial<Outline>) => Promise<void>;
   deleteOutline: (id: number) => Promise<void>;
+  activateOutline: (id: number) => Promise<void>;
   setCurrentOutline: (outline: Outline | null) => void;
   clearError: () => void;
 }
@@ -104,6 +105,27 @@ export const useOutlineStore = create<OutlineState>()(
             });
           } catch (error: unknown) {
             const errorMessage = error instanceof Error ? error.message : '删除大纲失败';
+            set({ error: errorMessage, loading: false });
+            throw error;
+          }
+        },
+
+        // 激活大纲
+        activateOutline: async (id: number) => {
+          set({ loading: true, error: null });
+          try {
+            const { outlineService } = await import('@/services/outlineService');
+            await outlineService.activateOutline(id);
+            // 更新列表中的激活状态
+            set({
+              outlines: get().outlines.map(o => ({
+                ...o,
+                is_active: o.id === id
+              })),
+              loading: false
+            });
+          } catch (error: unknown) {
+            const errorMessage = error instanceof Error ? error.message : '激活大纲失败';
             set({ error: errorMessage, loading: false });
             throw error;
           }

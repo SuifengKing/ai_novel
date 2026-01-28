@@ -211,6 +211,11 @@ export default function Character() {
                   await updateCharacter(currentCharacter.id, data);
                 }
                 toast.success('保存成功');
+                // 保存成功后自动返回列表
+                setActiveTab('list');
+                setCurrentCharacter(null);
+                // 重新加载列表以获取最新数据
+                fetchCharacters(Number(projectId));
               } catch (error) {
                 toast.error('保存失败');
               }

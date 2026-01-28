@@ -183,6 +183,11 @@ export default function Chapter() {
                   await updateChapter(currentChapter.id, data);
                 }
                 toast.success('保存成功');
+                // 保存成功后自动返回列表
+                setActiveTab('list');
+                setCurrentChapter(null);
+                // 重新加载列表以获取最新数据
+                fetchChapters(Number(projectId));
               } catch (error) {
                 toast.error('保存失败');
               }
