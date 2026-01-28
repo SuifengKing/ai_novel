@@ -154,12 +154,12 @@ class PromptBuilder:
 3.  **适配爽文节奏**：等级划分要细致，保证主角在前期（前50-100章）有频繁的晋升感。
 4.  **JSON输出**：最终输出必须是纯JSON格式，字段名必须与标题后的括号内的key完全一致。
 5.  **各模块格式**：各个字段的value要求是Markdown格式，但尽量不要有标题行。
+
+
+# Input (用户输入)
+【用户的提示信息】：{custom_prompt or '无'}
+
 """
-        
-        # 如果有自定义提示词，追加到基础提示词后
-        if custom_prompt:
-            prompt += f"\n\n# Custom Requirements (自定义要求)\n{custom_prompt}"
-        
         return prompt
     
     @staticmethod
@@ -299,6 +299,7 @@ class PromptBuilder:
 
 # Note (注意事项)
 **JSON输出**：最终输出必须是纯JSON字符串，不要包裹在Markdown代码块中，字段名必须与标题后的括号内的key完全一致。
+**各模块格式**：各个字段的value如果输出Markdown格式，尽量不要有标题行。
 
 ---
 
@@ -462,6 +463,9 @@ class PromptBuilder:
 ## 5. 补充说明
 - **爽点分布**：简述全书主要的爽点类型（如：探宝、升级、复仇）。
 - **创新点回顾**：重申本故事区别于同类题材的核心亮点。
+
+# Note (注意事项)
+**输出格式**：输出要求是Markdown格式，按上述要求分点输出，但尽量不要有标题行。
 
 # Input (用户输入)
 【用户的提示信息】：{custom_prompt}
@@ -633,6 +637,9 @@ class PromptBuilder:
 
 ---
 
+# Note (注意事项)
+**各模块格式**：输出Markdown格式，但尽量不要有标题行。
+
 # Input (用户输入)
 【用户的提示信息】：{custom_prompt if custom_prompt else '无'}
 """
@@ -752,7 +759,7 @@ class PromptBuilder:
 **说明**：了解后续走向有助于埋设伏笔，但**严禁**在本章提前透支后续剧情。
 
 # Task (任务)
-请根据【用户的提示信息】，结合上述背景和细纲，撰写**紧接在"近期章节摘要"之后的那一章**的完整正文。
+请根据【用户的提示信息】，结合上述背景和后续规划，撰写**【本章细纲】**对应的完整正文。
 
 # Constraints (创作约束)
 1.  **无缝衔接**：开篇第一段必须自然承接上一章的结尾（或情绪），确保时间和空间的连续性，不要生硬地开启新场景，除非细纲明确要求场景切换。
@@ -893,6 +900,9 @@ class PromptBuilder:
 - **场景演化**: 随着剧情发展,该场景可能发生的变化
 
 ---
+
+# Note (注意事项)
+**各模块格式**：各个字段的value可以是部分Markdown格式，但尽量不要有标题行。
 
 # Input (用户输入)
 【用户的提示信息】: {custom_prompt if custom_prompt else '无'}

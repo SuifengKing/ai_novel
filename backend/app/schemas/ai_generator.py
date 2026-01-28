@@ -13,19 +13,19 @@ from pydantic import BaseModel, Field, ConfigDict
 class InspirationGeneratorRequest(BaseModel):
     """
     灵感生成器请求模型
-    
+
     用于验证灵感生成器的请求参数
-    
+
     Attributes:
         api_config_id: AI配置ID，必填
-        input: 用户输入的想法或关键词，必填
+        custom_prompt: 自定义提示词（用户输入的想法或关键词），必填
         count: 需要生成的灵感数量，可选，默认为3
         model_name: 模型名称，可选，默认为gpt-3.5-turbo
     """
     model_config = ConfigDict(protected_namespaces=())
-    
+
     api_config_id: int = Field(..., description="AI配置ID")
-    input: str = Field(..., min_length=1, description="用户输入的想法或关键词")
+    custom_prompt: str = Field(..., min_length=1, description="自定义提示词（用户输入的想法或关键词）")
     count: int = Field(3, ge=1, le=10, description="需要生成的灵感数量")
     model_name: Optional[str] = Field("gpt-3.5-turbo", description="模型名称")
 

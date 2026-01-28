@@ -699,7 +699,7 @@ def generate_inspirations(
         content = AIService.generate_inspirations(
             db=db,
             api_config_id=request_data.api_config_id,
-            custom_prompt=request_data.input,
+            custom_prompt=request_data.custom_prompt,
             count=request_data.count,
             model_name=request_data.model_name or "gpt-3.5-turbo"
         )

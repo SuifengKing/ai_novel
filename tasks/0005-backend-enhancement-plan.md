@@ -17,6 +17,20 @@
 本文档旨在解决上述问题,完善后端技术方案。
 
 ### 1.3 修改记录
+- **2026-01-28**: AI调用记录表字段调整
+  - 移除 `user_input` 字段（实际未使用）
+  - 在 `status` 字段注释中添加 `parse_failed-解析失败` 状态
+  - 修改原因: 简化表结构，增加解析失败状态支持
+
+- **2026-01-28**: 灵感生成器参数命名统一
+  - 将 `input` 参数改为 `custom_prompt`
+  - 修改原因: 统一所有生成器的自定义提示词参数命名
+
+- **2026-01-28**: 场景生成器文档修正
+  - 更新服务端处理流程描述，将"返回生成的场景列表"改为"返回生成的场景对象"
+  - 简化场景结构化输出模型字段，将详细信息合并到 `description` 字段
+  - 修改原因: 文档与代码保持一致
+
 - **2026-01-27**: 章节生成器参数调整
   - 将 `detailed_outline_id` 参数改为 `chapter_number` 参数
   - 修改原因: 根据章节序号直接查询细纲更符合业务逻辑,简化前端调用
@@ -638,11 +652,11 @@ def _parse_scene_response(content: str) -> List[Dict[str, Any]]:
 2. 获取项目信息
 3. 获取激活的世界观
 4. 获取已有场景列表
-5. 构建提示词(包括项目信息、世界观、已有场景、用户输入、自定义提示词)
+5. 构建提示词(包括项目信息、世界观、已有场景、自定义提示词)
 6. 调用AI API
 7. 解析AI返回结果
 8. 记录AI调用记录
-9. 返回生成的场景列表
+9. 返回生成的场景对象
 
 ---
 
@@ -686,9 +700,8 @@ class AICallRecord(Base):
     # 调用信息
     call_type = Column(String(50), nullable=False, comment="调用类型")
     model_name = Column(String(100), nullable=False, comment="使用的模型名称")
-    
+
     # 输入输出
-    user_input = Column(Text, comment="用户输入内容（原始消息或提示词）")
     ai_response_raw = Column(Text, comment="AI返回的原始响应内容")
     prompt_used = Column(Text, comment="实际使用的完整提示词")
     
@@ -741,7 +754,6 @@ class AICallRecordResponse(BaseModel):
         project_id: 项目ID
         call_type: 调用类型
         model_name: 模型名称
-        user_input: 用户输入
         ai_response_raw: AI原始响应
         prompt_used: 使用的提示词
         status: 调用状态
@@ -757,7 +769,6 @@ class AICallRecordResponse(BaseModel):
     project_id: Optional[int] = Field(None, description="项目ID")
     call_type: str = Field(..., description="调用类型")
     model_name: str = Field(..., description="模型名称")
-    user_input: Optional[str] = Field(None, description="用户输入")
     ai_response_raw: Optional[str] = Field(None, description="AI原始响应")
     prompt_used: Optional[str] = Field(None, description="使用的提示词")
             status: str = Field(..., description="调用状态")
@@ -902,13 +913,12 @@ def create_ai_call_record(
 ) -> AICallRecord:
     """
     创建AI调用记录
-    
+
     Args:
         db: 数据库会话
         api_config_id: AI配置ID
         call_type: 调用类型
         model_name: 模型名称
-        user_input: 用户输入
         ai_response_raw: AI原始响应
         prompt_used: 使用的提示词
         status: 调用状态
@@ -918,7 +928,7 @@ def create_ai_call_record(
         total_tokens: 总共使用的token数量
         duration_ms: 调用耗时
         project_id: 项目ID
-        
+
     Returns:
         AICallRecord: 创建的记录对象
     """
@@ -1062,22 +1072,13 @@ class CharacterStructuredOutput(BaseModel):
 class SceneStructuredOutput(BaseModel):
     """
     场景结构化输出模型
-    
+
     用于定义场景生成的结构化输出格式
     """
     name: str = Field(..., description="场景名称")
     scene_type: str = Field(..., description="场景类型")
-    description: str = Field(..., description="场景描述")
-    geography: Optional[str] = Field(None, description="地理信息")
-    atmosphere: Optional[str] = Field(None, description="整体氛围")
-    architecture: Optional[str] = Field(None, description="建筑风格")
-    landmarks: Optional[str] = Field(None, description="标志性景观")
-    ecology: Optional[str] = Field(None, description="生态与规则")
-    resources: Optional[str] = Field(None, description="资源与产出")
-    plot_function: Optional[str] = Field(None, description="剧情功能")
-    crisis: Optional[str] = Field(None, description="潜在危机")
-    secret: Optional[str] = Field(None, description="隐藏秘密")
-    others: Optional[str] = Field(None, description="其他信息")
+    description: str = Field(..., description="场景描述（包含地理、氛围、建筑、生态、剧情功能、危机、秘密等所有详细信息，以Markdown格式存储）")
+    others: Optional[str] = Field(default="", description="其他信息（用于AI结构化输出的额外内容）")
 ```
 
 **修改AI服务方法** (`backend/app/services/ai_service.py`):
