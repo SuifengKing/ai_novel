@@ -1068,7 +1068,7 @@ def get_ai_call_records(
     total_pages = (total + page_size - 1) // page_size
 
     # 将SQLAlchemy模型列表转换为Pydantic模型列表
-    record_items = [AICallRecordResponse.model_validate(r) for r in records]
+    record_items = [AICallRecordResponse.model_validate(r.__dict__) for r in records]
 
     list_response = AICallRecordListResponse(
         items=record_items,
@@ -1095,5 +1095,5 @@ def get_ai_call_record(
     if not record:
         raise HTTPException(status_code=404, detail="记录不存在")
 
-    record_response = AICallRecordResponse.model_validate(record)
+    record_response = AICallRecordResponse.model_validate(record.__dict__)
     return success_response(data=record_response, message="获取成功", code=200)
