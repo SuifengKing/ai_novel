@@ -1,14 +1,9 @@
-import React, { useEffect, useCallback } from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
-import Placeholder from '@tiptap/extension-placeholder';
-import CharacterCount from '@tiptap/extension-character-count';
-import Toolbar from '../Toolbar';
+import React, { useEffect, useCallback, useState } from 'react';
+import Button from '@/components/common/Button';
 import './styles.css';
 
 /**
- * 章节编辑器组件
+ * 章节编辑器组件 - 纯文本模式
  */
 interface ChapterEditorProps {
   content: string;
@@ -23,38 +18,34 @@ export const ChapterEditor: React.FC<ChapterEditorProps> = ({
   onSave,
   readonly = false,
 }) => {
-  const [isFullscreen, setIsFullscreen] = React.useState(false);
-  const [isDarkMode, setIsDarkMode] = React.useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [textContent, setTextContent] = useState(content);
 
-  // 初始化编辑器
-  const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: {
-          levels: [1, 2, 3],
-        },
-      }),
-      Underline,
-      Placeholder.configure({
-        placeholder: '开始写作...',
-      }),
-      CharacterCount.configure({
-        limit: null, // 不限制字数
-      }),
-    ],
-    content,
-    editable: !readonly,
-    onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
-    },
-    editorProps: {
-      attributes: {
-        class: `prose prose-sm sm:prose lg:prose-lg xl:prose-2xl mx-auto focus:outline-none ${
-          isDarkMode ? 'dark' : ''
-        }`,
-      },
-    },
-  });
+  // 同步外部内容
+  useEffect(() => {
+    setTextContent(content);
+  }, [content]);
+
+  // 计算字数统计
+  const calculateStats = (text: string) => {
+    const chars = text.length;
+    const chinese = (text.match(/[\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef]/g) || []).length;
+    const english = (text.match(/[a-zA-Z]+/g) || []).length;
+    const paragraphs = text.split('\n').filter(p => p.trim()).length;
+    const lines = text.split('\n').length;
+
+    return { chars, chinese, english, paragraphs, lines };
+  };
+
+  const stats = calculateStats(textContent);
+
+  // 处理内容变化
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newContent = e.target.value;
+    setTextContent(newContent);
+    onChange(newContent);
+  };
 
   // 处理快捷键
   const handleKeyDown = useCallback(
@@ -91,10 +82,6 @@ export const ChapterEditor: React.FC<ChapterEditorProps> = ({
     setIsDarkMode(!isDarkMode);
   };
 
-  if (!editor) {
-    return null;
-  }
-
   return (
     <div
       className={`chapter-editor-wrapper ${isFullscreen ? 'fullscreen' : ''} ${
@@ -104,28 +91,56 @@ export const ChapterEditor: React.FC<ChapterEditorProps> = ({
       <div className="chapter-editor">
         {/* 工具栏 */}
         {!readonly && (
-          <Toolbar
-            editor={editor}
-            isFullscreen={isFullscreen}
-            isDarkMode={isDarkMode}
-            onToggleFullscreen={toggleFullscreen}
-            onToggleDarkMode={toggleDarkMode}
-          />
+          <div className="editor-toolbar">
+            <div className="toolbar-left">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleDarkMode}
+                title={isDarkMode ? '切换到明亮模式' : '切换到暗色模式'}
+              >
+                {isDarkMode ? '☀️' : '🌙'}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleFullscreen}
+                title={isFullscreen ? '退出全屏' : '全屏模式'}
+              >
+                {isFullscreen ? '⛶' : '⛶'}
+              </Button>
+            </div>
+            <div className="toolbar-right">
+              <span className="text-xs text-gray-500 dark:text-gray-400">
+                Ctrl+S 保存 | Esc 退出全屏
+              </span>
+            </div>
+          </div>
         )}
 
-        {/* 编辑器内容区 */}
-        <div className="editor-content">
-          <EditorContent editor={editor} />
+        {/* 写作区域 */}
+        <div className="writing-area-container">
+          <textarea
+            className="writing-area"
+            value={textContent}
+            onChange={handleChange}
+            readOnly={readonly}
+            placeholder="开始写作..."
+            disabled={readonly}
+          />
         </div>
 
         {/* 底部状态栏 */}
         <div className="editor-footer">
-          <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <span>字数: {editor.storage.characterCount.characters()}</span>
-            <span>字符数: {editor.storage.characterCount.words()}</span>
+          <div className="flex items-center gap-6 text-sm text-gray-500 dark:text-gray-400">
+            <span>总字数: <strong>{stats.chars}</strong></span>
+            <span>中文: <strong>{stats.chinese}</strong></span>
+            <span>英文: <strong>{stats.english}</strong></span>
+            <span>段落: <strong>{stats.paragraphs}</strong></span>
+            <span>行数: <strong>{stats.lines}</strong></span>
           </div>
           <div className="text-xs text-gray-400 dark:text-gray-500">
-            {readonly ? '只读模式' : 'Ctrl+S 保存 | Esc 退出全屏'}
+            {readonly ? '只读模式' : '纯文本模式'}
           </div>
         </div>
       </div>

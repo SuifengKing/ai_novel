@@ -22,11 +22,11 @@ export const ProjectLayout: React.FC = () => {
 
   // 根据路径获取激活的菜单项
   const getActivePageFromPath = (path: string) => {
+    if (path.includes('detailed-outline')) return 'detailed-outline';
     if (path.includes('worldview')) return 'worldview';
     if (path.includes('character')) return 'character';
     if (path.includes('scene')) return 'scene';
     if (path.includes('outline')) return 'outline';
-    if (path.includes('detailed-outline')) return 'detailed-outline';
     if (path.includes('chapter')) return 'chapter';
     if (path.includes('settings')) return 'project-settings';
     return 'basic-info';
@@ -37,11 +37,11 @@ export const ProjectLayout: React.FC = () => {
   // 根据当前路由确定激活的页面
   const getActivePage = () => {
     const path = location.pathname;
+    if (path.includes('detailed-outline')) return 'detailed-outline';
     if (path.includes('worldview')) return 'worldview';
     if (path.includes('character')) return 'character';
     if (path.includes('scene')) return 'scene';
     if (path.includes('outline')) return 'outline';
-    if (path.includes('detailed-outline')) return 'detailed-outline';
     if (path.includes('chapter')) return 'chapter';
     return 'basic-info';
   };

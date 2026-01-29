@@ -2,6 +2,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import 'highlight.js/styles/github-dark.css';
 import { useSceneStore } from '@/stores/sceneStore';
 import Button from '@/components/common/Button';
 import Card from '@/components/common/Card';
@@ -243,6 +247,9 @@ interface SceneEditorProps {
 
 function SceneEditor({ scene, isNew, onUpdate, onBack }: SceneEditorProps) {
   const [formData, setFormData] = useState(scene);
+  const [splitRatio, setSplitRatio] = useState(60); // 左侧编辑器占比
+  const [isDragging, setIsDragging] = useState(false);
+  const [isEditing, setIsEditing] = useState(isNew); // 是否处于编辑模式
 
   const handleChange = (field: string, value: any) => {
     setFormData({ ...formData, [field]: value });
@@ -250,61 +257,181 @@ function SceneEditor({ scene, isNew, onUpdate, onBack }: SceneEditorProps) {
 
   const handleSave = async () => {
     await onUpdate(formData);
+    setIsEditing(false); // 保存后切换到查看模式
   };
+
+  const handleEdit = () => {
+    setIsEditing(true);
+  };
+
+  // 拖拽分隔条处理
+  const handleMouseDown = () => {
+    setIsDragging(true);
+  };
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDragging) return;
+      const container = document.getElementById('split-container');
+      if (!container) return;
+      const containerRect = container.getBoundingClientRect();
+      const newLeftRatio = ((e.clientX - containerRect.left) / containerRect.width) * 100;
+      // 限制在30%-70%之间
+      setSplitRatio(Math.max(30, Math.min(70, newLeftRatio)));
+    };
+
+    const handleMouseUp = () => {
+      setIsDragging(false);
+    };
+
+    if (isDragging) {
+      document.addEventListener('mousemove', handleMouseMove);
+      document.addEventListener('mouseup', handleMouseUp);
+    }
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isDragging]);
+
+  // 计算字数统计
+  const calculateStats = (text: string | undefined) => {
+    if (!text) return { chars: 0, chinese: 0, english: 0 };
+    
+    const chars = text.length;
+    const chinese = (text.match(/[\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef]/g) || []).length;
+    const english = (text.match(/[a-zA-Z]+/g) || []).length;
+    
+    return { chars, chinese, english };
+  };
+
+  const stats = calculateStats(formData.description);
 
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
       {/* 头部 */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <Button onClick={handleSave}>
-          {isNew ? '创建并保存' : '保存'}
-        </Button>
+        {!isEditing && !isNew && (
+          <Button onClick={handleEdit} size="sm">编辑</Button>
+        )}
+        {isEditing && (
+          <Button onClick={handleSave} size="sm">
+            {isNew ? '创建并保存' : '保存'}
+          </Button>
+        )}
       </div>
 
-      {/* 表单 */}
-      <div className="flex-1 overflow-auto p-6">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      {/* 紧凑的表单区域 */}
+      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex-shrink-0">
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
               场景名称 <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              className={`w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white ${!isEditing ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : ''}`}
               value={formData.name}
               onChange={(e) => handleChange('name', e.target.value)}
               placeholder="请输入场景名称"
+              disabled={!isEditing}
             />
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
               场景类型
             </label>
             <input
               type="text"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+              className={`w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white ${!isEditing ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : ''}`}
               value={formData.scene_type}
               onChange={(e) => handleChange('scene_type', e.target.value)}
               placeholder="例如：室内、室外、战斗、对话等"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              场景描述
-            </label>
-            <textarea
-              className="w-full h-96 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-              value={formData.description}
-              onChange={(e) => handleChange('description', e.target.value)}
-              placeholder="详细描述场景的环境、氛围、细节等..."
+              disabled={!isEditing}
             />
           </div>
         </div>
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1 overflow-hidden">
+        {/* 编辑模式:左右分栏 */}
+        {isEditing && (
+          <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden flex-1" id="split-container">
+            {/* 左侧编辑器 */}
+            <div
+              className="flex flex-col bg-white dark:bg-gray-900 flex-shrink-0"
+              style={{ width: `${splitRatio}%` }}
+            >
+              <div className="px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center flex-shrink-0">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">编辑</span>
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  字符: {stats.chars} | 中文: {stats.chinese} | 英文: {stats.english}
+                </span>
+              </div>
+              <textarea
+                className="flex-1 w-full p-4 resize-none focus:outline-none font-mono text-sm leading-relaxed dark:bg-gray-900 dark:text-white"
+                value={formData.description || ''}
+                onChange={(e) => handleChange('description', e.target.value)}
+                placeholder="详细描述场景的环境、氛围、细节等...支持Markdown格式"
+              />
+            </div>
+
+            {/* 可拖拽分隔条 */}
+            <div
+              className="w-1 bg-gray-200 dark:bg-gray-700 cursor-col-resize hover:bg-blue-400 dark:hover:bg-blue-600 transition-colors flex items-center justify-center flex-shrink-0"
+              onMouseDown={handleMouseDown}
+            >
+              <div className="w-0.5 h-8 bg-gray-400 dark:bg-gray-500 rounded" />
+            </div>
+
+            {/* 右侧预览 */}
+            <div
+              className="flex flex-col bg-white dark:bg-gray-800 overflow-auto flex-shrink-0"
+              style={{ width: `${100 - splitRatio}%` }}
+            >
+              <div className="px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">预览</span>
+              </div>
+              <div className="flex-1 p-4 overflow-auto prose prose-sm dark:prose-invert max-w-none">
+                {formData.description ? (
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[rehypeHighlight]}
+                  >
+                    {formData.description}
+                  </ReactMarkdown>
+                ) : (
+                  <div className="text-gray-400 dark:text-gray-500 text-sm">
+                    输入内容后将在此处显示预览...
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 查看模式:只显示预览 */}
+        {!isEditing && (
+          <div className="flex-1 p-6 overflow-auto prose prose-lg dark:prose-invert max-w-none">
+            {formData.description ? (
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[rehypeHighlight]}
+              >
+                {formData.description}
+              </ReactMarkdown>
+            ) : (
+              <div className="text-gray-400 dark:text-gray-500 text-center py-16">
+                暂无描述，点击右上角"编辑"按钮添加内容
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

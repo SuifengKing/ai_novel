@@ -1,6 +1,46 @@
-# AI小说创作工具后端 - 任务状态
+# AI小说创作工具 - 任务状态
 
-## 已完成任务
+## 修改记录
+
+### 2026-01-29 前端编辑器优化和Markdown支持
+
+**主要更新：**
+1. ✅ 角色关系字段优化 - 从JSON格式改为Any类型，支持智能解析
+2. ✅ 世界观新增others字段 - 支持Markdown显示
+3. ✅ 场景、大纲、细纲页面添加Markdown编辑器
+4. ✅ 实现查看/编辑模式切换功能
+5. ✅ 优化页面布局和空间利用率
+6. ✅ 修复左侧菜单高亮问题
+7. ✅ 章节编辑器重构 - 从TipTap富文本改为纯文本编辑器
+8. ✅ 添加实时字数统计功能
+9. ✅ 修复章节选择器上一章/下一章按钮功能
+
+**技术栈：**
+- React 18+ with TypeScript
+- React Markdown (react-markdown) - Markdown渲染
+- remark-gfm - GitHub Flavored Markdown支持
+- rehype-highlight - 代码语法高亮
+- Tailwind CSS - 样式
+- Zustand - 状态管理
+
+**修改文件：**
+- frontend/src/types/character.ts
+- frontend/src/types/worldview.ts
+- frontend/src/pages/Project/Character/index.tsx
+- frontend/src/pages/Project/Worldview/index.tsx
+- frontend/src/pages/Project/Scene/index.tsx
+- frontend/src/pages/Project/Outline/index.tsx
+- frontend/src/pages/Project/DetailedOutline/index.tsx
+- frontend/src/pages/Project/index.tsx
+- frontend/src/components/features/chapter/ChapterEditor/index.tsx
+- frontend/src/components/features/chapter/ChapterEditor/styles.css
+- frontend/src/components/features/chapter/ChapterSelector/index.tsx
+- frontend/src/components/features/chapter/ChapterEditorWrapper/index.tsx
+- frontend/src/styles/globals.css
+
+---
+
+## 后端任务状态
 
 ### 1.0 项目初始化和基础架构搭建 ✅
 - [x] 1.1 创建项目目录结构
@@ -150,9 +190,55 @@
 - [x] 14.6 运行完整测试套件
 - [x] 14.7 代码质量检查
 
+---
+
+## 前端任务状态
+
+### 1.0 基础架构搭建 ✅
+- [x] 1.1 创建React + TypeScript项目
+- [x] 1.2 配置Vite构建工具
+- [x] 1.3 配置Tailwind CSS样式框架
+- [x] 1.4 配置React Router路由
+- [x] 1.5 配置Zustand状态管理
+- [x] 1.6 创建通用组件库
+- [x] 1.7 创建页面布局组件
+
+### 2.0 核心页面开发 ✅
+- [x] 2.1 项目列表页
+- [x] 2.2 项目详情页
+- [x] 2.3 基础信息管理页
+- [x] 2.4 世界观管理页
+- [x] 2.5 角色管理页
+- [x] 2.6 场景管理页
+- [x] 2.7 大纲管理页
+- [x] 2.8 细纲管理页
+- [x] 2.9 章节管理页
+- [x] 2.10 AI对话页
+
+### 3.0 编辑器功能开发 ✅
+- [x] 3.1 角色关系编辑器（支持智能JSON解析）
+- [x] 3.2 世界观Markdown编辑器（支持多标签页）
+- [x] 3.3 场景Markdown编辑器（左右分栏）
+- [x] 3.4 大纲Markdown编辑器（左右分栏）
+- [x] 3.5 细纲Markdown编辑器（左右分栏）
+- [x] 3.6 章节纯文本编辑器（优雅的写作体验）
+- [x] 3.7 查看和编辑模式切换
+- [x] 3.8 实时字数统计
+- [x] 3.9 可拖拽的分隔条
+
+### 4.0 交互优化 ✅
+- [x] 4.1 优化页面布局和空间利用率
+- [x] 4.2 修复左侧菜单高亮问题
+- [x] 4.3 优化章节选择器布局和功能
+- [x] 4.4 添加暗色模式支持
+- [x] 4.5 添加全屏模式支持
+- [x] 4.6 添加快捷键支持（Ctrl+S保存，Esc退出全屏）
+
+---
+
 ## 项目总结
 
-### 已完成功能
+### 后端已完成功能
 
 1. **完整的后端架构**
    - FastAPI应用框架
@@ -184,11 +270,28 @@
    - 分页和排序
    - 详细的中文注释
 
-5. **文档和测试**
-   - README文档
-   - API文档（Swagger UI）
-   - 单元测试框架
-   - 测试fixtures
+### 前端已完成功能
+
+1. **完整的前端架构**
+   - React 18 + TypeScript
+   - Vite构建工具
+   - Tailwind CSS样式
+   - Zustand状态管理
+   - React Router路由
+
+2. **核心编辑功能**
+   - Markdown编辑器（场景、大纲、细纲）
+   - 纯文本编辑器（章节）
+   - 左右分栏实时预览
+   - 查看和编辑模式切换
+   - 实时字数统计
+
+3. **交互优化**
+   - 响应式布局
+   - 暗色模式支持
+   - 全屏模式支持
+   - 快捷键支持
+   - 章节快速切换
 
 ### 待完善功能
 
@@ -215,19 +318,27 @@
 
 ## 使用说明
 
-### 启动服务
+### 启动后端服务
 
 ```bash
 cd backend
 python -m app.main
 ```
 
-### 访问API文档
+### 启动前端服务
 
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+```bash
+cd frontend
+npm run dev
+```
 
-### 运行测试
+### 访问应用
+
+- 前端应用: http://localhost:5173
+- 后端API文档: http://localhost:8000/docs
+- 后端ReDoc: http://localhost:8000/redoc
+
+### 运行后端测试
 
 ```bash
 cd backend
@@ -241,6 +352,8 @@ pytest tests/
 3. 所有代码都有详细的中文注释
 4. 支持软删除功能
 5. 支持版本管理（世界观、场景、角色、细纲、章节）
+6. 前端使用Markdown编辑器，便于内容格式化和导出
+7. 章节使用纯文本编辑器，提供沉浸式写作体验
 
 ## 下一步工作
 

@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useCharacterStore } from '@/stores/characterStore';
@@ -69,7 +68,7 @@ export default function Character() {
       background_story: '',
       abilities: '',
       growth_arc: '',
-      relationships: {},
+      relationships: undefined,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
@@ -361,16 +360,68 @@ function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditor
             </label>
             <textarea
               className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white font-mono text-sm"
-              value={JSON.stringify(formData.relationships, null, 2)}
+              value={typeof formData.relationships === 'string' ? formData.relationships : JSON.stringify(formData.relationships, null, 2)}
               onChange={(e) => {
+                const value = e.target.value;
                 try {
-                  handleChange('relationships', JSON.parse(e.target.value));
+                  // 尝试解析为JSON对象
+                  const parsed = JSON.parse(value);
+                  handleChange('relationships', parsed);
                 } catch {
-                  // 忽略JSON解析错误
+                  // 解析失败,作为字符串处理
+                  handleChange('relationships', value);
                 }
               }}
-              placeholder='{"朋友": ["角色A", "角色B"], "敌人": ["角色C"]}'
+              placeholder={`[
+  {
+    "target": "关联对象姓名",
+    "relation": "关系类型（如：宿敌、青梅竹马）",
+    "attitude": "当前态度（如：嫉恨、暗慕）",
+    "trend": "关系走向",
+    "dynamic_description": "互动模式简述"
+  }
+]`}
             />
+            {/* 可视化预览区域 */}
+            {formData.relationships && typeof formData.relationships === 'object' && (
+              <div className="mt-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">关系预览:</p>
+                <div className="space-y-2">
+                  {Array.isArray(formData.relationships) ? (
+                    // 如果是数组格式(后端AI生成的标准格式)
+                    formData.relationships.map((rel: any, idx: number) => (
+                      <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                        <div className="flex items-start gap-2 mb-2">
+                          <span className="inline-block px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded dark:bg-purple-900 dark:text-purple-200 whitespace-nowrap">
+                            {rel.target || '未知对象'}
+                          </span>
+                          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            {rel.relation || '未知关系'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-1 text-xs text-gray-600 dark:text-gray-400">
+                          <div><span className="font-medium">态度:</span> {rel.attitude || '未设置'}</div>
+                          <div><span className="font-medium">走向:</span> {rel.trend || '未设置'}</div>
+                          <div><span className="font-medium">互动:</span> {rel.dynamic_description || '未设置'}</div>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    // 如果是对象格式(旧格式或自定义格式)
+                    Object.entries(formData.relationships).map(([key, value]) => (
+                      <div key={key} className="flex items-start gap-2">
+                        <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded dark:bg-blue-900 dark:text-blue-200 whitespace-nowrap">
+                          {key}
+                        </span>
+                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                          {Array.isArray(value) ? value.join(', ') : String(value)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

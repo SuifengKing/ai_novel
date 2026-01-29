@@ -81,48 +81,46 @@ export const ChapterEditorWrapper: React.FC<ChapterEditorWrapperProps> = ({
   return (
     <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
       {/* 头部 */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center gap-4">
-          <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-            ← 返回列表
-          </Button>
-          <div className="flex items-center gap-2">
-            <ChapterSelector
-              chapters={chapters}
-              currentChapterId={chapter.id}
-              onSelectChapter={onSelectChapter}
-            />
-          </div>
+      <div className="flex items-center gap-6 px-8 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-shrink-0">
+        <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white flex-shrink-0">
+          ← 返回列表
+        </Button>
+        
+        {/* 居中的章节选择器 */}
+        <div className="flex-1 flex justify-center">
+          <ChapterSelector
+            chapters={chapters}
+            currentChapterId={chapter.id}
+            onSelectChapter={onSelectChapter}
+          />
         </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? '保存中...' : (isNew ? '创建并保存' : '保存')}
-          </Button>
-        </div>
+
+        <Button onClick={handleSave} disabled={isSaving} className="flex-shrink-0">
+          {isSaving ? '保存中...' : (isNew ? '创建并保存' : '保存')}
+        </Button>
       </div>
 
-      {/* 章节信息 */}
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
-        <div className="max-w-4xl mx-auto space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      {/* 章节信息 - 紧凑布局 */}
+      <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex-shrink-0">
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
               章节标题
             </label>
             <input
               type="text"
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+              className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
               value={formData.title}
               onChange={handleTitleChange}
               placeholder="请输入章节标题"
             />
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <div className="flex-1">
+            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
               关联细纲
             </label>
             <select
-              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+              className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
               value={formData.detailed_outline_id || ''}
               onChange={handleDetailedOutlineChange}
             >

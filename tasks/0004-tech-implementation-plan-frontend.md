@@ -1,5 +1,20 @@
 # AI小说创作工具前端 - 技术方案实现文档
 
+## 文档更新记录
+
+### 2026-01-29 - 编辑器优化和Markdown支持
+- 角色关系字段优化 - 支持智能JSON解析
+- 世界观新增others字段 - 支持Markdown显示
+- 场景、大纲、细纲添加Markdown编辑器
+- 章节编辑器重构 - 从TipTap改为纯文本编辑器
+- 实现查看和编辑模式切换
+- 优化页面布局和空间利用率
+- 修复左侧菜单高亮问题
+- 添加实时字数统计功能
+- 修复章节选择器功能
+
+---
+
 ## 1. 文档概述
 
 ### 1.1 文档目的
@@ -13,7 +28,7 @@
 - **样式方案**: Tailwind CSS
 - **图标库**: Lucide Icons
 - **富文本编辑器**: Tiptap（基于ProseMirror）
-- **Markdown支持**: remark / marked
+- **Markdown支持**: react-markdown、remark-gfm、rehype-highlight
 - **数据可视化**: Recharts、D3.js
 - **HTTP客户端**: Axios
 - **表单处理**: React Hook Form
@@ -354,22 +369,24 @@ Worldview/
 ├── index.tsx              # 主组件
 ├── WorldviewList.tsx      # 世界观列表
 ├── WorldviewEditor.tsx    # 世界观编辑器
-├── VersionSwitcher.tsx    # 版本切换器
 ├── TabView.tsx            # 标签页视图
-│   ├── EraBackground.tsx
-│   ├── Geography.tsx
-│   ├── SocialStructure.tsx
-│   ├── CultureCustoms.tsx
-│   └── InternalRules.tsx
+│   ├── EraBackground.tsx   # 时代背景
+│   ├── Geography.tsx       # 地理环境
+│   ├── SocialStructure.tsx # 社会结构
+│   ├── CultureCustoms.tsx  # 文化风俗
+│   ├── InternalRules.tsx   # 内部逻辑规则
+│   └── Others.tsx          # 其他信息（新增）
 └── AIGenerateButton.tsx   # AI生成按钮
 ```
 
 **实现要点**:
 1. 使用标签页（Tabs）展示不同维度
-2. 富文本编辑器（Tiptap）编辑内容
-3. 版本切换功能
-4. AI生成世界观（调用后端API）
-5. 实时保存
+2. Markdown编辑器（左右分栏）编辑内容
+3. 新增"其他信息"标签页
+4. 版本切换功能
+5. AI生成世界观（调用后端API）
+6. 实时保存
+7. 查看和编辑模式切换
 
 **版本管理**:
 ```typescript
@@ -408,10 +425,13 @@ Character/
 
 **实现要点**:
 1. 角色卡片列表展示
-2. 人物关系网络可视化（D3.js力导向图）
-3. 角色搜索和筛选
-4. AI生成角色档案
-5. 角色导出（Markdown、JSON）
+2. 角色关系字段优化：使用Any类型，支持灵活格式
+3. 智能JSON解析：尝试解析，失败则作为纯文本
+4. 关系预览：支持数组格式（后端标准）和对象格式
+5. 人物关系网络可视化（D3.js力导向图）
+6. 角色搜索和筛选
+7. AI生成角色档案
+8. 角色导出（Markdown、JSON）
 
 **人物关系网络实现**:
 ```typescript
@@ -468,10 +488,14 @@ Scene/
 
 **实现要点**:
 1. 场景卡片列表展示
-2. 场景分类管理
-3. 场景图片上传（使用react-dropzone）
-4. AI生成场景描述
-5. 场景预览（缩略图悬停放大）
+2. 场景描述使用Markdown编辑器（左右分栏）
+3. 查看和编辑模式切换
+4. 实时字数统计
+5. 可拖拽的分隔条
+6. 场景分类管理
+7. 场景图片上传（使用react-dropzone）
+8. AI生成场景描述
+9. 场景预览（缩略图悬停放大）
 
 ### 3.5 大纲管理功能
 
@@ -479,19 +503,18 @@ Scene/
 ```
 Outline/
 ├── index.tsx              # 主组件
+├── OutlineList.tsx        # 大纲列表
 ├── OutlineEditor.tsx      # 大纲编辑器
-├── TreeView.tsx           # 树状视图
-├── TreeNode.tsx           # 树节点
-├── VersionSwitcher.tsx    # 版本切换器
 └── AIGenerateButton.tsx   # AI生成按钮
 ```
 
 **实现要点**:
-1. 树状视图展示大纲结构
-2. 支持拖拽调整章节顺序（使用@dnd-kit/core）
-3. 支持章节添加、删除、编辑
-4. AI生成大纲
-5. 版本对比功能
+1. 大纲内容使用Markdown编辑器（左右分栏）
+2. 查看和编辑模式切换
+3. 实时字数统计
+4. 可拖拽的分隔条
+5. 占满整个宽度（max-w-none）
+6. AI生成大纲
 
 **树状视图实现**:
 ```typescript
@@ -521,17 +544,19 @@ export const TreeView: React.FC<{ nodes: OutlineNode[] }> = ({ nodes }) => {
 ```
 DetailedOutline/
 ├── index.tsx              # 主组件
-├── ChapterSelector.tsx    # 章节选择器
 ├── DetailedOutlineEditor.tsx # 细纲编辑器
-├── ProgressBar.tsx        # 进度条
 └── AIGenerateButton.tsx   # AI生成按钮
 ```
 
 **实现要点**:
-1. 章节选择器（下拉或列表）
-2. 显示章节进度（已完成/总章节数）
-3. AI生成细纲
-4. 细纲导出
+1. 细纲内容使用Markdown编辑器（左右分栏）
+2. 查看和编辑模式切换
+3. 实时字数统计
+4. 可拖拽的分隔条
+5. 表单字段紧凑布局（关联大纲、章节编号并排）
+6. 卡片分组布局
+7. AI生成细纲
+8. 细纲导出
 
 ### 3.7 章节管理功能
 
@@ -540,65 +565,40 @@ DetailedOutline/
 Chapter/
 ├── index.tsx              # 主组件
 ├── ChapterSelector.tsx    # 章节选择器
-├── ChapterEditor.tsx      # 章节编辑器（Tiptap）
-├── Toolbar.tsx            # 工具栏
+├── ChapterEditor.tsx      # 章节编辑器（纯文本）
+├── ChapterEditorWrapper.tsx # 编辑器包装组件
 ├── WordCount.tsx          # 字数统计
-├── WritingTime.tsx        # 写作时间统计
 ├── AIGenerateButton.tsx   # AI生成按钮
-├── AIPolishButton.tsx     # AI润色按钮
-└── ComparisonView.tsx     # 对比视图
+└── AIPolishButton.tsx     # AI润色按钮
 ```
 
 **实现要点**:
-1. 富文本编辑器（Tiptap）支持Markdown
-2. 工具栏：加粗、斜体、标题、列表等
-3. 实时预览
-4. 全屏模式
-5. 夜间模式
+1. 纯文本编辑器（原生textarea），专注写作体验
+2. 优雅的衬线字体和纸张背景
+3. 实时字数统计（总字数、中文、英文、段落、行数）
+4. 暗色/明亮模式切换
+5. 全屏模式
 6. AI生成章节（流式输出）
 7. AI润色（对比视图）
 8. 自动保存（30秒或离开页面时）
-9. 快捷键支持（Ctrl+S保存、Ctrl+Z撤销等）
+9. 快捷键支持（Ctrl+S保存、Esc退出全屏）
 
-**Tiptap编辑器配置**:
+**设计特点**:
+- 衬线字体：Georgia、宋体等，像纸质书
+- 行高1.8，阅读舒适
+- 暖色背景(#faf9f7)，护眼舒适
+- 首行缩进2字符，符合中文排版习惯
+- 居中布局，最大宽度1000px
+
+**字数统计**:
 ```typescript
-// components/features/chapter/ChapterEditor.tsx
-import { useEditor, EditorContent } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
-import Placeholder from '@tiptap/extension-placeholder';
-import Collaboration from '@tiptap/extension-collaboration';
-
-export const ChapterEditor: React.FC<{ content: string; onChange: (content: string) => void }> = ({
-  content,
-  onChange,
-}) => {
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Placeholder.configure({
-        placeholder: '开始写作...',
-      }),
-      // 其他扩展...
-    ],
-    content,
-    onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
-    },
-    editorProps: {
-      attributes: {
-        class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl mx-auto focus:outline-none',
-      },
-    },
-  });
-  
-  if (!editor) return null;
-  
-  return (
-    <div className="chapter-editor">
-      <Toolbar editor={editor} />
-      <EditorContent editor={editor} />
-    </div>
-  );
+const calculateStats = (text: string) => {
+  const chars = text.length;
+  const chinese = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const english = (text.match(/[a-zA-Z]+/g) || []).length;
+  const paragraphs = text.split('\n\n').length;
+  const lines = text.split('\n').length;
+  return { chars, chinese, english, paragraphs, lines };
 };
 ```
 

@@ -12,7 +12,7 @@ export interface Character {
   background_story?: string;
   abilities?: string;
   growth_arc?: string;
-  relationships?: Record<string, string[]>;
+  relationships?: any;
   created_at: string;
   updated_at: string;
 }
@@ -28,7 +28,7 @@ export interface CreateCharacterData {
   background_story?: string;
   abilities?: string;
   growth_arc?: string;
-  relationships?: Record<string, string[]>;
+  relationships?: any;
 }
 
 /**
@@ -42,5 +42,5 @@ export interface UpdateCharacterData {
   background_story?: string;
   abilities?: string;
   growth_arc?: string;
-  relationships?: Record<string, string[]>;
+  relationships?: any;
 }

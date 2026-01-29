@@ -10,6 +10,7 @@ export interface Worldview {
   social_structure: string;
   culture_customs: string;
   internal_rules: string;
+  others?: string;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -24,6 +25,7 @@ export interface CreateWorldviewData {
   social_structure?: string;
   culture_customs?: string;
   internal_rules?: string;
+  others?: string;
   is_active?: boolean;
 }
 
@@ -36,5 +38,6 @@ export interface UpdateWorldviewData {
   social_structure?: string;
   culture_customs?: string;
   internal_rules?: string;
+  others?: string;
   is_active?: boolean;
 }
