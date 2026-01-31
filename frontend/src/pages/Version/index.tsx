@@ -6,11 +6,10 @@ import { Loading } from '@/components/common/Loading';
 import { VersionList, type Version } from '@/components/features/version/VersionList';
 import { ContentViewer } from '@/components/features/version/ContentViewer';
 import { DiffViewer } from '@/components/features/version/DiffViewer';
-import { RestoreButton } from '@/components/features/version/RestoreButton';
 import toast from '@/utils/toast';
 
 /**
- * ÀúÊ·°æ±¾Ò³Ãæ
+ * å†å²ç‰ˆæœ¬é¡µé¢
  */
 export default function Version() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -19,34 +18,33 @@ export default function Version() {
   const [compareVersion, setCompareVersion] = useState<Version | null>(null);
   const [viewMode, setViewMode] = useState<'list' | 'content' | 'compare'>('list');
   const [isLoading, setIsLoading] = useState(true);
-  const [isRestoring, setIsRestoring] = useState(false);
 
-  // Ä£Äâ¼ÓÔØ°æ±¾Êı¾İ
+  // æ¨¡æ‹ŸåŠ è½½ç‰ˆæœ¬æ•°æ®
   useEffect(() => {
     const mockVersions: Version[] = [
       {
         id: 1,
         version: 1,
         created_at: '2026-01-18T10:00:00Z',
-        created_by: 'ÕÅÈı',
-        note: '³õÊ¼°æ±¾',
-        content: 'ÕâÊÇµÚÒ»ÕÂµÄ³õÊ¼ÄÚÈİ...',
+        created_by: 'å¼ ä¸‰',
+        note: 'åˆå§‹ç‰ˆæœ¬',
+        content: 'è¿™æ˜¯ç¬¬ä¸€å¼ åˆå§‹å¤§çº²...',
       },
       {
         id: 2,
         version: 2,
         created_at: '2026-01-18T14:30:00Z',
-        created_by: 'ÕÅÈı',
-        note: 'Ìí¼ÓÁË½ÇÉ«½éÉÜ',
-        content: 'ÕâÊÇµÚÒ»ÕÂµÄ³õÊ¼ÄÚÈİ...\n\n½ÇÉ«½éÉÜ£º\nÁÖ·²ÊÇÒ»¸öÆÕÍ¨µÄÉ½´åÉÙÄê...',
+        created_by: 'å¼ ä¸‰',
+        note: 'å¢åŠ äº†è§’è‰²è®¾å®š',
+        content: 'è¿™æ˜¯ç¬¬ä¸€å¼ åˆå§‹å¤§çº²...\n\nè§’è‰²ä»‹ç»ï¼š\nä¸»è§’æ˜¯ä¸€ä¸ªæ¥è‡ªæ™®é€šå±±æ‘çš„...',
       },
       {
         id: 3,
         version: 3,
         created_at: '2026-01-18T18:00:00Z',
-        created_by: 'ÕÅÈı',
-        note: 'ÍêÉÆÁËÊÀ½ç¹ÛÉè¶¨',
-        content: 'ÕâÊÇµÚÒ»ÕÂµÄ³õÊ¼ÄÚÈİ...\n\n½ÇÉ«½éÉÜ£º\nÁÖ·²ÊÇÒ»¸öÆÕÍ¨µÄÉ½´åÉÙÄê...\n\nÊÀ½ç¹Û£º\nÕâÊÇÒ»¸öĞŞÏÉÊÀ½ç...',
+        created_by: 'å¼ ä¸‰',
+        note: 'å®Œå–„äº†ä¸–ç•Œè§‚è®¾å®š',
+        content: 'è¿™æ˜¯ç¬¬ä¸€å¼ åˆå§‹å¤§çº²...\n\nè§’è‰²ä»‹ç»ï¼š\nä¸»è§’æ˜¯ä¸€ä¸ªæ¥è‡ªæ™®é€šå±±æ‘çš„...\n\nä¸–ç•Œè§‚ï¼š\nè¿™æ˜¯ä¸€ä¸ªå……æ»¡é­”åŠ›çš„ä¸–ç•Œ...',
       },
     ];
     
@@ -57,19 +55,6 @@ export default function Version() {
   const handleVersionSelect = (version: Version) => {
     setSelectedVersion(version);
     setViewMode('content');
-  };
-
-  const handleVersionRestore = async (versionId: number) => {
-    setIsRestoring(true);
-    try {
-      // TODO: µ÷ÓÃAPI»Ö¸´°æ±¾
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      toast.success('°æ±¾»Ö¸´³É¹¦');
-    } catch {
-      toast.error('°æ±¾»Ö¸´Ê§°Ü');
-    } finally {
-      setIsRestoring(false);
-    }
   };
 
   const handleCompare = () => {
@@ -95,37 +80,34 @@ export default function Version() {
   return (
     <div className='h-full flex flex-col p-6'>
       <h1 className='text-2xl font-bold text-gray-900 dark:text-white mb-6'>
-        ÀúÊ·°æ±¾
+        å†å²ç‰ˆæœ¬
       </h1>
 
       {viewMode === 'list' && (
         <div className='flex gap-6 flex-1 overflow-auto'>
-          {/* °æ±¾ÁĞ±í */}
+          {/* ç‰ˆæœ¬åˆ—è¡¨ */}
           <div className='w-96'>
             <VersionList
               versions={versions}
               currentVersionId={versions[versions.length - 1]?.id || 0}
               onVersionSelect={handleVersionSelect}
-              onVersionRestore={handleVersionRestore}
             />
           </div>
 
-          {/* ËµÃ÷ĞÅÏ¢ */}
+          {/* è¯´æ˜ä¿¡æ¯ */}
           <div className='flex-1'>
             <Card className='h-full flex items-center justify-center'>
               <div className='text-center'>
-                <div className='text-6xl mb-4'>??</div>
+                <div className='text-6xl mb-4'>ğŸ“œ</div>
                 <h3 className='text-xl font-semibold text-gray-900 dark:text-white mb-2'>
-                  °æ±¾ÀúÊ·¹ÜÀí
+                  ç‰ˆæœ¬å†å²è®°å½•
                 </h3>
                 <p className='text-gray-600 dark:text-gray-400 mb-6'>
-                  ²é¿´ºÍ»Ö¸´ÀúÊ·°æ±¾£¬¶Ô±È²»Í¬°æ±¾Ö®¼äµÄ²îÒì
+                  æŸ¥çœ‹å’Œå¯¹æ¯”å†å²ç‰ˆæœ¬ä¹‹é—´çš„å·®å¼‚
                 </p>
                 <div className='space-y-2 text-sm text-gray-500 dark:text-gray-400'>
-                  <p>?? ²é¿´°æ±¾ÄÚÈİ</p>
-                  <p>?? ¶Ô±È°æ±¾²îÒì</p>
-                  <p>?? »Ö¸´ÀúÊ·°æ±¾</p>
-                  <p>?? °æ±¾Í³¼ÆĞÅÏ¢</p>
+                  <p>â€¢ æŸ¥çœ‹ç‰ˆæœ¬è¯¦æƒ…</p>
+                  <p>â€¢ å¯¹æ¯”ç‰ˆæœ¬å·®å¼‚</p>
                 </div>
               </div>
             </Card>
@@ -135,56 +117,48 @@ export default function Version() {
 
       {viewMode === 'content' && selectedVersion && (
         <div className='flex gap-6 flex-1 overflow-auto'>
-          {/* °æ±¾ÁĞ±í */}
+          {/* ç‰ˆæœ¬åˆ—è¡¨ */}
           <div className='w-96'>
             <VersionList
               versions={versions}
               currentVersionId={versions[versions.length - 1]?.id || 0}
               onVersionSelect={handleVersionSelect}
-              onVersionRestore={handleVersionRestore}
             />
           </div>
 
-          {/* ÄÚÈİ²é¿´ */}
+          {/* å†…å®¹æŸ¥çœ‹ */}
           <div className='flex-1 flex flex-col gap-4'>
             <div className='flex items-center gap-2'>
               <Button variant='text' onClick={handleBack}>
-                ¡û ·µ»Ø
+                â† è¿”å›
               </Button>
             </div>
             
             <ContentViewer version={selectedVersion} />
-            
-            <RestoreButton
-              onRestore={() => handleVersionRestore(selectedVersion.id)}
-              isRestoring={isRestoring}
-              disabled={selectedVersion.id === versions[versions.length - 1]?.id}
-            />
           </div>
         </div>
       )}
 
       {viewMode === 'compare' && selectedVersion && compareVersion && (
         <div className='flex gap-6 flex-1 overflow-auto'>
-          {/* °æ±¾ÁĞ±í */}
+          {/* ç‰ˆæœ¬åˆ—è¡¨ */}
           <div className='w-96'>
             <VersionList
               versions={versions}
               currentVersionId={versions[versions.length - 1]?.id || 0}
               onVersionSelect={handleVersionSelect}
-              onVersionRestore={handleVersionRestore}
             />
           </div>
 
-          {/* ¶Ô±ÈÊÓÍ¼ */}
+          {/* å¯¹æ¯”è§†å›¾ */}
           <div className='flex-1 flex flex-col gap-4'>
             <div className='flex items-center justify-between'>
               <div className='flex items-center gap-2'>
                 <Button variant='text' onClick={handleBack}>
-                  ¡û ·µ»Ø
+                  â† è¿”å›
                 </Button>
                 <span className='text-sm text-gray-600 dark:text-gray-400'>
-                  ¶Ô±È: v{selectedVersion.version} vs v{compareVersion.version}
+                  å¯¹æ¯”: v{selectedVersion.version} vs v{compareVersion.version}
                 </span>
               </div>
             </div>

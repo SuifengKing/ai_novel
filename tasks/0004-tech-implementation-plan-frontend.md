@@ -2,6 +2,18 @@
 
 ## 文档更新记录
 
+### 2026-01-31 - UI现代化设计优化
+- **Header组件优化**：添加渐变背景（`bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600`）和玻璃拟态效果（`backdrop-blur-md`）
+- **Sidebar组件优化**：菜单项添加现代化样式，悬停时有渐变边框和动画效果，激活状态更加突出
+- **首页优化**：添加渐变背景，项目卡片使用玻璃拟态效果，悬停时有阴影和缩放动画
+- **基础信息页优化**：统计卡片使用渐变背景和玻璃拟态，表单输入框添加现代化样式
+- **世界观/角色/场景页优化**：列表卡片统一使用现代化设计，包括渐变背景、玻璃拟态、悬停动画和阴影效果
+- **统一设计语言**：
+  - 主色调：蓝紫渐变（`from-blue-500 to-purple-500`）
+  - 卡片样式：`bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-0 shadow-lg`
+  - 悬停效果：`hover:shadow-2xl hover:shadow-blue-500/25 transform hover:-translate-y-1 hover:scale-[1.02]`
+  - 空状态：使用渐变圆形背景和脉冲动画
+
 ### 2026-01-31 - AI生成器功能重构
 - 创建独立的AI生成页面（世界观、角色、场景、大纲、细纲、章节）
 - 添加AI生成器配置面板组件（AIGenerateConfigPanel）

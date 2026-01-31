@@ -48,34 +48,39 @@ export default function ProjectSettings() {
   ];
 
   return (
-    <div className='h-full flex flex-col p-6'>
-      <h1 className='text-2xl font-bold text-gray-900 dark:text-white mb-6'>
-        项目设置
-      </h1>
+    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-6">
+      <div className="flex items-center gap-3 mb-6">
+        <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
+          <span className="text-2xl">⚙️</span>
+        </div>
+        <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+          项目设置
+        </h1>
+      </div>
 
-      <div className='flex gap-6 flex-1 overflow-auto'>
+      <div className="flex gap-6 flex-1 overflow-auto">
         {/* 左侧：标签页 */}
-        <div className='w-64'>
-          <Card className='p-2'>
+        <div className="w-64">
+          <Card className="p-2 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-0 shadow-lg">
             {tabs.map((tab) => (
               <button
                 key={tab.key}
-                className={`w-full px-4 py-3 rounded-lg text-left transition-colors flex items-center gap-3 mb-2 ${
+                className={`w-full px-4 py-3 rounded-lg text-left transition-all duration-300 flex items-center gap-3 mb-2 ${
                   activeTab === tab.key
-                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-md transform scale-[1.02]'
+                    : 'text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/20 dark:hover:to-purple-900/20'
                 }`}
                 onClick={() => setActiveTab(tab.key as any)}
               >
                 {tab.icon}
-                <span>{tab.label}</span>
+                <span className="font-medium">{tab.label}</span>
               </button>
             ))}
           </Card>
         </div>
 
         {/* 右侧：内容区域 */}
-        <div className='flex-1'>
+        <div className="flex-1">
           {activeTab === 'data' && (
             <DataManagement
               onExport={handleExport}

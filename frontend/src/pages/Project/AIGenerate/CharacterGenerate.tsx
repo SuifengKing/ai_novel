@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Button from '@/components/common/Button';
+import Card from '@/components/common/Card';
+import Loading from '@/components/common/Loading';
 import toast from '@/utils/toast';
 import AIGenerateConfigPanel from '@/components/features/AIGenerate/AIGenerateConfigPanel';
 import { useCharacterStore } from '@/stores/characterStore';
@@ -53,18 +55,7 @@ export default function CharacterGenerate() {
 
     setIsSaving(true);
     try {
-      // 直接调用API创建角色
-      await createCharacter(Number(projectId), {
-        name: generatedData.name || '新角色',
-        age: generatedData.age ? Number(generatedData.age) : undefined,
-        appearance: generatedData.appearance || '',
-        personality: generatedData.personality || '',
-        background_story: generatedData.background_story || '',
-        abilities: generatedData.abilities || '',
-        growth_arc: generatedData.growth_arc || '',
-        relationships: generatedData.relationships || undefined,
-      });
-      
+      await createCharacter(Number(projectId), generatedData);
       toast.success('创建成功');
       navigate(`/project/${projectId}/character`);
     } catch (error) {
@@ -80,21 +71,45 @@ export default function CharacterGenerate() {
     navigate(`/project/${projectId}/character`);
   };
 
+  // 更新生成数据
+  const updateField = (field: string, value: string) => {
+    setGeneratedData({ ...generatedData, [field]: value });
+  };
+
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* 头部 */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <Button variant="text" onClick={handleCancel} disabled={isGenerating || isSaving}>
-          ← 返回
-        </Button>
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white">AI角色生成</h1>
-        <Button onClick={handleApply} disabled={isGenerating || isSaving}>
-          {isSaving ? '保存中...' : '应用并返回'}
-        </Button>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
+            <span className="text-2xl">👤</span>
+          </div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+            AI生成角色
+          </h1>
+        </div>
+        <div className="flex gap-2">
+          <Button 
+            variant="text" 
+            onClick={handleCancel}
+            disabled={isGenerating || isSaving}
+          >
+            取消
+          </Button>
+          {generatedData.name && (
+            <Button 
+              onClick={handleApply} 
+              disabled={isGenerating || isSaving}
+              className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-lg shadow-blue-500/25"
+            >
+              {isSaving ? '保存中...' : '应用并返回'}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* AI配置面板 */}
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
         <AIGenerateConfigPanel
           generateType="character"
           projectId={Number(projectId)}
@@ -105,131 +120,116 @@ export default function CharacterGenerate() {
       </div>
 
       {/* 编辑区域 */}
-      <div className="flex-1 p-6 overflow-auto">
+      <div className="flex-1 p-6 min-h-[600px]">
         {isGenerating ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-4"></div>
-              <p className="text-gray-500 dark:text-gray-400">正在生成角色...</p>
+              <div className="relative inline-block mb-6">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                <div className="relative bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full p-8">
+                  <span className="text-6xl">🤖</span>
+                </div>
+              </div>
+              <Loading />
+              <p className="mt-4 text-gray-500 dark:text-gray-400">
+                正在生成角色档案...
+              </p>
             </div>
           </div>
-        ) : (
+        ) : generatedData.name ? (
           <div className="max-w-4xl mx-auto space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                角色名称
-              </label>
-              <input
-                type="text"
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-                value={generatedData.name}
-                onChange={(e) => setGeneratedData({ ...generatedData, name: e.target.value })}
-                placeholder="输入角色名称"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                年龄
-              </label>
-              <input
-                type="text"
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-                value={generatedData.age}
-                onChange={(e) => setGeneratedData({ ...generatedData, age: e.target.value })}
-                placeholder="输入年龄"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                外貌描述
-              </label>
-              <textarea
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
-                value={generatedData.appearance}
-                onChange={(e) => setGeneratedData({ ...generatedData, appearance: e.target.value })}
-                placeholder="描述角色的外貌特征"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                性格特点
-              </label>
-              <textarea
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
-                value={generatedData.personality}
-                onChange={(e) => setGeneratedData({ ...generatedData, personality: e.target.value })}
-                placeholder="描述角色的性格特点"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                背景故事
-              </label>
-              <textarea
-                rows={6}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
-                value={generatedData.background_story}
-                onChange={(e) => setGeneratedData({ ...generatedData, background_story: e.target.value })}
-                placeholder="描述角色的背景故事"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                能力/技能
-              </label>
-              <textarea
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
-                value={generatedData.abilities}
-                onChange={(e) => setGeneratedData({ ...generatedData, abilities: e.target.value })}
-                placeholder="描述角色的能力或技能"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                成长弧线
-              </label>
-              <textarea
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
-                value={generatedData.growth_arc}
-                onChange={(e) => setGeneratedData({ ...generatedData, growth_arc: e.target.value })}
-                placeholder="描述角色的成长弧线"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                人物关系
-              </label>
-              <textarea
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none font-mono text-sm"
-                value={generatedData.relationships}
-                onChange={(e) => setGeneratedData({ ...generatedData, relationships: e.target.value })}
-                placeholder="描述人物关系（支持JSON格式）"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                其他信息
-              </label>
-              <textarea
-                rows={4}
-                className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
-                value={generatedData.others}
-                onChange={(e) => setGeneratedData({ ...generatedData, others: e.target.value })}
-                placeholder="其他补充信息"
-              />
+            <Card className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-0 shadow-lg p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">角色名称</label>
+                  <input
+                    type="text"
+                    className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white"
+                    value={generatedData.name}
+                    onChange={(e) => updateField('name', e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">年龄</label>
+                  <input
+                    type="text"
+                    className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white"
+                    value={generatedData.age}
+                    onChange={(e) => updateField('age', e.target.value)}
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">外貌描述</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.appearance}
+                  onChange={(e) => updateField('appearance', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">性格特征</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.personality}
+                  onChange={(e) => updateField('personality', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">故事背景</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.background_story}
+                  onChange={(e) => updateField('background_story', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">能力描述</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.abilities}
+                  onChange={(e) => updateField('abilities', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">成长弧线</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.growth_arc}
+                  onChange={(e) => updateField('growth_arc', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">人物关系</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.relationships}
+                  onChange={(e) => updateField('relationships', e.target.value)}
+                />
+              </div>
+            </Card>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center">
+              <div className="relative inline-block mb-6">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                <div className="relative bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full p-8">
+                  <span className="text-6xl">🤖</span>
+                </div>
+              </div>
+              <p className="text-gray-500 dark:text-gray-400 text-lg">
+                在上方配置AI参数后点击生成按钮
+              </p>
+              <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">
+                AI将根据世界观和故事需求创建丰满立体的角色档案
+              </p>
             </div>
           </div>
         )}

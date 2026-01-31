@@ -171,7 +171,7 @@ export default function AIChat() {
   };
 
   return (
-    <div className="h-full flex">
+    <div className="h-full flex bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* 左侧会话列表 */}
       <div className="w-80 flex-shrink-0">
         <SessionList
@@ -186,10 +186,15 @@ export default function AIChat() {
       {/* 右侧对话区域 */}
       <div className="flex-1 flex flex-col">
         {/* 顶部工具栏 */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            AI 对话
-          </h2>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
+              <span className="text-2xl">💬</span>
+            </div>
+            <h2 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+              AI 对话
+            </h2>
+          </div>
           <TemplateSelector
             selectedTemplateId={selectedTemplateId}
             onSelectTemplate={setSelectedTemplateId}
@@ -210,10 +215,15 @@ export default function AIChat() {
             onRegenerateMessage={handleRegenerateMessage}
           />
         ) : (
-          <div className="flex-1 flex items-center justify-center bg-white dark:bg-gray-900">
+          <div className="flex-1 flex items-center justify-center bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
             <div className="text-center">
-              <div className="text-6xl mb-4">💬</div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
+              <div className="relative inline-block mb-6">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                <div className="relative bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full p-8">
+                  <span className="text-6xl">💬</span>
+                </div>
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
                 开始对话
               </h3>
               <p className="text-gray-600 dark:text-gray-400 mb-6">
@@ -221,7 +231,7 @@ export default function AIChat() {
               </p>
               <button
                 onClick={createNewSession}
-                className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+                className="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-500 text-white rounded-lg hover:from-blue-600 hover:to-purple-600 shadow-lg shadow-blue-500/25 transition-all transform hover:scale-105"
               >
                 新建对话
               </button>

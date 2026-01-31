@@ -1,14 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Outlet, useLocation } from 'react-router-dom';
-import { Save, History } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Footer } from '@/components/layout/Footer';
-import { Button } from '@/components/common/Button';
-import { AIPanel } from '@/components/features/ai/AIPanel';
 import { useProjectStore } from '@/stores/projectStore';
 import { ROUTES } from '@/constants/routes';
-import toast from '@/utils/toast';
 import type { MenuItem } from '@/types';
 
 /**
@@ -84,28 +80,14 @@ export const ProjectLayout: React.FC = () => {
     }
   };
 
-  // 处理保存
-  const handleSave = () => {
-    // TODO: 实现保存逻辑
-    toast.info('保存功能待实现');
-  };
-
-  // 处理历史版本
-  const handleHistory = () => {
-    // TODO: 实现历史版本功能
-    toast.info('历史版本功能待实现');
-  };
-
   // 处理AI生成
   const handleAIGenerate = () => {
-    // TODO: 实现AI生成功能
-    toast.info('AI生成功能开发中...');
+    navigate(ROUTES.AI_GENERATE);
   };
 
   // 处理AI润色
   const handleAIPolish = () => {
-    // TODO: 实现AI润色功能
-    toast.info('AI润色功能开发中...');
+    navigate(ROUTES.AI_POLISH);
   };
 
   // 处理AI建议
@@ -142,34 +124,9 @@ export const ProjectLayout: React.FC = () => {
 
         {/* 中间主要内容区 */}
         <main className="flex-1 ml-64 p-8">
-          {/* 操作按钮栏 */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <Button
-                variant="primary"
-                icon={<Save className="w-5 h-5" />}
-                onClick={handleSave}
-              >
-                保存
-              </Button>
-              <Button
-                variant="ghost"
-                icon={<History className="w-5 h-5" />}
-                onClick={handleHistory}
-              >
-                历史版本
-              </Button>
-            </div>
-          </div>
-
           {/* 子路由内容 */}
           <Outlet />
         </main>
-
-        {/* 右侧AI辅助面板 */}
-        {projectId && (
-          <AIPanel projectId={Number(projectId)} activePage={getActivePage()} />
-        )}
       </div>
 
       <Footer />

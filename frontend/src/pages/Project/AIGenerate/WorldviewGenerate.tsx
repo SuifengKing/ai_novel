@@ -10,6 +10,7 @@ import Card from '@/components/common/Card';
 import Loading from '@/components/common/Loading';
 import toast from '@/utils/toast';
 import AIGenerateConfigPanel from '@/components/features/AIGenerate/AIGenerateConfigPanel';
+import { worldviewService } from '@/services/worldviewService';
 
 /**
  * 世界观AI生成页面
@@ -19,10 +20,10 @@ export default function WorldviewGenerate() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [generatedData, setGeneratedData] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('era_background');
   const [splitRatio, setSplitRatio] = useState(60);
-  const [isDragging, setIsDragging] = useState(false);
 
   const tabs = [
     { key: 'era_background', label: '时代背景', icon: '🏛️' },
@@ -48,7 +49,7 @@ export default function WorldviewGenerate() {
     setIsSaving(true);
     try {
       // 直接调用API创建世界观
-      await createWorldview(Number(projectId), {
+      await worldviewService.createWorldview(Number(projectId), {
         version: 1,
         era_background: generatedData.era_background || '',
         geography: generatedData.geography || '',
@@ -74,29 +75,40 @@ export default function WorldviewGenerate() {
     navigate(`/project/${projectId}/worldview`);
   };
 
-  // 拖拽分隔条处理
-  const handleMouseDown = () => {
-    setIsDragging(true);
-  };
-
   return (
-    <div className="h-full flex flex-col bg-white dark:bg-gray-800 rounded-lg shadow-lg">
+    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* 头部 */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <Button variant="text" onClick={handleCancel} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white" disabled={isGenerating || isSaving}>
-          ← 返回
-        </Button>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
+            <span className="text-2xl">🌍</span>
+          </div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+            AI生成世界观
+          </h1>
+        </div>
         <div className="flex gap-2">
+          <Button 
+            variant="text" 
+            onClick={handleCancel}
+            disabled={isGenerating || isSaving}
+          >
+            取消
+          </Button>
           {generatedData && (
-            <Button onClick={handleApply} disabled={isGenerating || isSaving}>
+            <Button 
+              onClick={handleApply} 
+              disabled={isGenerating || isSaving}
+              className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-lg shadow-blue-500/25"
+            >
               {isSaving ? '保存中...' : '应用并返回'}
             </Button>
           )}
         </div>
       </div>
 
-      {/* AI配置面板（折叠式） */}
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900">
+      {/* AI配置面板 */}
+      <div className="px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm">
         <AIGenerateConfigPanel
           generateType="worldview"
           projectId={Number(projectId)}
@@ -107,15 +119,15 @@ export default function WorldviewGenerate() {
       </div>
 
       {/* 标签页 */}
-      <div className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-6">
+      <div className="border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm px-6">
         <nav className="flex space-x-1">
           {tabs.map((tab) => (
             <button
               key={tab.key}
               className={`py-3 px-4 border-b-2 font-medium text-sm flex items-center gap-2 transition-colors ${
                 activeTab === tab.key
-                  ? 'border-blue-500 text-blue-600 dark:text-blue-400 bg-white dark:bg-gray-800 rounded-t-lg'
-                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  ? 'border-blue-500 text-blue-600 dark:text-blue-400 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/30 dark:to-purple-900/30 rounded-t-lg'
+                  : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-blue-900/30 dark:hover:to-purple-900/30'
               }`}
               onClick={() => setActiveTab(tab.key)}
             >
@@ -131,6 +143,12 @@ export default function WorldviewGenerate() {
         {isGenerating ? (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
+              <div className="relative inline-block mb-6">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                <div className="relative bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full p-8">
+                  <span className="text-6xl">🤖</span>
+                </div>
+              </div>
               <Loading />
               <p className="mt-4 text-gray-500 dark:text-gray-400">
                 正在生成世界观...
@@ -138,13 +156,13 @@ export default function WorldviewGenerate() {
             </div>
           </div>
         ) : generatedData ? (
-          <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden flex-1 min-h-[550px]" id="split-container">
+          <div className="flex border border-gray-200/50 dark:border-gray-700/50 rounded-xl overflow-hidden flex-1 min-h-[550px] bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm shadow-lg">
             {/* 左侧编辑器 */}
             <div
               className="flex flex-col bg-white dark:bg-gray-900 flex-shrink-0"
               style={{ width: `${splitRatio}%` }}
             >
-              <div className="px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+              <div className="px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/30 dark:to-purple-900/30 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">编辑</span>
               </div>
               <textarea
@@ -157,10 +175,27 @@ export default function WorldviewGenerate() {
 
             {/* 可拖拽分隔条 */}
             <div
-              className="w-1 bg-gray-200 dark:bg-gray-700 cursor-col-resize hover:bg-blue-400 dark:hover:bg-blue-600 transition-colors flex items-center justify-center flex-shrink-0"
-              onMouseDown={handleMouseDown}
+              className="w-1 bg-gray-200 dark:bg-gray-700 cursor-col-resize hover:bg-gradient-to-b hover:from-blue-400 hover:to-purple-400 dark:hover:from-blue-600 dark:hover:to-purple-600 transition-colors flex items-center justify-center flex-shrink-0"
+              onMouseDown={() => {
+                const handleMouseMove = (e: MouseEvent) => {
+                  const container = document.getElementById('split-container');
+                  if (container) {
+                    const rect = container.getBoundingClientRect();
+                    const newRatio = ((e.clientX - rect.left) / rect.width) * 100;
+                    if (newRatio >= 20 && newRatio <= 80) {
+                      setSplitRatio(newRatio);
+                    }
+                  }
+                };
+                const handleMouseUp = () => {
+                  document.removeEventListener('mousemove', handleMouseMove);
+                  document.removeEventListener('mouseup', handleMouseUp);
+                };
+                document.addEventListener('mousemove', handleMouseMove);
+                document.addEventListener('mouseup', handleMouseUp);
+              }}
             >
-              <div className="w-0.5 h-8 bg-gray-400 dark:bg-gray-500 rounded" />
+              <div className="w-0.5 h-8 bg-gradient-to-b from-blue-400 to-purple-400 dark:from-blue-500 dark:to-purple-500 rounded" />
             </div>
 
             {/* 右侧预览 */}
@@ -168,7 +203,7 @@ export default function WorldviewGenerate() {
               className="flex flex-col bg-white dark:bg-gray-800 overflow-auto flex-shrink-0"
               style={{ width: `${100 - splitRatio}%` }}
             >
-              <div className="px-4 py-2 bg-gray-50 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+              <div className="px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/30 dark:to-purple-900/30 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
                 <span className="text-sm font-medium text-gray-700 dark:text-gray-300">预览</span>
               </div>
               <div className="flex-1 p-4 overflow-auto prose prose-sm dark:prose-invert max-w-none">
@@ -190,9 +225,17 @@ export default function WorldviewGenerate() {
         ) : (
           <div className="flex items-center justify-center h-full">
             <div className="text-center">
-              <div className="text-6xl mb-4">🤖</div>
-              <p className="text-gray-500 dark:text-gray-400">
+              <div className="relative inline-block mb-6">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                <div className="relative bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full p-8">
+                  <span className="text-6xl">🤖</span>
+                </div>
+              </div>
+              <p className="text-gray-500 dark:text-gray-400 text-lg">
                 在上方配置AI参数后点击生成按钮
+              </p>
+              <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">
+                AI将根据项目信息生成完整的世界观设定
               </p>
             </div>
           </div>

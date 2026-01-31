@@ -1,7 +1,7 @@
 import React from 'react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import { ChevronLeft, ChevronRight, FolderOpen, Globe, Users, Map, FileText, Book, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FolderOpen, Globe, Users, Map, FileText, Book, Settings, Sparkles } from 'lucide-react';
 import { useUIStore } from '@/stores/uiStore';
 
 /**
@@ -82,23 +82,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       className={cn(
-        'fixed left-0 top-16 bottom-0 bg-white border-r border-gray-200 z-30 transition-all duration-300',
+        'fixed left-0 top-16 bottom-0 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-r border-gray-200/50 dark:border-gray-700/50 z-30 transition-all duration-300',
         sidebarCollapsed ? 'w-16' : 'w-64'
       )}
     >
       <div className="h-full flex flex-col">
         {/* 折叠按钮 */}
-        <div className="p-4 border-b border-gray-200">
+        <div className="p-4 border-b border-gray-200/50 dark:border-gray-700/50">
           <button
             onClick={toggleSidebar}
-            className="w-full flex items-center justify-center p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
+            className="w-full flex items-center justify-center p-2 text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-gray-700 dark:hover:to-gray-700 rounded-lg transition-all duration-200 group"
             aria-label={sidebarCollapsed ? '展开侧边栏' : '折叠侧边栏'}
           >
-            {sidebarCollapsed ? (
-              <ChevronRight className="w-5 h-5" />
-            ) : (
-              <ChevronLeft className="w-5 h-5" />
-            )}
+            <div className="relative">
+              {sidebarCollapsed ? (
+                <ChevronRight className="w-5 h-5 group-hover:translate-x-0.5 transition-transform" />
+              ) : (
+                <ChevronLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" />
+              )}
+            </div>
           </button>
         </div>
 
@@ -110,16 +112,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <button
                   onClick={() => onMenuClick(item.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors',
+                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 relative overflow-hidden group',
                     activeMenu === item.id
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-gray-700 hover:bg-gray-100'
+                      ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg shadow-blue-500/25'
+                      : 'text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-blue-50 hover:to-purple-50 dark:hover:from-gray-700 dark:hover:to-gray-700 hover:shadow-md'
                   )}
                   aria-label={item.label}
                   aria-current={activeMenu === item.id ? 'page' : undefined}
                 >
-                  <span className="flex-shrink-0">{item.icon}</span>
-                  {!sidebarCollapsed && <span className="font-medium">{item.label}</span>}
+                  {activeMenu === item.id && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 opacity-100"></div>
+                  )}
+                  <span className={cn(
+                    'flex-shrink-0 relative z-10 transition-transform duration-200',
+                    activeMenu === item.id ? 'text-white' : 'text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 group-hover:scale-110'
+                  )}>
+                    {item.icon}
+                  </span>
+                  {!sidebarCollapsed && (
+                    <span className={cn(
+                      'font-medium relative z-10 transition-all duration-200',
+                      activeMenu === item.id ? 'text-white' : 'text-gray-700 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400'
+                    )}>
+                      {item.label}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
@@ -129,8 +146,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {showProjectMenu && (
             <>
               {!sidebarCollapsed && (
-                <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase">
-                  项目
+                <div className="px-4 py-3 mt-4 mb-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    项目创作
+                  </div>
                 </div>
               )}
               <ul className="space-y-1 px-2">
@@ -139,16 +159,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <button
                       onClick={() => onProjectMenuClick?.(item.id)}
                       className={cn(
-                        'w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-colors',
+                        'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 relative overflow-hidden group',
                         activeProjectMenu === item.id
-                          ? 'bg-blue-50 text-blue-700'
-                          : 'text-gray-700 hover:bg-gray-100'
+                          ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 dark:hover:from-gray-700 dark:hover:to-gray-700 hover:shadow-md'
                       )}
                       aria-label={item.label}
                       aria-current={activeProjectMenu === item.id ? 'page' : undefined}
                     >
-                      <span className="flex-shrink-0">{item.icon}</span>
-                      {!sidebarCollapsed && <span className="font-medium">{item.label}</span>}
+                      {activeProjectMenu === item.id && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-purple-500 to-pink-500 opacity-100"></div>
+                      )}
+                      <span className={cn(
+                        'flex-shrink-0 relative z-10 transition-transform duration-200',
+                        activeProjectMenu === item.id ? 'text-white' : 'text-gray-500 dark:text-gray-400 group-hover:text-purple-600 dark:group-hover:text-purple-400 group-hover:scale-110'
+                      )}>
+                        {item.icon}
+                      </span>
+                      {!sidebarCollapsed && (
+                        <span className={cn(
+                          'font-medium relative z-10 transition-all duration-200',
+                          activeProjectMenu === item.id ? 'text-white' : 'text-gray-700 dark:text-gray-300 group-hover:text-purple-600 dark:group-hover:text-purple-400'
+                        )}>
+                          {item.label}
+                        </span>
+                      )}
                     </button>
                   </li>
                 ))}

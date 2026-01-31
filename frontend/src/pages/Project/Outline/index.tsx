@@ -114,71 +114,78 @@ export default function Outline() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="h-full flex flex-col bg-gradient-to-br from-slate-50 via-blue-50 to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* 头部操作栏 */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">大纲管理</h1>
+      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200/50 dark:border-gray-700/50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
+            <span className="text-2xl">📋</span>
+          </div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+            大纲管理
+          </h1>
+        </div>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={handleAIGenerate}>
+          <Button 
+            variant="secondary" 
+            onClick={handleAIGenerate}
+            className="bg-gradient-to-r from-purple-100 to-pink-100 dark:from-purple-900/30 dark:to-pink-900/30 text-purple-700 dark:text-purple-300 hover:from-purple-200 hover:to-pink-200 dark:hover:from-purple-800/40 dark:hover:to-pink-800/40"
+          >
             🤖 AI生成
           </Button>
-          <Button onClick={handleCreate}>新建大纲</Button>
+          <Button 
+            onClick={handleCreate}
+            className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-lg shadow-blue-500/25"
+          >
+            新建大纲
+          </Button>
         </div>
       </div>
 
       {/* 内容区域 */}
-      <div className="flex-1 overflow-auto p-6 bg-gray-50 dark:bg-gray-900">
+      <div className="flex-1 overflow-auto p-6">
         {activeTab === 'list' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-6">
             {outlines.map((outline) => (
               <Card
                 key={outline.id}
-                className="cursor-pointer hover:shadow-xl hover:border-blue-400 transition-all duration-300 transform hover:-translate-y-1"
+                className="group cursor-pointer bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm border-0 shadow-lg hover:shadow-2xl hover:shadow-blue-500/25 transition-all duration-300 transform hover:-translate-y-1"
                 onClick={() => handleSelect(outline.id)}
               >
                 <div className="p-6">
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-2xl">📝</span>
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                          大纲 #{outline.id}
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-md group-hover:shadow-lg transition-shadow">
+                          <span className="text-2xl">📋</span>
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                          {outline.is_active ? '当前激活的大纲' : '历史大纲'}
                         </h3>
                       </div>
                       {outline.is_active && (
-                        <span className="inline-block px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded dark:bg-green-900 dark:text-green-200">
-                          当前激活
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full shadow-md">
+                          激活
                         </span>
                       )}
                     </div>
-                    <div className="flex gap-2">
-                      {!outline.is_active && (
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={(e) => handleActivate(outline.id, e)}
-                        >
-                          激活
-                        </Button>
-                      )}
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(outline.id);
-                        }}
-                      >
-                        删除
-                      </Button>
-                    </div>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(outline.id);
+                      }}
+                    >
+                      删除
+                    </Button>
                   </div>
-                  <div>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
-                      {outline.content || '暂无内容'}
+                  <div className="p-4 bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 rounded-lg mb-3">
+                    <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-4 whitespace-pre-wrap">
+                      {outline.content}
                     </p>
                   </div>
-                  <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <div className="mt-4 pt-4 border-t border-gray-200/50 dark:border-gray-700/50">
                     <p className="text-xs text-gray-500 dark:text-gray-400">
                       创建时间：{formatDate(outline.created_at)}
                     </p>
@@ -187,10 +194,19 @@ export default function Outline() {
               </Card>
             ))}
             {outlines.length === 0 && (
-              <div className="col-span-full text-center py-16 bg-white dark:bg-gray-800 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
-                <div className="text-6xl mb-4">📝</div>
-                <p className="text-gray-500 dark:text-gray-400 mb-2">暂无大纲</p>
-                <p className="text-sm text-gray-400 dark:text-gray-500">点击上方按钮创建第一个大纲</p>
+              <div className="text-center py-20 bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm rounded-xl border-2 border-dashed border-gray-200/50 dark:border-gray-700/50">
+                <div className="relative inline-block mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full blur-2xl opacity-20 animate-pulse"></div>
+                  <div className="relative bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full p-8">
+                    <span className="text-6xl">📋</span>
+                  </div>
+                </div>
+                <p className="text-gray-500 dark:text-gray-400 mb-2 text-lg">
+                  暂无大纲
+                </p>
+                <p className="text-sm text-gray-400 dark:text-gray-500">
+                  点击上方按钮创建第一个大纲
+                </p>
               </div>
             )}
           </div>
