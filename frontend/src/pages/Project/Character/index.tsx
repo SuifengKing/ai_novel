@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useCharacterStore } from '@/stores/characterStore';
 import Button from '@/components/common/Button';
 import Card from '@/components/common/Card';
@@ -13,6 +13,7 @@ import toast from '@/utils/toast';
  */
 export default function Character() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -87,6 +88,12 @@ export default function Character() {
     }
   };
 
+  // AI生成角色
+  const handleAIGenerate = () => {
+    if (!projectId) return;
+    navigate(`/project/${projectId}/generate/character`);
+  };
+
   // 过滤角色
   const filteredCharacters = characters.filter((char) =>
     char.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -105,7 +112,12 @@ export default function Character() {
       {/* 头部操作栏 */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">角色管理</h1>
-        <Button onClick={handleCreate}>新建角色</Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={handleAIGenerate}>
+            🤖 AI生成
+          </Button>
+          <Button onClick={handleCreate}>新建角色</Button>
+        </div>
       </div>
 
       {/* 搜索栏 */}

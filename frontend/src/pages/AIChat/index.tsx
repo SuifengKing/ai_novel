@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, Settings, BookOpen, Book } from 'lucide-react';
+import { ChevronDown, Settings, BookOpen, Book, Lightbulb } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import toast from '@/utils/toast';
@@ -48,6 +48,7 @@ export default function AIChat() {
   // 全局菜单项
   const globalMenuItems: MenuItem[] = [
     { id: 'home', label: '首页', icon: <BookOpen className="w-5 h-5" />, path: ROUTES.HOME },
+    { id: 'inspiration', label: '灵感生成器', icon: <Lightbulb className="w-5 h-5" />, path: ROUTES.INSPIRATION },
     { id: 'ai-chat', label: 'AI对话', icon: <Book className="w-5 h-5" />, path: ROUTES.AI_CHAT },
     { id: 'settings', label: '设置', icon: <Settings className="w-5 h-5" />, path: ROUTES.SETTINGS },
   ];
@@ -258,6 +259,8 @@ export default function AIChat() {
           onMenuClick={(menuId) => {
             if (menuId === 'home') {
               window.location.href = ROUTES.HOME;
+            } else if (menuId === 'inspiration') {
+              window.location.href = ROUTES.INSPIRATION;
             } else if (menuId === 'settings') {
               window.location.href = ROUTES.SETTINGS;
             }

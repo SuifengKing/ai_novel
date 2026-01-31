@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
@@ -18,6 +18,7 @@ import toast from '@/utils/toast';
  */
 export default function Worldview() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
 
   const {
@@ -111,12 +112,23 @@ export default function Worldview() {
     );
   }
 
+  // AI生成世界观
+  const handleAIGenerate = () => {
+    if (!projectId) return;
+    navigate(`/project/${projectId}/generate/worldview`);
+  };
+
   return (
     <div className="h-full flex flex-col">
       {/* 头部操作栏 */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">世界观管理</h1>
-        <Button onClick={handleCreate}>新建世界观</Button>
+        <div className="flex gap-2">
+          <Button onClick={handleAIGenerate} variant="secondary">
+            🤖 AI生成
+          </Button>
+          <Button onClick={handleCreate}>新建世界观</Button>
+        </div>
       </div>
 
       {/* 内容区域 */}
@@ -251,15 +263,24 @@ function WorldviewEditor({ worldview, isNew, onUpdate, onBack }: WorldviewEditor
   const [isEditing, setIsEditing] = useState(isNew); // 是否处于编辑模式
 
   const tabs = [
-    { key: 'era_background', label: '时代背景', icon: '🏛️' },
-    { key: 'geography', label: '地理环境', icon: '🗺️' },
-    { key: 'social_structure', label: '社会结构', icon: '🏛️' },
-    { key: 'culture_customs', label: '文化风俗', icon: '🎭' },
-    { key: 'internal_rules', label: '内部逻辑规则', icon: '⚙️' },
-    { key: 'others', label: '其他信息', icon: '📋' },
-  ];
 
-  const handleSave = async () => {
+      { key: 'era_background', label: '时代背景', icon: '🏛️' },
+
+      { key: 'geography', label: '地理环境', icon: '🗺️' },
+
+      { key: 'social_structure', label: '社会结构', icon: '🏛️' },
+
+      { key: 'culture_customs', label: '文化风俗', icon: '🎭' },
+
+      { key: 'internal_rules', label: '内部逻辑规则', icon: '⚙️' },
+
+      { key: 'others', label: '其他信息', icon: '📋' },
+
+    ];
+
+  
+
+    const handleSave = async () => {
     await onUpdate(formData);
     setIsEditing(false); // 保存后切换到查看模式
   };
@@ -352,10 +373,10 @@ function WorldviewEditor({ worldview, isNew, onUpdate, onBack }: WorldviewEditor
       </div>
 
       {/* 编辑区域 */}
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-6 min-h-[600px]">
         {/* 编辑模式:左右分栏 */}
         {isEditing && (
-          <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden flex-1" id="split-container">
+          <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden flex-1 min-h-[550px]" id="split-container">
               {/* 左侧编辑器 */}
               <div
                 className="flex flex-col bg-white dark:bg-gray-900 flex-shrink-0"

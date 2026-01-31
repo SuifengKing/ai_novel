@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Filter, FolderOpen, Book, Settings } from 'lucide-react';
+import { Plus, Search, Filter, FolderOpen, Book, Settings, Lightbulb } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Footer } from '@/components/layout/Footer';
@@ -27,6 +27,7 @@ export const Home: React.FC = () => {
   // 全局菜单项
   const globalMenuItems: MenuItem[] = [
     { id: 'home', label: '首页', icon: <FolderOpen className="w-5 h-5" />, path: ROUTES.HOME },
+    { id: 'inspiration', label: '灵感生成器', icon: <Lightbulb className="w-5 h-5" />, path: ROUTES.INSPIRATION },
     { id: 'ai-chat', label: 'AI对话', icon: <Book className="w-5 h-5" />, path: ROUTES.AI_CHAT },
     { id: 'settings', label: '设置', icon: <Settings className="w-5 h-5" />, path: ROUTES.SETTINGS },
   ];
@@ -40,6 +41,8 @@ export const Home: React.FC = () => {
   const handleMenuClick = (menuId: string) => {
     if (menuId === 'home') {
       // 已经在首页
+    } else if (menuId === 'inspiration') {
+      navigate(ROUTES.INSPIRATION);
     } else if (menuId === 'ai-chat') {
       navigate(ROUTES.AI_CHAT);
     } else if (menuId === 'settings') {

@@ -2,6 +2,17 @@
 
 ## 文档更新记录
 
+### 2026-01-31 - AI生成器功能重构
+- 创建独立的AI生成页面（世界观、角色、场景、大纲、细纲、章节）
+- 添加AI生成器配置面板组件（AIGenerateConfigPanel）
+- 支持选择AI配置、模型和输入自定义提示词（custom_prompt）
+- 生成结果回显到编辑器，用户可修改后保存
+- 各页面添加AI生成入口按钮，跳转到专用生成页面
+- 更新AI服务层，添加custom_prompt参数支持
+- 灵感生成器参数统一为custom_prompt
+- 将灵感生成器从项目菜单移到全局菜单，路径改为 `/inspiration`
+- 更新所有生成页面为编辑器式布局（Character、Scene、Outline、DetailedOutline、Chapter）
+
 ### 2026-01-29 - 编辑器优化和Markdown支持
 - 角色关系字段优化 - 支持智能JSON解析
 - 世界观新增others字段 - 支持Markdown显示

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useChapterStore } from '@/stores/chapterStore';
 import { useDetailedOutlineStore } from '@/stores/detailedOutlineStore';
 import Button from '@/components/common/Button';
@@ -17,6 +17,7 @@ import ChapterEditorWrapper from '@/components/features/chapter/ChapterEditorWra
  */
 export default function Chapter() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
 
   const {
@@ -90,6 +91,12 @@ export default function Chapter() {
     }
   };
 
+  // AI生成章节
+  const handleAIGenerate = () => {
+    if (!projectId) return;
+    navigate(`/project/${projectId}/generate/chapter`);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -103,7 +110,12 @@ export default function Chapter() {
       {/* 头部操作栏 */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">章节管理</h1>
-        <Button onClick={handleCreate}>新建章节</Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={handleAIGenerate}>
+            🤖 AI生成
+          </Button>
+          <Button onClick={handleCreate}>新建章节</Button>
+        </div>
       </div>
 
       {/* 内容区域 */}

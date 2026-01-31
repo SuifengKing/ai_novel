@@ -136,7 +136,7 @@ export const ChapterEditorWrapper: React.FC<ChapterEditorWrapperProps> = ({
       </div>
 
       {/* 编辑器 */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden min-h-[600px]">
         <ChapterEditor
           content={formData.content}
           onChange={handleContentChange}

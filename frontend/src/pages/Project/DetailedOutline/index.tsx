@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
@@ -19,6 +19,7 @@ import toast from '@/utils/toast';
  */
 export default function DetailedOutline() {
   const { projectId } = useParams<{ projectId: string }>();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'list' | 'editor'>('list');
 
   const {
@@ -91,6 +92,12 @@ export default function DetailedOutline() {
     }
   };
 
+  // AI生成细纲
+  const handleAIGenerate = () => {
+    if (!projectId) return;
+    navigate(`/project/${projectId}/generate/detailed-outline`);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -104,7 +111,12 @@ export default function DetailedOutline() {
       {/* 头部操作栏 */}
       <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">细纲管理</h1>
-        <Button onClick={handleCreate}>新建细纲</Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={handleAIGenerate}>
+            🤖 AI生成
+          </Button>
+          <Button onClick={handleCreate}>新建细纲</Button>
+        </div>
       </div>
 
       {/* 内容区域 */}
@@ -336,10 +348,10 @@ function DetailedOutlineEditor({ detailedOutline, outlines, isNew, onUpdate, onB
       </div>
 
       {/* 内容区域 */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden min-h-[600px]">
         {/* 编辑模式:左右分栏 */}
         {isEditing && (
-          <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden flex-1" id="split-container">
+          <div className="flex border border-gray-300 dark:border-gray-600 rounded-lg overflow-hidden flex-1 min-h-[550px]" id="split-container">
             {/* 左侧编辑器 */}
             <div
               className="flex flex-col bg-white dark:bg-gray-900 flex-shrink-0"

@@ -6,7 +6,7 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 // 创建Axios实例
 const api: AxiosInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 30000,
+  timeout: 600000, // 10分钟，用于AI生成等长时间操作
   headers: {
     'Content-Type': 'application/json',
   },

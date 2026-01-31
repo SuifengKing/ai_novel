@@ -139,7 +139,14 @@ export const aiService = {
    * 生成灵感
    */
   async generateInspiration(params: InspirationParams): Promise<InspirationResponse> {
-    const response = await api.post<InspirationResponse>('/ai/inspiration', params);
+    // 统一参数名为custom_prompt
+    const requestData = {
+      api_config_id: params.api_config_id,
+      custom_prompt: params.custom_prompt || params.input, // 兼容旧参数名
+      count: params.count || 3,
+      model_name: params.model_name,
+    };
+    const response = await api.post<InspirationResponse>('/ai/inspiration-generator', requestData);
     return response;
   },
 
@@ -148,11 +155,13 @@ export const aiService = {
    */
   async generateWorldview(
     projectId: number,
-    params: GenerateParams
+    params: GenerateParams & { custom_prompt?: string }
   ): Promise<AIResponse> {
-    const response = await api.post<AIResponse>(`/ai/generate/worldview`, {
+    const response = await api.post<AIResponse>(`/ai/worldview-generator`, {
       project_id: projectId,
-      ...params,
+      api_config_id: params.api_config_id,
+      model_name: params.model_name || 'gpt-3.5-turbo',
+      custom_prompt: params.custom_prompt,
     });
     return response;
   },
@@ -162,11 +171,13 @@ export const aiService = {
    */
   async generateCharacter(
     projectId: number,
-    params: GenerateParams
+    params: GenerateParams & { custom_prompt?: string }
   ): Promise<AIResponse> {
-    const response = await api.post<AIResponse>(`/ai/generate/character`, {
+    const response = await api.post<AIResponse>(`/ai/character-generator`, {
       project_id: projectId,
-      ...params,
+      api_config_id: params.api_config_id,
+      model_name: params.model_name || 'gpt-3.5-turbo',
+      custom_prompt: params.custom_prompt,
     });
     return response;
   },
@@ -176,11 +187,13 @@ export const aiService = {
    */
   async generateScene(
     projectId: number,
-    params: GenerateParams
+    params: GenerateParams & { custom_prompt?: string }
   ): Promise<AIResponse> {
-    const response = await api.post<AIResponse>(`/ai/generate/scene`, {
+    const response = await api.post<AIResponse>(`/ai/scene-generator`, {
       project_id: projectId,
-      ...params,
+      api_config_id: params.api_config_id,
+      model_name: params.model_name || 'gpt-3.5-turbo',
+      custom_prompt: params.custom_prompt,
     });
     return response;
   },
@@ -190,11 +203,13 @@ export const aiService = {
    */
   async generateOutline(
     projectId: number,
-    params: GenerateParams
+    params: GenerateParams & { custom_prompt?: string }
   ): Promise<AIResponse> {
-    const response = await api.post<AIResponse>(`/ai/generate/outline`, {
+    const response = await api.post<AIResponse>(`/ai/outline-generator`, {
       project_id: projectId,
-      ...params,
+      api_config_id: params.api_config_id,
+      model_name: params.model_name || 'gpt-3.5-turbo',
+      custom_prompt: params.custom_prompt,
     });
     return response;
   },
@@ -204,34 +219,42 @@ export const aiService = {
    */
   async generateDetailedOutline(
     projectId: number,
-    params: GenerateParams
+    params: GenerateParams & { custom_prompt?: string; chapter_count?: number }
   ): Promise<AIResponse> {
-    const response = await api.post<AIResponse>(`/ai/generate/detailed-outline`, {
+    const response = await api.post<AIResponse>(`/ai/detailed-outline-generator`, {
       project_id: projectId,
-      ...params,
+      api_config_id: params.api_config_id,
+      model_name: params.model_name || 'gpt-3.5-turbo',
+      custom_prompt: params.custom_prompt,
+      chapter_count: params.chapter_count,
     });
     return response;
   },
 
   /**
-   * 生成章节
+   * 生成章节（流式）
    */
   async generateChapter(
     projectId: number,
-    params: GenerateParams,
+    params: GenerateParams & { custom_prompt?: string; chapter_number?: number },
     onChunk: (chunk: string) => void,
     onComplete?: () => void,
     onError?: (error: Error) => void
   ): Promise<void> {
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai/generate/chapter`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai/chapter-generator`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           project_id: projectId,
-          ...params,
+          api_config_id: params.api_config_id,
+          model_name: params.model_name || 'gpt-3.5-turbo',
+          custom_prompt: params.custom_prompt,
+          chapter_number: params.chapter_number,
+          context_chapter_count: 3,
+          future_outline_count: 3,
         }),
       });
 
@@ -258,6 +281,26 @@ export const aiService = {
     } catch (error) {
       onError?.(error as Error);
     }
+  },
+
+  /**
+   * 生成章节（非流式，用于生成页面）
+   */
+  async generateChapterStream(
+    projectId: number,
+    params: GenerateParams & { custom_prompt?: string; chapter_number?: number }
+  ): Promise<AIResponse> {
+    // 使用普通API调用章节生成
+    const response = await api.post<AIResponse>(`/ai/generate/chapter`, {
+      project_id: projectId,
+      api_config_id: params.api_config_id,
+      model_name: params.model_name || 'gpt-3.5-turbo',
+      custom_prompt: params.custom_prompt,
+      chapter_number: params.chapter_number,
+      context_chapter_count: 3,
+      future_outline_count: 3,
+    });
+    return response;
   },
 
   /**
