@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
 import { useCharacterStore } from '@/stores/characterStore';
 import Button from '@/components/common/Button';
 import Card from '@/components/common/Card';
@@ -277,6 +280,7 @@ interface CharacterEditorProps {
 
 function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditorProps) {
   const [formData, setFormData] = useState(character);
+  const [isEditing, setIsEditing] = useState(isNew);
 
   const handleChange = (field: string, value: any) => {
     setFormData({ ...formData, [field]: value });
@@ -284,6 +288,11 @@ function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditor
 
   const handleSave = async () => {
     await onUpdate(formData);
+    setIsEditing(false);
+  };
+
+  const handleEdit = () => {
+    setIsEditing(true);
   };
 
   return (
@@ -293,9 +302,16 @@ function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditor
         <Button variant="text" onClick={onBack} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
           ← 返回列表
         </Button>
-        <Button onClick={handleSave}>
-          {isNew ? '创建并保存' : '保存'}
-        </Button>
+        <div className="flex gap-2">
+          {!isEditing && !isNew && (
+            <Button onClick={handleEdit}>编辑</Button>
+          )}
+          {isEditing && (
+            <Button onClick={handleSave}>
+              {isNew ? '创建并保存' : '保存'}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* 表单 */}
@@ -308,10 +324,11 @@ function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditor
               </label>
               <input
                 type="text"
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                className={`w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white ${!isEditing ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : ''}`}
                 value={formData.name}
                 onChange={(e) => handleChange('name', e.target.value)}
                 placeholder="请输入角色名称"
+                disabled={!isEditing}
               />
             </div>
 
@@ -321,93 +338,172 @@ function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditor
               </label>
               <input
                 type="number"
-                className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                className={`w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white ${!isEditing ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : ''}`}
                 value={formData.age || ''}
                 onChange={(e) => handleChange('age', e.target.value ? Number(e.target.value) : undefined)}
                 placeholder="请输入年龄"
+                disabled={!isEditing}
               />
             </div>
           </div>
 
+          {/* 外貌描述 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               外貌描述
             </label>
-            <textarea
-              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-              value={formData.appearance}
-              onChange={(e) => handleChange('appearance', e.target.value)}
-              placeholder="描述角色的外貌特征，如身高、体型、衣着等..."
-            />
+            {isEditing ? (
+              <textarea
+                className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.appearance}
+                onChange={(e) => handleChange('appearance', e.target.value)}
+                placeholder="描述角色的外貌特征，如身高、体型、衣着等..."
+              />
+            ) : (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {formData.appearance ? (
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                      {formData.appearance}
+                    </ReactMarkdown>
+                  ) : (
+                    <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* 性格特点 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               性格特点
             </label>
-            <textarea
-              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-              value={formData.personality}
-              onChange={(e) => handleChange('personality', e.target.value)}
-              placeholder="描述角色的性格特点，如开朗、内向、勇敢等..."
-            />
+            {isEditing ? (
+              <textarea
+                className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.personality}
+                onChange={(e) => handleChange('personality', e.target.value)}
+                placeholder="描述角色的性格特点，如开朗、内向、勇敢等..."
+              />
+            ) : (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {formData.personality ? (
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                      {formData.personality}
+                    </ReactMarkdown>
+                  ) : (
+                    <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* 背景故事 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               背景故事
             </label>
-            <textarea
-              className="w-full h-48 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-              value={formData.background_story}
-              onChange={(e) => handleChange('background_story', e.target.value)}
-              placeholder="描述角色的背景故事，如出身、经历、遭遇等..."
-            />
+            {isEditing ? (
+              <textarea
+                className="w-full h-48 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.background_story}
+                onChange={(e) => handleChange('background_story', e.target.value)}
+                placeholder="描述角色的背景故事，如出身、经历、遭遇等..."
+              />
+            ) : (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {formData.background_story ? (
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                      {formData.background_story}
+                    </ReactMarkdown>
+                  ) : (
+                    <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* 能力/技能 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               能力/技能
             </label>
-            <textarea
-              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-              value={formData.abilities}
-              onChange={(e) => handleChange('abilities', e.target.value)}
-              placeholder="描述角色的能力或技能..."
-            />
+            {isEditing ? (
+              <textarea
+                className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.abilities}
+                onChange={(e) => handleChange('abilities', e.target.value)}
+                placeholder="描述角色的能力或技能..."
+              />
+            ) : (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {formData.abilities ? (
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                      {formData.abilities}
+                    </ReactMarkdown>
+                  ) : (
+                    <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* 成长弧线 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               成长弧线
             </label>
-            <textarea
-              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
-              value={formData.growth_arc}
-              onChange={(e) => handleChange('growth_arc', e.target.value)}
-              placeholder="描述角色的成长轨迹和变化..."
-            />
+            {isEditing ? (
+              <textarea
+                className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.growth_arc}
+                onChange={(e) => handleChange('growth_arc', e.target.value)}
+                placeholder="描述角色的成长轨迹和变化..."
+              />
+            ) : (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {formData.growth_arc ? (
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                      {formData.growth_arc}
+                    </ReactMarkdown>
+                  ) : (
+                    <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
+          {/* 人物关系 */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               人物关系
             </label>
-            <textarea
-              className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white font-mono text-sm"
-              value={typeof formData.relationships === 'string' ? formData.relationships : JSON.stringify(formData.relationships, null, 2)}
-              onChange={(e) => {
-                const value = e.target.value;
-                try {
-                  // 尝试解析为JSON对象
-                  const parsed = JSON.parse(value);
-                  handleChange('relationships', parsed);
-                } catch {
-                  // 解析失败,作为字符串处理
-                  handleChange('relationships', value);
-                }
-              }}
-              placeholder={`[
+            {isEditing ? (
+              <>
+                <textarea
+                  className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white font-mono text-sm"
+                  value={typeof formData.relationships === 'string' ? formData.relationships : JSON.stringify(formData.relationships, null, 2)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    try {
+                      // 尝试解析为JSON对象
+                      const parsed = JSON.parse(value);
+                      handleChange('relationships', parsed);
+                    } catch {
+                      // 解析失败,作为字符串处理
+                      handleChange('relationships', value);
+                    }
+                  }}
+                  placeholder={`[
   {
     "target": "关联对象姓名",
     "relation": "关系类型（如：宿敌、青梅竹马）",
@@ -416,43 +512,114 @@ function CharacterEditor({ character, isNew, onUpdate, onBack }: CharacterEditor
     "dynamic_description": "互动模式简述"
   }
 ]`}
-            />
-            {/* 可视化预览区域 */}
-            {formData.relationships && typeof formData.relationships === 'object' && (
-              <div className="mt-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">关系预览:</p>
-                <div className="space-y-2">
-                  {Array.isArray(formData.relationships) ? (
-                    // 如果是数组格式(后端AI生成的标准格式)
-                    formData.relationships.map((rel: any, idx: number) => (
-                      <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
-                        <div className="flex items-start gap-2 mb-2">
-                          <span className="inline-block px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded dark:bg-purple-900 dark:text-purple-200 whitespace-nowrap">
-                            {rel.target || '未知对象'}
+                />
+                {/* 可视化预览区域 */}
+                {formData.relationships && typeof formData.relationships === 'object' && (
+                  <div className="mt-3 p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">关系预览:</p>
+                    <div className="space-y-2">
+                      {Array.isArray(formData.relationships) ? (
+                        // 如果是数组格式(后端AI生成的标准格式)
+                        formData.relationships.map((rel: any, idx: number) => (
+                          <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                            <div className="flex items-start gap-2 mb-2">
+                              <span className="inline-block px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded dark:bg-purple-900 dark:text-purple-200 whitespace-nowrap">
+                                {rel.target || '未知对象'}
+                              </span>
+                              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                {rel.relation || '未知关系'}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-1 gap-1 text-xs text-gray-600 dark:text-gray-400">
+                              <div><span className="font-medium">态度:</span> {rel.attitude || '未设置'}</div>
+                              <div><span className="font-medium">走向:</span> {rel.trend || '未设置'}</div>
+                              <div><span className="font-medium">互动:</span> {rel.dynamic_description || '未设置'}</div>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        // 如果是对象格式(旧格式或自定义格式)
+                        Object.entries(formData.relationships).map(([key, value]) => (
+                          <div key={key} className="flex items-start gap-2">
+                            <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded dark:bg-blue-900 dark:text-blue-200 whitespace-nowrap">
+                              {key}
+                            </span>
+                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                              {Array.isArray(value) ? value.join(', ') : String(value)}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              /* 查看模式 - 只显示关系预览 */
+              formData.relationships ? (
+                <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                  <div className="space-y-2">
+                    {typeof formData.relationships === 'object' && Array.isArray(formData.relationships) ? (
+                      formData.relationships.map((rel: any, idx: number) => (
+                        <div key={idx} className="p-3 bg-white dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                          <div className="flex items-start gap-2 mb-2">
+                            <span className="inline-block px-2 py-1 text-xs font-medium bg-purple-100 text-purple-800 rounded dark:bg-purple-900 dark:text-purple-200 whitespace-nowrap">
+                              {rel.target || '未知对象'}
+                            </span>
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                              {rel.relation || '未知关系'}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 gap-1 text-xs text-gray-600 dark:text-gray-400">
+                            <div><span className="font-medium">态度:</span> {rel.attitude || '未设置'}</div>
+                            <div><span className="font-medium">走向:</span> {rel.trend || '未设置'}</div>
+                            <div><span className="font-medium">互动:</span> {rel.dynamic_description || '未设置'}</div>
+                          </div>
+                        </div>
+                      ))
+                    ) : typeof formData.relationships === 'object' ? (
+                      Object.entries(formData.relationships).map(([key, value]) => (
+                        <div key={key} className="flex items-start gap-2">
+                          <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded dark:bg-blue-900 dark:text-blue-200 whitespace-nowrap">
+                            {key}
                           </span>
-                          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                            {rel.relation || '未知关系'}
+                          <span className="text-sm text-gray-600 dark:text-gray-300">
+                            {Array.isArray(value) ? value.join(', ') : String(value)}
                           </span>
                         </div>
-                        <div className="grid grid-cols-1 gap-1 text-xs text-gray-600 dark:text-gray-400">
-                          <div><span className="font-medium">态度:</span> {rel.attitude || '未设置'}</div>
-                          <div><span className="font-medium">走向:</span> {rel.trend || '未设置'}</div>
-                          <div><span className="font-medium">互动:</span> {rel.dynamic_description || '未设置'}</div>
-                        </div>
-                      </div>
-                    ))
+                      ))
+                    ) : (
+                      <p className="text-gray-600 dark:text-gray-300">{formData.relationships}</p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-gray-400 dark:text-gray-500">暂无关系数据</p>
+              )
+            )}
+          </div>
+
+          {/* 其他信息 */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              其他信息
+            </label>
+            {isEditing ? (
+              <textarea
+                className="w-full h-32 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg resize-none focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white"
+                value={formData.others || ''}
+                onChange={(e) => handleChange('others', e.target.value)}
+                placeholder="其他补充信息（AI生成时无法归类到其他字段的内容会放在这里）..."
+              />
+            ) : (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  {formData.others ? (
+                    <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                      {formData.others}
+                    </ReactMarkdown>
                   ) : (
-                    // 如果是对象格式(旧格式或自定义格式)
-                    Object.entries(formData.relationships).map(([key, value]) => (
-                      <div key={key} className="flex items-start gap-2">
-                        <span className="inline-block px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded dark:bg-blue-900 dark:text-blue-200 whitespace-nowrap">
-                          {key}
-                        </span>
-                        <span className="text-sm text-gray-600 dark:text-gray-300">
-                          {Array.isArray(value) ? value.join(', ') : String(value)}
-                        </span>
-                      </div>
-                    ))
+                    <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
                   )}
                 </div>
               </div>

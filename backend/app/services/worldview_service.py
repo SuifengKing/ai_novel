@@ -58,6 +58,7 @@ class WorldviewService:
                 social_structure=worldview_data.social_structure,
                 culture_customs=worldview_data.culture_customs,
                 internal_rules=worldview_data.internal_rules,
+                others=worldview_data.others,
                 is_active=worldview_data.is_active
             )
             
@@ -154,6 +155,7 @@ class WorldviewService:
                 social_structure=worldview_data.social_structure or old_worldview.social_structure,
                 culture_customs=worldview_data.culture_customs or old_worldview.culture_customs,
                 internal_rules=worldview_data.internal_rules or old_worldview.internal_rules,
+                others=worldview_data.others if worldview_data.others is not None else old_worldview.others,
                 is_active=worldview_data.is_active if worldview_data.is_active is not None else old_worldview.is_active
             )
             

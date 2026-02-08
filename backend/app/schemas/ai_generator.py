@@ -90,12 +90,14 @@ class WorldviewGeneratorResponse(BaseModel):
         social_structure: 社会结构
         culture_customs: 文化风俗
         internal_rules: 内部逻辑规则
+        others: 其他信息
     """
     era_background: str = Field(..., description="时代背景")
     geography: str = Field(..., description="地理环境")
     social_structure: str = Field(..., description="社会结构")
     culture_customs: str = Field(..., description="文化风俗")
     internal_rules: str = Field(..., description="内部逻辑规则")
+    others: Optional[str] = Field(None, description="其他信息")
 
 
 # ==================== 角色生成器 ====================
@@ -135,6 +137,7 @@ class CharacterGeneratorResponse(BaseModel):
         abilities: 能力描述
         growth_arc: 成长弧线
         relationships: 人物关系网络
+        others: 其他信息
     """
     name: str = Field(..., description="角色姓名")
     age: Optional[int] = Field(None, description="年龄")
@@ -144,6 +147,7 @@ class CharacterGeneratorResponse(BaseModel):
     abilities: str = Field(..., description="能力描述")
     growth_arc: str = Field(..., description="成长弧线")
     relationships: Any = Field(default_factory=dict, description="人物关系网络")
+    others: Optional[str] = Field(None, description="其他信息")
 
 
 # ==================== 大纲生成器 ====================

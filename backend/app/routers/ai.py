@@ -736,7 +736,8 @@ def generate_worldview(
             db=db,
             api_config_id=request_data.api_config_id,
             project_id=request_data.project_id,
-            model_name=request_data.model_name or "gpt-3.5-turbo"
+            model_name=request_data.model_name or "gpt-3.5-turbo",
+            custom_prompt=request_data.custom_prompt
         )
         
         # 构建响应

@@ -394,6 +394,22 @@ function SceneEditor({ scene, isNew, onUpdate, onBack }: SceneEditorProps) {
         </div>
       </div>
 
+      {/* 其他信息 */}
+      {isEditing && (
+        <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 flex-shrink-0">
+          <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+            其他信息
+          </label>
+          <textarea
+            className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-900 dark:text-white resize-none"
+            value={formData.others || ''}
+            onChange={(e) => handleChange('others', e.target.value)}
+            placeholder="其他补充信息（AI生成时无法归类到其他字段的内容会放在这里）..."
+            rows={2}
+          />
+        </div>
+      )}
+
       {/* 内容区域 */}
       <div className="flex-1 overflow-hidden min-h-[600px]">
         {/* 编辑模式:左右分栏 */}
@@ -454,17 +470,35 @@ function SceneEditor({ scene, isNew, onUpdate, onBack }: SceneEditorProps) {
 
         {/* 查看模式:只显示预览 */}
         {!isEditing && (
-          <div className="flex-1 p-6 overflow-auto prose prose-lg dark:prose-invert max-w-none">
-            {formData.description ? (
-              <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                rehypePlugins={[rehypeHighlight]}
-              >
-                {formData.description}
-              </ReactMarkdown>
-            ) : (
-              <div className="text-gray-400 dark:text-gray-500 text-center py-16">
-                暂无描述，点击右上角"编辑"按钮添加内容
+          <div className="flex-1 p-6 overflow-auto space-y-6">
+            {/* 场景描述 */}
+            <div className="prose prose-lg dark:prose-invert max-w-none">
+              {formData.description ? (
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  rehypePlugins={[rehypeHighlight]}
+                >
+                  {formData.description}
+                </ReactMarkdown>
+              ) : (
+                <div className="text-gray-400 dark:text-gray-500 text-center py-16">
+                  暂无描述，点击右上角"编辑"按钮添加内容
+                </div>
+              )}
+            </div>
+
+            {/* 其他信息 */}
+            {formData.others && (
+              <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">其他信息</h4>
+                <div className="prose prose-sm dark:prose-invert max-w-none">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkGfm]}
+                    rehypePlugins={[rehypeHighlight]}
+                  >
+                    {formData.others}
+                  </ReactMarkdown>
+                </div>
               </div>
             )}
           </div>

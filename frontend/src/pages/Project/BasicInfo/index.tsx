@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import { FolderOpen, Calendar, Hash, Sparkles } from 'lucide-react';
+import { FolderOpen, Calendar, Hash, Sparkles, Edit3, Save, X } from 'lucide-react';
 import { useProjectStore } from '@/stores/projectStore';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { Card } from '@/components/common/Card';
 import { useUIStore } from '@/stores/uiStore';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
 
 /**
  * 基础信息页组件
  */
 export const BasicInfo: React.FC = () => {
   const { currentProject, updateProject } = useProjectStore();
-  const { addToast } = useUIStore;
+  const { addToast } = useUIStore();
 
   const [formData, setFormData] = useState({
     name: currentProject?.name || '',
@@ -20,6 +23,7 @@ export const BasicInfo: React.FC = () => {
     description: currentProject?.description || '',
   });
 
+  const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // 处理表单提交
@@ -33,6 +37,7 @@ export const BasicInfo: React.FC = () => {
         type: 'success',
         message: '保存成功',
       });
+      setIsEditing(false);
     } catch (error) {
       console.error('保存失败:', error);
       addToast({
@@ -44,8 +49,8 @@ export const BasicInfo: React.FC = () => {
     }
   };
 
-  // 处理表单重置
-  const handleReset = () => {
+  // 处理取消编辑
+  const handleCancel = () => {
     if (currentProject) {
       setFormData({
         name: currentProject.name,
@@ -54,6 +59,12 @@ export const BasicInfo: React.FC = () => {
         description: currentProject.description,
       });
     }
+    setIsEditing(false);
+  };
+
+  // 处理开始编辑
+  const handleEdit = () => {
+    setIsEditing(true);
   };
 
   if (!currentProject) {
@@ -63,13 +74,25 @@ export const BasicInfo: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center gap-3 mb-2">
-          <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
-            <FolderOpen className="w-6 h-6 text-white" />
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg shadow-lg shadow-blue-500/25">
+              <FolderOpen className="w-6 h-6 text-white" />
+            </div>
+            <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
+              基础信息
+            </h2>
           </div>
-          <h2 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 bg-clip-text text-transparent">
-            基础信息
-          </h2>
+          {!isEditing && (
+            <Button 
+              variant="text" 
+              onClick={handleEdit} 
+              className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+            >
+              <Edit3 className="w-4 h-4 mr-2" />
+              编辑
+            </Button>
+          )}
         </div>
         <p className="text-gray-600 dark:text-gray-400 ml-11">编辑项目的基本信息</p>
       </div>
@@ -82,13 +105,19 @@ export const BasicInfo: React.FC = () => {
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 项目名称 <span className="text-red-500">*</span>
               </label>
-              <Input
-                type="text"
-                placeholder="输入项目名称"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500"
-              />
+              {isEditing ? (
+                <Input
+                  type="text"
+                  placeholder="输入项目名称"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500"
+                />
+              ) : (
+                <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                  <p className="text-gray-900 dark:text-white">{currentProject.name}</p>
+                </div>
+              )}
             </div>
 
             {/* 主题设定 */}
@@ -96,13 +125,19 @@ export const BasicInfo: React.FC = () => {
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 主题设定
               </label>
-              <Input
-                type="text"
-                placeholder="输入主题设定"
-                value={formData.theme}
-                onChange={(e) => setFormData({ ...formData, theme: e.target.value })}
-                className="bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500"
-              />
+              {isEditing ? (
+                <Input
+                  type="text"
+                  placeholder="输入主题设定"
+                  value={formData.theme}
+                  onChange={(e) => setFormData({ ...formData, theme: e.target.value })}
+                  className="bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500"
+                />
+              ) : (
+                <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                  <p className="text-gray-900 dark:text-white">{currentProject.theme || '暂无主题设定'}</p>
+                </div>
+              )}
             </div>
 
             {/* 小说类型 */}
@@ -110,23 +145,34 @@ export const BasicInfo: React.FC = () => {
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 小说类型
               </label>
-              <select
-                className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white"
-                value={formData.genre}
-                onChange={(e) => setFormData({ ...formData, genre: e.target.value })}
-              >
-                <option value="">请选择类型</option>
-                <option value="玄幻">玄幻</option>
-                <option value="都市">都市</option>
-                <option value="科幻">科幻</option>
-                <option value="武侠">武侠</option>
-                <option value="仙侠">仙侠</option>
-                <option value="历史">历史</option>
-                <option value="军事">军事</option>
-                <option value="游戏">游戏</option>
-                <option value="灵异">灵异</option>
-                <option value="其他">其他</option>
-              </select>
+              {isEditing ? (
+                <div className="relative">
+                  <Input
+                    type="text"
+                    placeholder="输入小说类型,如:玄幻、都市、科幻等"
+                    value={formData.genre}
+                    onChange={(e) => setFormData({ ...formData, genre: e.target.value })}
+                    className="bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 focus:ring-2 focus:ring-blue-500"
+                  />
+                  {/* 快速选择标签 */}
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {['玄幻', '都市', '科幻', '武侠', '仙侠', '历史', '军事', '游戏', '灵异', '奇幻', '言情'].map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setFormData({ ...formData, genre: type })}
+                        className="px-3 py-1 text-xs bg-gray-100 dark:bg-gray-800 hover:bg-blue-100 dark:hover:bg-blue-900 text-gray-700 dark:text-gray-300 rounded-full transition-colors"
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                  <p className="text-gray-900 dark:text-white">{currentProject.genre || '暂未填写'}</p>
+                </div>
+              )}
             </div>
 
             {/* 项目描述 */}
@@ -134,30 +180,53 @@ export const BasicInfo: React.FC = () => {
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
                 项目描述
               </label>
-              <textarea
-                className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 leading-relaxed"
-                rows={6}
-                placeholder="输入项目描述"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
+              {isEditing ? (
+                <textarea
+                  className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 leading-relaxed font-mono text-sm"
+                  rows={6}
+                  placeholder="输入项目描述"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                />
+              ) : (
+                <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                  <div className="prose prose-sm dark:prose-invert max-w-none">
+                    {currentProject.description ? (
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                        {currentProject.description}
+                      </ReactMarkdown>
+                    ) : (
+                      <p className="text-gray-400 dark:text-gray-500">暂无描述</p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
           {/* 操作按钮 */}
-          <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200/50 dark:border-gray-700/50">
-            <Button variant="text" onClick={handleReset} disabled={loading} className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white">
-              重置
-            </Button>
-            <Button 
-              variant="primary" 
-              onClick={handleSubmit} 
-              disabled={loading}
-              className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-lg shadow-blue-500/25"
-            >
-              {loading ? '保存中...' : '保存'}
-            </Button>
-          </div>
+          {isEditing && (
+            <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200/50 dark:border-gray-700/50">
+              <Button 
+                variant="text" 
+                onClick={handleCancel} 
+                disabled={loading} 
+                className="text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+              >
+                <X className="w-4 h-4 mr-2" />
+                取消
+              </Button>
+              <Button 
+                variant="primary" 
+                onClick={handleSubmit} 
+                disabled={loading}
+                className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-lg shadow-blue-500/25"
+              >
+                <Save className="w-4 h-4 mr-2" />
+                {loading ? '保存中...' : '保存'}
+              </Button>
+            </div>
+          )}
         </div>
       </Card>
 

@@ -213,6 +213,16 @@ export default function CharacterGenerate() {
                   onChange={(e) => updateField('relationships', e.target.value)}
                 />
               </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">其他信息</label>
+                <textarea
+                  className="w-full px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-white resize-none"
+                  rows={3}
+                  value={generatedData.others}
+                  onChange={(e) => updateField('others', e.target.value)}
+                  placeholder="其他补充信息"
+                />
+              </div>
             </Card>
           </div>
         ) : (

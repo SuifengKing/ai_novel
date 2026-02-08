@@ -47,7 +47,8 @@ class SceneService:
                 version=1,  # 初始版本为1
                 name=scene_data.name,
                 description=scene_data.description,
-                scene_type=scene_data.scene_type
+                scene_type=scene_data.scene_type,
+                others=scene_data.others
             )
             
             # 保存到数据库
@@ -114,7 +115,8 @@ class SceneService:
                 version=new_version,
                 name=scene_data.name or old_scene.name,
                 description=scene_data.description or old_scene.description,
-                scene_type=scene_data.scene_type or old_scene.scene_type
+                scene_type=scene_data.scene_type or old_scene.scene_type,
+                others=scene_data.others if scene_data.others is not None else old_scene.others
             )
             
             # 保存到数据库
