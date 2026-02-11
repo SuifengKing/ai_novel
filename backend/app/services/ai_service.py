@@ -1022,19 +1022,14 @@ class AIService:
             SceneQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="asc")
         )
 
-        # 获取前几章内容作为上下文
+        # 获取前几章内容作为上下文（排除当前要生成的章节）
         from app.services.chapter_service import ChapterService
-        from app.schemas.chapter import ChapterQueryParams
-        previous_chapters = []
-        if context_chapter_count > 0:
-            previous_chapters, _ = ChapterService.get_chapters_by_project(
-                db,
-                project_id,
-                ChapterQueryParams(page=1, page_size=context_chapter_count, sort_by="chapter_number", sort_order="desc")
-            )
+        previous_chapters = ChapterService.get_previous_chapters_by_number_range(
+            db, project_id, chapter_number, context_chapter_count
+        )
         previous_content = ''
 
-        for i, chapter in enumerate(previous_chapters[-context_chapter_count:] if context_chapter_count > 0 else []):
+        for chapter in previous_chapters:
             if chapter.content:
                 previous_content += f"\n\n第{chapter.chapter_number}章：{chapter.title}\n{chapter.content}"
 

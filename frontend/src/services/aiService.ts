@@ -291,7 +291,7 @@ export const aiService = {
     params: GenerateParams & { custom_prompt?: string; chapter_number?: number }
   ): Promise<AIResponse> {
     // 使用普通API调用章节生成
-    const response = await api.post<AIResponse>(`/ai/generate/chapter`, {
+    const response = await api.post<AIResponse>(`/ai/chapter-generator`, {
       project_id: projectId,
       api_config_id: params.api_config_id,
       model_name: params.model_name || 'gpt-3.5-turbo',

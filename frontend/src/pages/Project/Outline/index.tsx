@@ -163,10 +163,19 @@ export default function Outline() {
                           {outline.is_active ? '当前激活的大纲' : '历史大纲'}
                         </h3>
                       </div>
-                      {outline.is_active && (
+                      {outline.is_active ? (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-white bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full shadow-md">
-                          激活
+                          已激活
                         </span>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={(e) => handleActivate(outline.id, e)}
+                          className="bg-gradient-to-r from-green-100 to-emerald-100 dark:from-green-900/30 dark:to-emerald-900/30 text-green-700 dark:text-green-300 hover:from-green-200 hover:to-emerald-200 dark:hover:from-green-800/40 dark:hover:to-emerald-800/40 border-0"
+                        >
+                          激活
+                        </Button>
                       )}
                     </div>
                     <Button

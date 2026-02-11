@@ -141,16 +141,13 @@ export default function AIGenerateConfigPanel({
           });
           break;
         case 'chapter':
-          // 章节生成使用流式接口，返回的是纯文本内容
-          result = { data: { content: '' } };
-          await aiService.generateChapter(projectId, {
+          // 章节生成使用普通接口，返回完整内容
+          result = await aiService.generateChapterStream(projectId, {
             api_config_id: selectedApiConfigId,
             model_name: selectedModel,
             custom_prompt: customPrompt || undefined,
             chapter_number: extraParams.chapter_number,
-          }, (chunk) => {
-            result.data.content += chunk;
-          }, () => {}, () => {});
+          });
           break;
         default:
           throw new Error('未知生成类型');

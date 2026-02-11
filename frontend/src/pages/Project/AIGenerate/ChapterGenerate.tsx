@@ -15,7 +15,7 @@ import { useChapterStore } from '@/stores/chapterStore';
 export default function ChapterGenerate() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const { createChapter } = useChapterStore();
+  const { chapters, createChapter, updateChapter } = useChapterStore();
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [generatedData, setGeneratedData] = useState<string>('');
@@ -35,19 +35,31 @@ export default function ChapterGenerate() {
 
     setIsSaving(true);
     try {
-      // 直接调用API创建章节
-      await createChapter(Number(projectId), {
-        chapter_number: chapterNumber,
-        title: `第${chapterNumber}章`,
-        content: generatedData,
-        status: 'draft',
-      });
-      
-      toast.success('创建成功');
+      // 检查该章节序号是否已存在
+      const existingChapter = chapters.find(c => c.chapter_number === chapterNumber);
+
+      if (existingChapter) {
+        // 如果已存在，更新现有章节
+        await updateChapter(existingChapter.id, {
+          title: `第${chapterNumber}章`,
+          content: generatedData,
+        });
+        toast.success('更新成功');
+      } else {
+        // 如果不存在，创建新章节
+        await createChapter(Number(projectId), {
+          chapter_number: chapterNumber,
+          title: `第${chapterNumber}章`,
+          content: generatedData,
+          status: 'draft',
+        });
+        toast.success('创建成功');
+      }
+
       navigate(`/project/${projectId}/chapter`);
     } catch (error) {
-      toast.error('创建失败');
-      console.error('创建章节失败:', error);
+      toast.error('保存失败');
+      console.error('保存章节失败:', error);
     } finally {
       setIsSaving(false);
     }
@@ -116,7 +128,7 @@ export default function ChapterGenerate() {
           disabled={isGenerating}
         />
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-          要生成第几章的内容
+          要生成第几章的内容（如果该章节已存在将更新内容）
         </p>
       </div>
 

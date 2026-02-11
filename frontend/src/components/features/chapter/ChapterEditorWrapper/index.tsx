@@ -101,26 +101,26 @@ export const ChapterEditorWrapper: React.FC<ChapterEditorWrapperProps> = ({
       </div>
 
       {/* 章节信息 - 紧凑布局 */}
-      <div className="px-6 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex-shrink-0">
-        <div className="flex gap-4">
+      <div className="px-8 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 flex-shrink-0">
+        <div className="flex gap-4 items-start">
           <div className="flex-1">
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
               章节标题
             </label>
             <input
               type="text"
-              className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+              className="w-full px-4 py-2 text-base font-medium border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white shadow-sm"
               value={formData.title}
               onChange={handleTitleChange}
               placeholder="请输入章节标题"
             />
           </div>
-          <div className="flex-1">
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+          <div className="w-64 flex-shrink-0">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               关联细纲
             </label>
             <select
-              className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white"
+              className="w-full px-4 py-2 text-base border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-800 dark:text-white shadow-sm"
               value={formData.detailed_outline_id || ''}
               onChange={handleDetailedOutlineChange}
             >

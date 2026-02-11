@@ -226,3 +226,46 @@ class ChapterService:
             Chapter.id == chapter_id,
             Chapter.deleted_at.is_(None)
         ).first() is not None
+
+    @staticmethod
+    def get_previous_chapters_by_number_range(
+        db: Session,
+        project_id: int,
+        chapter_number: int,
+        context_chapter_count: int
+    ) -> List[Chapter]:
+        """
+        根据章节序号范围查询前几章（用于AI生成章节时的上下文）
+        
+        Args:
+            db: 数据库会话
+            project_id: 项目ID
+            chapter_number: 当前要生成的章节序号
+            context_chapter_count: 需要获取的前几章数量
+            
+        Returns:
+            List[Chapter]: 前几章列表，按章节序号升序排列
+        """
+        from sqlalchemy import and_
+
+        if context_chapter_count <= 0:
+            return []
+
+        # 计算需要查询的章节序号范围：从 max(1, chapter_number - context_chapter_count) 到 chapter_number - 1
+        start_chapter = max(1, chapter_number - context_chapter_count)
+        end_chapter = chapter_number - 1
+
+        if end_chapter < start_chapter:
+            return []
+
+        # 查询指定范围内的章节，按章节序号升序排列
+        previous_chapters = db.query(Chapter).filter(
+            and_(
+                Chapter.project_id == project_id,
+                Chapter.chapter_number >= start_chapter,
+                Chapter.chapter_number <= end_chapter,
+                Chapter.deleted_at.is_(None)
+            )
+        ).order_by(Chapter.chapter_number).all()
+
+        return previous_chapters
