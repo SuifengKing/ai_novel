@@ -11,6 +11,7 @@ from app.routers.outlines import router as outlines_router
 from app.routers.detailed_outlines import router as detailed_outlines_router
 from app.routers.chapters import router as chapters_router
 from app.routers.ai import router as ai_router
+from app.routers.inspirations import router as inspirations_router
 
 __all__ = [
     "projects_router",
@@ -21,4 +22,5 @@ __all__ = [
     "detailed_outlines_router",
     "chapters_router",
     "ai_router",
+    "inspirations_router",
 ]

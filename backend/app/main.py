@@ -79,7 +79,8 @@ from app.routers import (
     outlines_router,
     detailed_outlines_router,
     chapters_router,
-    ai_router
+    ai_router,
+    inspirations_router
 )
 
 # 注册所有API路由，使用/api/v1前缀
@@ -91,6 +92,7 @@ app.include_router(outlines_router, prefix=settings.API_V1_PREFIX, tags=["大纲
 app.include_router(detailed_outlines_router, prefix=settings.API_V1_PREFIX, tags=["细纲"])
 app.include_router(chapters_router, prefix=settings.API_V1_PREFIX, tags=["章节"])
 app.include_router(ai_router, prefix=settings.API_V1_PREFIX, tags=["AI功能"])
+app.include_router(inspirations_router, prefix=settings.API_V1_PREFIX, tags=["灵感"])
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ pytest配置文件
 提供测试所需的fixtures和配置
 """
 
+import os
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -35,10 +36,11 @@ from app.models.ai_chat_template import AiChatTemplate
 from app.models.ai_chat_session import AiChatSession
 from app.models.ai_chat_message import AiChatMessage
 from app.models.ai_call_record import AICallRecord
+from app.models.inspiration import Inspiration
 
 # 创建测试数据库引擎（使用PostgreSQL）
 # 使用测试数据库 ai_novel_test，避免污染生产数据库
-TEST_DATABASE_URL = "postgresql://postgres:suifeng@ai_novel_test"
+TEST_DATABASE_URL = "postgresql://postgres:suifeng@localhost:5432/ai_novel_test"
 
 test_engine = create_engine(
     TEST_DATABASE_URL,

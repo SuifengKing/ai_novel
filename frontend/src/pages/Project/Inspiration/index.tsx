@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/github-dark.css';
-import { Lightbulb, FolderOpen, Book, Settings, Sparkles, Heart, Trash2, Plus, Wand2 } from 'lucide-react';
+import { Lightbulb, FolderOpen, Book, Settings, Sparkles, Heart, Trash2, Plus, Wand2, X } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import Button from '@/components/common/Button';
@@ -12,21 +12,34 @@ import Card from '@/components/common/Card';
 import Loading from '@/components/common/Loading';
 import toast from '@/utils/toast';
 import aiService from '@/services/aiService';
+import inspirationService from '@/services/inspirationService';
 import { ROUTES } from '@/constants/routes';
 import type { MenuItem } from '@/types';
+import type { Inspiration } from '@/types/inspiration';
+import { PRESET_STYLES } from '@/types/inspiration';
 
 /**
  * 灵感生成器页面
+ * 支持灵感生成、持久化存储和收藏功能
  */
 export default function Inspiration() {
+  // 关键词和提示词
   const [keywords, setKeywords] = useState<string[]>([]);
   const [currentKeyword, setCurrentKeyword] = useState('');
   const [customPrompt, setCustomPrompt] = useState('');
+  
+  // 生成设置
   const [count, setCount] = useState(5);
   const [style, setStyle] = useState('创意');
+  const [customStyle, setCustomStyle] = useState(''); // 自定义风格输入
   const [isLoading, setIsLoading] = useState(false);
-  const [results, setResults] = useState<any[]>([]);
-  const [savedResults, setSavedResults] = useState<any[]>([]);
+  
+  // 生成结果
+  const [results, setResults] = useState<Inspiration[]>([]);
+  
+  // 收藏列表（从数据库加载）
+  const [favoriteList, setFavoriteList] = useState<Inspiration[]>([]);
+  const [loadingFavorites, setLoadingFavorites] = useState(false);
   
   // AI配置相关
   const [apiConfigs, setApiConfigs] = useState<any[]>([]);
@@ -35,19 +48,10 @@ export default function Inspiration() {
   const [models, setModels] = useState<Array<{ id: string; name: string; description?: string }>>([]);
   const [loadingConfigs, setLoadingConfigs] = useState(false);
 
-  const styles = [
-    { name: '创意', color: 'from-purple-500 to-pink-500', icon: '💡' },
-    { name: '悬疑', color: 'from-blue-500 to-cyan-500', icon: '🔍' },
-    { name: '浪漫', color: 'from-red-500 to-pink-500', icon: '💕' },
-    { name: '科幻', color: 'from-indigo-500 to-purple-500', icon: '🚀' },
-    { name: '奇幻', color: 'from-emerald-500 to-teal-500', icon: '🌟' },
-    { name: '现实', color: 'from-gray-500 to-slate-500', icon: '🏙️' },
-    { name: '历史', color: 'from-amber-500 to-orange-500', icon: '📜' },
-  ];
-
   // 加载AI配置列表
   useEffect(() => {
     loadApiConfigs();
+    loadFavoriteList();
   }, []);
 
   // 加载模型列表
@@ -57,6 +61,9 @@ export default function Inspiration() {
     }
   }, [selectedApiConfigId]);
 
+  /**
+   * 加载AI配置列表
+   */
   const loadApiConfigs = async () => {
     setLoadingConfigs(true);
     try {
@@ -74,6 +81,9 @@ export default function Inspiration() {
     }
   };
 
+  /**
+   * 加载模型列表
+   */
   const loadModels = async (configId: number) => {
     try {
       const modelList = await aiService.getModels(configId);
@@ -86,6 +96,21 @@ export default function Inspiration() {
     }
   };
 
+  /**
+   * 加载收藏的灵感列表
+   */
+  const loadFavoriteList = async () => {
+    setLoadingFavorites(true);
+    try {
+      const response = await inspirationService.getList({ is_favorite: true, page_size: 20 });
+      setFavoriteList(response.items);
+    } catch (error) {
+      console.error('加载收藏列表失败:', error);
+    } finally {
+      setLoadingFavorites(false);
+    }
+  };
+
   // 全局菜单项
   const globalMenuItems: MenuItem[] = [
     { id: 'home', label: '首页', icon: <FolderOpen className="w-5 h-5" />, path: ROUTES.HOME },
@@ -94,6 +119,9 @@ export default function Inspiration() {
     { id: 'settings', label: '设置', icon: <Settings className="w-5 h-5" />, path: ROUTES.SETTINGS },
   ];
 
+  /**
+   * 添加关键词
+   */
   const addKeyword = () => {
     if (currentKeyword.trim() && !keywords.includes(currentKeyword.trim())) {
       setKeywords([...keywords, currentKeyword.trim()]);
@@ -101,16 +129,37 @@ export default function Inspiration() {
     }
   };
 
+  /**
+   * 移除关键词
+   */
   const removeKeyword = (keyword: string) => {
     setKeywords(keywords.filter((k) => k !== keyword));
   };
 
+  /**
+   * 键盘事件处理
+   */
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
       addKeyword();
     }
   };
 
+  /**
+   * 获取当前选中的风格
+   */
+  const getCurrentStyle = (): string | undefined => {
+    // 如果有自定义风格输入，优先使用自定义风格
+    if (customStyle.trim()) {
+      return customStyle.trim();
+    }
+    // 否则使用预设风格
+    return style || undefined;
+  };
+
+  /**
+   * 生成灵感
+   */
   const generateInspiration = async () => {
     if (keywords.length === 0 && !customPrompt.trim()) {
       toast.error('请至少输入关键词或自定义提示词');
@@ -124,9 +173,14 @@ export default function Inspiration() {
 
     setIsLoading(true);
     try {
+      // 获取当前风格
+      const currentStyle = getCurrentStyle();
+      
       // 构建custom_prompt：将风格、关键词和自定义提示词组合成字符串
       let promptParts: string[] = [];
-      promptParts.push(`风格：${style}`);
+      if (currentStyle) {
+        promptParts.push(`风格：${currentStyle}`);
+      }
       
       if (keywords.length > 0) {
         promptParts.push(`关键词：${keywords.join('、')}`);
@@ -138,37 +192,32 @@ export default function Inspiration() {
       
       const finalPrompt = `${promptParts.join('\n')}\n\n请根据以上信息，生成${count}个富有创意的故事灵感。`;
       
-      const response = await aiService.generateInspiration({
+      // 构建标题
+      let title: string | undefined;
+      const titleParts: string[] = [];
+      if (currentStyle) {
+        titleParts.push(`${currentStyle}风格灵感`);
+      }
+      if (keywords.length > 0) {
+        titleParts.push(keywords.slice(0, 3).join('、'));
+      }
+      title = titleParts.length > 0 ? titleParts.join(' - ') : undefined;
+      
+      // 调用后端API生成并保存灵感
+      const inspiration = await inspirationService.create({
         api_config_id: selectedApiConfigId,
         custom_prompt: finalPrompt,
         count,
         model_name: selectedModel,
+        keywords: keywords.length > 0 ? keywords : undefined,
+        style: currentStyle,
+        title,
       });
       
-      console.log('API响应:', response);
+      // 将新生成的灵感添加到结果列表
+      setResults([inspiration, ...results]);
       
-      // 获取content，兼容不同的响应格式
-      const content = response?.data?.content || response?.content || '';
-      
-      if (!content) {
-        throw new Error('响应内容为空');
-      }
-      
-      // 将整个content作为一个结果
-      const titleParts: string[] = [`${style}风格灵感`];
-      if (keywords.length > 0) {
-        titleParts.push(keywords.join('、'));
-      }
-      
-      setResults([{
-        title: titleParts.join(' - '),
-        content: content,
-        style: style,
-        keywords: keywords,
-        customPrompt: customPrompt.trim(),
-      }]);
-      
-      toast.success('生成成功');
+      toast.success('灵感生成并保存成功');
     } catch (error) {
       console.error('生成失败:', error);
       toast.error('生成失败');
@@ -177,18 +226,59 @@ export default function Inspiration() {
     }
   };
 
-  const saveResult = (result: any) => {
-    if (!savedResults.find((r) => r.title === result.title)) {
-      setSavedResults([...savedResults, result]);
-      toast.success('已收藏');
-    } else {
-      toast.warning('已收藏');
+  /**
+   * 收藏/取消收藏灵感
+   */
+  const toggleFavorite = async (inspiration: Inspiration) => {
+    try {
+      const result = await inspirationService.toggleFavorite(inspiration.id, !inspiration.is_favorite);
+      
+      // 更新结果列表中的收藏状态
+      setResults(results.map(r => 
+        r.id === inspiration.id ? { ...r, is_favorite: result.is_favorite } : r
+      ));
+      
+      // 重新加载收藏列表
+      loadFavoriteList();
+      
+      toast.success(result.is_favorite ? '已收藏' : '已取消收藏');
+    } catch (error) {
+      toast.error('操作失败');
     }
   };
 
-  const removeSavedResult = (title: string) => {
-    setSavedResults(savedResults.filter((r) => r.title !== title));
-    toast.success('已移除');
+  /**
+   * 删除灵感
+   */
+  const deleteInspiration = async (id: number, isFromFavorite: boolean = false) => {
+    try {
+      await inspirationService.delete(id);
+      
+      if (isFromFavorite) {
+        // 从收藏列表中移除
+        setFavoriteList(favoriteList.filter(r => r.id !== id));
+      } else {
+        // 从结果列表中移除
+        setResults(results.filter(r => r.id !== id));
+      }
+      
+      toast.success('已删除');
+    } catch (error) {
+      toast.error('删除失败');
+    }
+  };
+
+  /**
+   * 预设风格点击处理
+   */
+  const handlePresetStyleClick = (styleName: string) => {
+    if (style === styleName && !customStyle.trim()) {
+      // 如果点击的是当前选中的风格，取消选择
+      setStyle('');
+    } else {
+      setStyle(styleName);
+      setCustomStyle(''); // 清除自定义风格
+    }
   };
 
   return (
@@ -365,25 +455,59 @@ export default function Inspiration() {
                       <span className="text-2xl font-bold text-purple-600 dark:text-purple-400 w-8 text-center">{count}</span>
                     </div>
                   </div>
+                  
+                  {/* 风格选择器 - 支持预设和自定义 */}
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      风格选择
+                      风格选择 <span className="text-xs text-gray-400">（可选）</span>
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {styles.map((s) => (
+                    <div className="grid grid-cols-5 gap-2 mb-3">
+                      {PRESET_STYLES.map((s) => (
                         <button
                           key={s.name}
-                          className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-                            style === s.name
+                          className={`px-2 py-2 rounded-lg text-xs font-medium transition-all ${
+                            style === s.name && !customStyle.trim()
                               ? `bg-gradient-to-r ${s.color} text-white shadow-lg scale-105`
                               : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
                           }`}
-                          onClick={() => setStyle(s.name)}
+                          onClick={() => handlePresetStyleClick(s.name)}
                         >
                           {s.icon} {s.name}
                         </button>
                       ))}
                     </div>
+                    {/* 自定义风格输入 */}
+                    <div className="relative">
+                      <input
+                        type="text"
+                        className="w-full px-4 py-2.5 border-2 border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all pr-10"
+                        placeholder="或输入自定义风格..."
+                        value={customStyle}
+                        onChange={(e) => {
+                          setCustomStyle(e.target.value);
+                          if (e.target.value.trim()) {
+                            setStyle(''); // 清除预设选择
+                          }
+                        }}
+                      />
+                      {customStyle && (
+                        <button
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                          onClick={() => setCustomStyle('')}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    {/* 当前风格显示 */}
+                    {getCurrentStyle() && (
+                      <div className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+                        当前风格：
+                        <span className="font-medium text-gray-700 dark:text-gray-300 ml-1">
+                          {getCurrentStyle()}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <Button 
@@ -411,31 +535,46 @@ export default function Inspiration() {
                   <Heart className="w-5 h-5 text-red-500" />
                   <h2 className="text-lg font-semibold text-gray-900 dark:text-white">已收藏</h2>
                   <span className="ml-auto text-sm text-gray-500 dark:text-gray-400">
-                    {savedResults.length} 个
+                    {favoriteList.length} 个
                   </span>
                 </div>
                 <div className="space-y-3 overflow-auto max-h-80">
-                  {savedResults.map((result, index) => (
-                    <div key={index} className="p-4 bg-gradient-to-br from-red-50 to-pink-50 dark:from-red-900/20 dark:to-pink-900/20 rounded-xl border border-red-100 dark:border-red-800 hover:shadow-md transition-all">
-                      <div className="flex justify-between items-start gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-gray-900 dark:text-white mb-1 truncate">{result.title}</p>
-                          <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
-                            {result.content.substring(0, 100)}...
-                          </p>
-                        </div>
-                        <Button
-                          variant="text"
-                          size="sm"
-                          onClick={() => removeSavedResult(result.title)}
-                          className="text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg p-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
+                  {loadingFavorites ? (
+                    <div className="text-center py-4">
+                      <Loading />
                     </div>
-                  ))}
-                  {savedResults.length === 0 && (
+                  ) : favoriteList.length > 0 ? (
+                    favoriteList.map((item) => (
+                      <div 
+                        key={item.id} 
+                        className="p-4 bg-gradient-to-br from-red-50 to-pink-50 dark:from-red-900/20 dark:to-pink-900/20 rounded-xl border border-red-100 dark:border-red-800 hover:shadow-md transition-all cursor-pointer"
+                        onClick={() => {
+                          // 将收藏的灵感添加到结果列表中显示
+                          setResults([item, ...results.filter(r => r.id !== item.id)]);
+                        }}
+                      >
+                        <div className="flex justify-between items-start gap-3">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-gray-900 dark:text-white mb-1 truncate">{item.title}</p>
+                            <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+                              {item.content.substring(0, 100)}...
+                            </p>
+                          </div>
+                          <Button
+                            variant="text"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation(); // 阻止事件冒泡，避免触发卡片点击
+                              deleteInspiration(item.id, true);
+                            }}
+                            className="text-red-500 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg p-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
                     <div className="text-center py-8 text-gray-400 dark:text-gray-500">
                       <Heart className="w-12 h-12 mx-auto mb-3 opacity-50" />
                       <p>暂无收藏的灵感</p>
@@ -478,9 +617,9 @@ export default function Inspiration() {
                 </Card>
               ) : results.length > 0 ? (
                 <div className="space-y-4">
-                  {results.map((result, index) => (
+                  {results.map((result) => (
                     <Card 
-                      key={index} 
+                      key={result.id} 
                       className="p-6 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm border-0 shadow-xl"
                     >
                       <div className="flex justify-between items-start mb-4">
@@ -488,9 +627,18 @@ export default function Inspiration() {
                           <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
                             {result.title}
                           </h3>
-                          {result.keywords && (
-                            <div className="flex flex-wrap gap-2">
-                              {result.keywords.map((keyword: string, kidx: number) => (
+                          {/* 显示风格 */}
+                          {result.style && (
+                            <div className="mb-2">
+                              <span className="inline-block px-3 py-1 text-xs font-medium bg-gradient-to-r from-blue-100 to-cyan-100 dark:from-blue-900/50 dark:to-cyan-900/50 text-blue-700 dark:text-blue-300 rounded-full">
+                                🎨 {result.style}风格
+                              </span>
+                            </div>
+                          )}
+                          {/* 显示关键词 */}
+                          {result.keywords && result.keywords.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mb-2">
+                              {result.keywords.map((keyword, kidx) => (
                                 <span
                                   key={kidx}
                                   className="inline-block px-3 py-1 text-xs font-medium bg-gradient-to-r from-purple-100 to-pink-100 dark:from-purple-900/50 dark:to-pink-900/50 text-purple-700 dark:text-purple-300 rounded-full"
@@ -500,15 +648,36 @@ export default function Inspiration() {
                               ))}
                             </div>
                           )}
+                          {/* 显示自定义提示词 */}
+                          {result.custom_prompt && (
+                            <div className="mt-2 p-2 bg-gray-50 dark:bg-gray-900/30 rounded-lg">
+                              <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">💡 提示词：</p>
+                              <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">{result.custom_prompt}</p>
+                            </div>
+                          )}
                         </div>
-                        <Button 
-                          size="sm" 
-                          onClick={() => saveResult(result)}
-                          className="ml-4 px-4 py-2 bg-gradient-to-r from-red-500 to-pink-500 hover:from-red-600 hover:to-pink-600 text-white rounded-full border-0 shadow-md flex items-center gap-2"
-                        >
-                          <Heart className="w-4 h-4" />
-                          <span>收藏</span>
-                        </Button>
+                        <div className="flex items-center gap-2 ml-4">
+                          <Button 
+                            size="sm" 
+                            onClick={() => toggleFavorite(result)}
+                            className={`px-4 py-2 rounded-full border-0 shadow-md flex items-center gap-2 ${
+                              result.is_favorite 
+                                ? 'bg-gradient-to-r from-red-500 to-pink-500 text-white'
+                                : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                            }`}
+                          >
+                            <Heart className={`w-4 h-4 ${result.is_favorite ? 'fill-current' : ''}`} />
+                            <span>{result.is_favorite ? '已收藏' : '收藏'}</span>
+                          </Button>
+                          <Button
+                            variant="text"
+                            size="sm"
+                            onClick={() => deleteInspiration(result.id)}
+                            className="text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg p-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                       <div className="bg-gray-50 dark:bg-gray-900/50 rounded-lg p-6 overflow-auto max-h-[600px]">
                         <div className="prose prose-sm dark:prose-invert max-w-none">

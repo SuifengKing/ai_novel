@@ -16,6 +16,7 @@ from app.models.ai_chat_template import AiChatTemplate
 from app.models.ai_chat_session import AiChatSession
 from app.models.ai_chat_message import AiChatMessage
 from app.models.ai_call_record import AICallRecord
+from app.models.inspiration import Inspiration
 
 __all__ = [
     "Base",
@@ -31,4 +32,5 @@ __all__ = [
     "AiChatSession",
     "AiChatMessage",
     "AICallRecord",
+    "Inspiration",
 ]
