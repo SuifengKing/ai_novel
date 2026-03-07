@@ -76,3 +76,7 @@ coverage/
 # Misc
 *.pem
 *.key
+
+# iFlow CLI
+.iflow/
+ai-dev-tasks/
