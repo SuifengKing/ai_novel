@@ -650,24 +650,21 @@ class TestAIChatSession:
 class TestRealAIChat:
     """真实AI对话测试类 - 使用真实的OpenAI API配置"""
 
-    def test_get_models_from_real_api(self, client: TestClient):
+    def test_get_models_from_real_api(self, client: TestClient, test_api_config: dict, skip_if_no_api_key):
         """
         测试从真实的OpenAI API获取模型列表
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            此测试使用真实的OpenAI API配置（从docs/项目的一些测试库.txt读取）
+            此测试使用真实API配置（从环境变量读取）
             验证获取模型列表功能是否正常工作
         """
-        # 创建真实的AI配置（使用测试库中的配置）
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        # 创建真实的AI配置（使用环境变量中的配置）
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         assert config_response.status_code == 201
         config_id = config_response.json()["data"]["id"]
@@ -706,26 +703,23 @@ class TestRealAIChat:
         for model in models:
             print(f"  - {model['id']}")
 
-    def test_send_message_with_real_openai_api(self, client: TestClient):
+    def test_send_message_with_real_openai_api(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试使用真实的OpenAI API发送消息
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            此测试使用真实的OpenAI API配置（从docs/项目的一些测试库.txt读取）
+            此测试使用真实API配置（从环境变量读取）
             需要确保API配置正确且可用
             模型名称通过参数传递，不写死在代码中
-            使用API支持的模型：glm-4.6
         """
-        # 创建真实的AI配置（使用测试库中的配置）
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        # 创建真实的AI配置（使用环境变量中的配置）
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         assert config_response.status_code == 201
         config_id = config_response.json()["data"]["id"]
@@ -751,11 +745,10 @@ class TestRealAIChat:
         session_id = session_response.json()["data"]["id"]
 
         # 发送第一条消息（使用参数传递模型名称，不写死）
-        # 使用API支持的模型：glm-4.6
         message_data = {
             "role": "user",
             "content": "你好，请简单介绍一下你自己",
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         message_response = client.post(f"/api/v1/ai/chat-sessions/{session_id}/messages", json=message_data)
 
@@ -780,7 +773,7 @@ class TestRealAIChat:
         message_data2 = {
             "role": "user",
             "content": "你能帮我构思一个修仙小说的开头吗？",
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         message_response2 = client.post(f"/api/v1/ai/chat-sessions/{session_id}/messages", json=message_data2)
 
@@ -807,24 +800,21 @@ class TestRealAIChat:
         assert history_data["code"] == 200
         assert len(history_data["data"]["items"]) == 4  # 2条用户消息 + 2条AI回复
 
-    def test_send_message_with_different_model(self, client: TestClient):
+    def test_send_message_with_different_model(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试使用不同的模型发送消息
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
             验证模型名称通过参数传递，不写死在代码中
-            使用API支持的模型：glm-4.6
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -846,15 +836,15 @@ class TestRealAIChat:
         session_response = client.post("/api/v1/ai/chat-sessions", json=session_data)
         session_id = session_response.json()["data"]["id"]
 
-        # 使用API支持的模型发送消息
+        # 使用环境变量配置的模型发送消息
         message_data = {
             "role": "user",
             "content": "1+1等于几？",
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         message_response = client.post(f"/api/v1/ai/chat-sessions/{session_id}/messages", json=message_data)
 
-        print(f"\n=== 模型测试 - glm-4.6 ===")
+        print(f"\n=== 模型测试 - {test_model_name} ===")
         print(f"响应状态码: {message_response.status_code}")
         print(f"响应内容: {message_response.json()}")
 
@@ -868,24 +858,22 @@ class TestRealAIChat:
 class TestAIGenerators:
     """AI生成器测试类 - 测试所有生成器功能"""
 
-    def test_inspiration_generator(self, client: TestClient):
+    def test_inspiration_generator(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试灵感生成器
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            使用真实的OpenAI API生成灵感
+            使用真实API生成灵感
             验证生成的灵感列表不为空
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -894,7 +882,7 @@ class TestAIGenerators:
             "api_config_id": config_id,
             "input": "一个关于修仙的故事",
             "count": 3,
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         response = client.post("/api/v1/ai/inspiration-generator", json=request_data)
 
@@ -916,24 +904,22 @@ class TestAIGenerators:
             assert "content" in inspiration
             assert len(inspiration["content"]) > 0
 
-    def test_worldview_generator(self, client: TestClient):
+    def test_worldview_generator(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试世界观生成器
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            使用真实的OpenAI API生成世界观
+            使用真实API生成世界观
             验证生成的世界观包含所有必需字段
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -951,7 +937,7 @@ class TestAIGenerators:
         request_data = {
             "api_config_id": config_id,
             "project_id": project_id,
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         response = client.post("/api/v1/ai/worldview-generator", json=request_data)
 
@@ -970,24 +956,22 @@ class TestAIGenerators:
         assert "culture_customs" in data["data"]
         assert "internal_rules" in data["data"]
 
-    def test_character_generator(self, client: TestClient):
+    def test_character_generator(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试角色生成器
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            使用真实的OpenAI API生成角色
+            使用真实API生成角色
             验证生成的角色包含所有必需字段
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -1006,7 +990,7 @@ class TestAIGenerators:
             "api_config_id": config_id,
             "project_id": project_id,
             "character_type": "protagonist",
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         response = client.post("/api/v1/ai/character-generator", json=request_data)
 
@@ -1025,24 +1009,22 @@ class TestAIGenerators:
         assert "background_story" in data["data"]
         assert len(data["data"]["name"]) > 0
 
-    def test_outline_generator(self, client: TestClient):
+    def test_outline_generator(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试大纲生成器
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            使用真实的OpenAI API生成大纲
+            使用真实API生成大纲
             验证生成的大纲包含内容和结构
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -1061,7 +1043,7 @@ class TestAIGenerators:
             "api_config_id": config_id,
             "project_id": project_id,
             "character_ids": [],
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         response = client.post("/api/v1/ai/outline-generator", json=request_data)
 
@@ -1078,24 +1060,22 @@ class TestAIGenerators:
         assert "structure" in data["data"]
         assert len(data["data"]["content"]) > 0
 
-    def test_detailed_outline_generator(self, client: TestClient):
+    def test_detailed_outline_generator(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试细纲生成器
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            使用真实的OpenAI API生成细纲
+            使用真实API生成细纲
             验证生成的细纲列表不为空
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -1123,7 +1103,7 @@ class TestAIGenerators:
             "project_id": project_id,
             "outline_id": outline_id,
             "chapter_count": 2,
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         response = client.post("/api/v1/ai/detailed-outline-generator", json=request_data)
 
@@ -1145,24 +1125,22 @@ class TestAIGenerators:
             assert "content" in detailed_outline
             assert len(detailed_outline["content"]) > 0
 
-    def test_chapter_generator(self, client: TestClient):
+    def test_chapter_generator(self, client: TestClient, test_api_config: dict, test_model_name: str, skip_if_no_api_key):
         """
         测试章节生成器
 
         Args:
             client: 测试客户端
+            test_api_config: 测试API配置fixture
+            test_model_name: 测试模型名称fixture
+            skip_if_no_api_key: 如果没有API密钥则跳过测试
 
         Note:
-            使用真实的OpenAI API生成章节
+            使用真实API生成章节
             验证生成的章节包含标题和内容
         """
         # 创建AI配置
-        config_data = {
-            "provider_name": "iFlow",
-            "api_url": "https://apis.iflow.cn/v1",
-            "api_key": "sk-9fa3d9052dd14978c90c63c7dd954c26",
-            "is_enabled": True
-        }
+        config_data = test_api_config.copy()
         config_response = client.post("/api/v1/ai/api-configs", json=config_data)
         config_id = config_response.json()["data"]["id"]
 
@@ -1190,7 +1168,7 @@ class TestAIGenerators:
             "project_id": project_id,
             "detailed_outline_id": detailed_outline_id,
             "context_chapter_count": 0,
-            "model_name": "glm-4.6"
+            "model_name": test_model_name
         }
         response = client.post("/api/v1/ai/chapter-generator", json=request_data)
 
