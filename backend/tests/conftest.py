@@ -200,3 +200,51 @@ def sample_character_data():
         "growth_arc": "从山村少年成长为一代宗师",
         "relationships": {"friends": ["张三"], "enemies": ["王五"]}
     }
+
+
+@pytest.fixture
+def test_api_config():
+    """
+    测试用API配置fixture
+    
+    从环境变量读取测试API配置，避免硬编码敏感信息
+    
+    Returns:
+        dict: 测试API配置数据
+        
+    Note:
+        使用前需在.env.test中配置TEST_API_URL、TEST_API_KEY等环境变量
+        或直接设置系统环境变量
+    """
+    return {
+        "provider_name": os.getenv("TEST_API_PROVIDER", "iFlow"),
+        "api_url": os.getenv("TEST_API_URL", "https://apis.iflow.cn/v1"),
+        "api_key": os.getenv("TEST_API_KEY", ""),
+        "is_enabled": True
+    }
+
+
+@pytest.fixture
+def test_model_name():
+    """
+    测试用模型名称fixture
+    
+    Returns:
+        str: 测试使用的模型名称
+    """
+    return os.getenv("TEST_MODEL_NAME", "glm-4.6")
+
+
+@pytest.fixture
+def skip_if_no_api_key(test_api_config):
+    """
+    如果没有配置API密钥则跳过测试
+    
+    Args:
+        test_api_config: 测试API配置fixture
+        
+    Note:
+        当TEST_API_KEY未配置或为空时跳过需要真实API的测试
+    """
+    if not test_api_config["api_key"] or test_api_config["api_key"] == "your-test-api-key-here":
+        pytest.skip("未配置TEST_API_KEY环境变量，跳过真实API测试")
