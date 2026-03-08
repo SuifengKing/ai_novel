@@ -4,7 +4,6 @@ AI功能API路由
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, Body
-from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 import json
 from openai import OpenAI
@@ -693,6 +692,8 @@ def generate_inspirations(
     灵感生成器
 
     根据用户输入的想法或关键词，生成多个富有创意的故事情节或角色设定
+    
+    使用系统预设的"网文主编"角色模板进行生成
     """
     try:
         # 调用服务生成灵感
@@ -931,106 +932,6 @@ def generate_chapter(
             message="章节生成成功",
             code=200
         )
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-@router.post(
-    "/ai/chapter-generator-stream",
-    summary="章节生成器（流式输出）",
-    description="根据细纲和前文内容，实时生成完整的章节内容，使用流式输出"
-)
-def generate_chapter_stream(
-    api_config_id: int = Body(..., embed=True, description="AI配置ID"),
-    project_id: int = Body(..., embed=True, description="项目ID"),
-    chapter_number: int = Body(..., embed=True, ge=1, description="章节序号"),
-    context_chapter_count: int = Body(0, embed=True, ge=0, le=10, description="前几章数量"),
-    model_name: str = Body("gpt-3.5-turbo", embed=True, description="模型名称"),
-    db: Session = Depends(get_db)
-):
-    """
-    章节生成器（流式输出）
-
-    根据细纲内容和前几章的上下文，实时撰写完整的章节内容
-    使用流式输出，可以边生成边显示，避免超时
-    """
-    try:
-        # 获取项目信息
-        from app.services.project_service import ProjectService
-        project = ProjectService.get_project_by_id(db, project_id)
-        if not project:
-            raise HTTPException(status_code=404, detail="项目不存在")
-
-        project_info = {
-            'name': project.name,
-            'genre': project.genre or ''
-        }
-
-        # 获取世界观列表
-        from app.services.worldview_service import WorldviewService
-        from app.schemas.ai_chat_message import AIChatMessageQueryParams
-        worldviews, _ = WorldviewService.get_worldviews_by_project(
-            db,
-            project_id,
-            AIChatMessageQueryParams(page=1, page_size=1, sort_by="created_at", sort_order="desc")
-        )
-        worldview = worldviews[0] if worldviews else None
-        worldview_dict = {
-            'era_background': worldview.era_background if worldview else '',
-            'internal_rules': worldview.internal_rules if worldview else ''
-        }
-
-        # 根据章节序号获取细纲信息
-        from app.services.detailed_outline_service import DetailedOutlineService
-        detailed_outline = DetailedOutlineService.get_detailed_outline_by_chapter_number(db, project_id, chapter_number)
-        if not detailed_outline:
-            raise HTTPException(status_code=404, detail=f"章节序号 {chapter_number} 对应的细纲不存在")
-
-        detailed_outline_content = detailed_outline.content or ''
-        
-        # 获取前几章内容作为上下文
-        from app.services.chapter_service import ChapterService
-        from app.schemas.chapter import ChapterQueryParams
-        previous_chapters = []
-        if context_chapter_count > 0:
-            previous_chapters, _ = ChapterService.get_chapters_by_project(
-                db,
-                project_id,
-                ChapterQueryParams(page=1, page_size=context_chapter_count, sort_by="chapter_number", sort_order="desc")
-            )
-        previous_content = ''
-        for i, chapter in enumerate(previous_chapters[-context_chapter_count:] if context_chapter_count > 0 else []):
-            if chapter.content:
-                previous_content += f"\n\n第{chapter.chapter_number}章：{chapter.title}\n{chapter.content}"
-        
-        # 构建提示词
-        from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_chapter_prompt(
-            project_info, worldview_dict, [], detailed_outline_content, previous_content
-        )
-        
-        # 生成流式响应
-        def generate():
-            """生成流式响应"""
-            try:
-                for chunk in AIService.call_ai_api_stream(db, api_config_id, model_name, prompt):
-                    # 发送内容片段
-                    yield chunk
-            except Exception as e:
-                yield f"\n\n[错误]: {str(e)}"
-        
-        # 返回流式响应
-        return StreamingResponse(
-            generate(),
-            media_type="text/plain",
-            headers={
-                "Cache-Control": "no-cache",
-                "X-Accel-Buffering": "no"
-            }
-        )
-        
-    except HTTPException:
-        raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

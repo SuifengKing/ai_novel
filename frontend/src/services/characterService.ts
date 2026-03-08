@@ -2,15 +2,6 @@ import api from './api';
 import type { Character, CreateCharacterData, UpdateCharacterData } from '@/types';
 
 /**
- * API响应类型
- */
-interface ApiResponse<T> {
-  code: number;
-  message: string;
-  data: T;
-}
-
-/**
  * 角色列表响应类型
  */
 interface CharacterListResponse {
@@ -29,9 +20,7 @@ export const characterService = {
    * 获取角色列表
    */
   async getCharacters(projectId: number): Promise<Character[]> {
-    const response = await api.get<ApiResponse<CharacterListResponse>>(
-      `/projects/${projectId}/characters`
-    );
+    const response = await api.get<CharacterListResponse>(`/projects/${projectId}/characters`);
     return response.data.items;
   },
 
@@ -39,7 +28,7 @@ export const characterService = {
    * 获取角色详情
    */
   async getCharacter(id: number): Promise<Character> {
-    const response = await api.get<ApiResponse<Character>>(`/characters/${id}`);
+    const response = await api.get<Character>(`/characters/${id}`);
     return response.data;
   },
 
@@ -47,10 +36,7 @@ export const characterService = {
    * 创建角色
    */
   async createCharacter(projectId: number, data: CreateCharacterData): Promise<Character> {
-    const response = await api.post<ApiResponse<Character>>(
-      `/projects/${projectId}/characters`,
-      data
-    );
+    const response = await api.post<Character>(`/projects/${projectId}/characters`, data);
     return response.data;
   },
 
@@ -58,10 +44,7 @@ export const characterService = {
    * 更新角色
    */
   async updateCharacter(id: number, data: UpdateCharacterData): Promise<Character> {
-    const response = await api.put<ApiResponse<Character>>(
-      `/characters/${id}`,
-      data
-    );
+    const response = await api.put<Character>(`/characters/${id}`, data);
     return response.data;
   },
 

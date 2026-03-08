@@ -4,7 +4,7 @@
 export interface Character {
   id: number;
   project_id: number;
-  version: number;
+  version?: number;
   name: string;
   age?: number;
   appearance?: string;

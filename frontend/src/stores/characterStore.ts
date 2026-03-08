@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
-import type { Character } from '@/types';
+import type { Character, CreateCharacterData } from '@/types';
 
 /**
  * 角色状态管理
@@ -63,7 +63,7 @@ export const useCharacterStore = create<CharacterState>()(
           set({ loading: true, error: null });
           try {
             const { characterService } = await import('@/services/characterService');
-            const newCharacter = await characterService.createCharacter(projectId, data);
+            const newCharacter = await characterService.createCharacter(projectId, data as CreateCharacterData);
             set({ characters: [...get().characters, newCharacter], loading: false });
             return newCharacter;
           } catch (error: unknown) {

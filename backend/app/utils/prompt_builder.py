@@ -24,7 +24,9 @@ class PromptBuilder:
     @staticmethod
     def build_inpiration_prompt(custom_prompt: str, count: int = 3) -> str:
         """
-        构建灵感生成器的提示词
+        构建灵感生成器的完整提示词（向后兼容版本）
+        
+        注意：此方法包含硬编码的角色定义，建议使用 RoleTemplate + build_inpiration_user_prompt 组合
 
         Args:
             custom_prompt: 用户输入的想法或关键词（自定义提示词）
@@ -72,6 +74,26 @@ class PromptBuilder:
 【一句话提示】：{custom_prompt}
 """
 
+        return prompt
+    
+    @staticmethod
+    def build_inpiration_user_prompt(custom_prompt: str, count: int = 3) -> str:
+        """
+        构建灵感生成器的用户消息部分
+        
+        只包含用户输入的数据，角色定义和工作流程在系统提示词中
+        
+        Args:
+            custom_prompt: 用户输入的想法或关键词
+            count: 需要生成的灵感数量，默认为3
+
+        Returns:
+            str: 构建好的用户消息
+        """
+        prompt = f"""请根据以下输入，生成 {count} 个网文灵感：
+
+【用户输入】：{custom_prompt if custom_prompt else '（用户未输入，请随机生成）'}
+"""
         return prompt
     
     @staticmethod

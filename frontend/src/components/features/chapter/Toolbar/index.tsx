@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React from 'react';
 import { Editor } from '@tiptap/react';
 import {
@@ -52,14 +53,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {
           icon: <Undo className="w-4 h-4" />,
           title: '撤销 (Ctrl+Z)',
-          onClick: () => editor.chain().focus().undo().run(),
-          disabled: !editor.can().undo(),
+          onClick: () => (editor as any).chain().focus().undo().run(),
+          disabled: !(editor as any).can().undo(),
         },
         {
           icon: <Redo className="w-4 h-4" />,
           title: '重做 (Ctrl+Y)',
-          onClick: () => editor.chain().focus().redo().run(),
-          disabled: !editor.can().redo(),
+          onClick: () => (editor as any).chain().focus().redo().run(),
+          disabled: !(editor as any).can().redo(),
         },
       ],
     },
@@ -70,20 +71,20 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {
           icon: <Heading1 className="w-4 h-4" />,
           title: '标题1',
-          onClick: () => editor.chain().focus().toggleHeading({ level: 1 }).run(),
-          isActive: () => editor.isActive('heading', { level: 1 }),
+          onClick: () => (editor as any).chain().focus().toggleHeading({ level: 1 }).run(),
+          isActive: () => (editor as any).isActive('heading', { level: 1 }),
         },
         {
           icon: <Heading2 className="w-4 h-4" />,
           title: '标题2',
-          onClick: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-          isActive: () => editor.isActive('heading', { level: 2 }),
+          onClick: () => (editor as any).chain().focus().toggleHeading({ level: 2 }).run(),
+          isActive: () => (editor as any).isActive('heading', { level: 2 }),
         },
         {
           icon: <Heading3 className="w-4 h-4" />,
           title: '标题3',
-          onClick: () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
-          isActive: () => editor.isActive('heading', { level: 3 }),
+          onClick: () => (editor as any).chain().focus().toggleHeading({ level: 3 }).run(),
+          isActive: () => (editor as any).isActive('heading', { level: 3 }),
         },
       ],
     },
@@ -94,26 +95,26 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {
           icon: <Bold className="w-4 h-4" />,
           title: '加粗 (Ctrl+B)',
-          onClick: () => editor.chain().focus().toggleBold().run(),
-          isActive: () => editor.isActive('bold'),
+          onClick: () => (editor as any).chain().focus().toggleBold().run(),
+          isActive: () => (editor as any).isActive('bold'),
         },
         {
           icon: <Italic className="w-4 h-4" />,
           title: '斜体 (Ctrl+I)',
-          onClick: () => editor.chain().focus().toggleItalic().run(),
-          isActive: () => editor.isActive('italic'),
+          onClick: () => (editor as any).chain().focus().toggleItalic().run(),
+          isActive: () => (editor as any).isActive('italic'),
         },
         {
           icon: <Underline className="w-4 h-4" />,
           title: '下划线 (Ctrl+U)',
-          onClick: () => editor.chain().focus().toggleUnderline().run(),
-          isActive: () => editor.isActive('underline'),
+          onClick: () => (editor as any).chain().focus().toggleUnderline().run(),
+          isActive: () => (editor as any).isActive('underline'),
         },
         {
           icon: <Strikethrough className="w-4 h-4" />,
           title: '删除线',
-          onClick: () => editor.chain().focus().toggleStrike().run(),
-          isActive: () => editor.isActive('strike'),
+          onClick: () => (editor as any).chain().focus().toggleStrike().run(),
+          isActive: () => (editor as any).isActive('strike'),
         },
       ],
     },
@@ -124,14 +125,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {
           icon: <List className="w-4 h-4" />,
           title: '无序列表',
-          onClick: () => editor.chain().focus().toggleBulletList().run(),
-          isActive: () => editor.isActive('bulletList'),
+          onClick: () => (editor as any).chain().focus().toggleBulletList().run(),
+          isActive: () => (editor as any).isActive('bulletList'),
         },
         {
           icon: <ListOrdered className="w-4 h-4" />,
           title: '有序列表',
-          onClick: () => editor.chain().focus().toggleOrderedList().run(),
-          isActive: () => editor.isActive('orderedList'),
+          onClick: () => (editor as any).chain().focus().toggleOrderedList().run(),
+          isActive: () => (editor as any).isActive('orderedList'),
         },
       ],
     },
@@ -142,14 +143,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {
           icon: <Quote className="w-4 h-4" />,
           title: '引用',
-          onClick: () => editor.chain().focus().toggleBlockquote().run(),
-          isActive: () => editor.isActive('blockquote'),
+          onClick: () => (editor as any).chain().focus().toggleBlockquote().run(),
+          isActive: () => (editor as any).isActive('blockquote'),
         },
         {
           icon: <Code className="w-4 h-4" />,
           title: '代码块',
-          onClick: () => editor.chain().focus().toggleCodeBlock().run(),
-          isActive: () => editor.isActive('codeBlock'),
+          onClick: () => (editor as any).chain().focus().toggleCodeBlock().run(),
+          isActive: () => (editor as any).isActive('codeBlock'),
         },
         {
           icon: <Link className="w-4 h-4" />,
@@ -157,10 +158,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onClick: () => {
             const url = window.prompt('请输入链接地址:');
             if (url) {
-              editor.chain().focus().setLink({ href: url }).run();
+              (editor as any).chain().focus().setLink({ href: url }).run();
             }
           },
-          isActive: () => editor.isActive('link'),
+          isActive: () => (editor as any).isActive('link'),
         },
       ],
     },
@@ -176,8 +177,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               variant="ghost"
               size="sm"
               title={item.title}
-              disabled={item.disabled}
-              className={item.isActive && item.isActive() ? 'bg-blue-100 dark:bg-blue-900' : ''}
+              disabled={'disabled' in item ? item.disabled : false}
+              className={'isActive' in item && item.isActive && item.isActive() ? 'bg-blue-100 dark:bg-blue-900' : ''}
               onClick={item.onClick}
             >
               {item.icon}

@@ -2,15 +2,6 @@ import api from './api';
 import type { Worldview, CreateWorldviewData, UpdateWorldviewData } from '@/types';
 
 /**
- * API响应类型
- */
-interface ApiResponse<T> {
-  code: number;
-  message: string;
-  data: T;
-}
-
-/**
  * 世界观列表响应类型
  */
 interface WorldviewListResponse {
@@ -29,9 +20,7 @@ export const worldviewService = {
    * 获取世界观列表
    */
   async getWorldviews(projectId: number): Promise<Worldview[]> {
-    const response = await api.get<ApiResponse<WorldviewListResponse>>(
-      `/projects/${projectId}/worldviews`
-    );
+    const response = await api.get<WorldviewListResponse>(`/projects/${projectId}/worldviews`);
     return response.data.items;
   },
 
@@ -39,7 +28,7 @@ export const worldviewService = {
    * 获取世界观详情
    */
   async getWorldview(id: number): Promise<Worldview> {
-    const response = await api.get<ApiResponse<Worldview>>(`/worldviews/${id}`);
+    const response = await api.get<Worldview>(`/worldviews/${id}`);
     return response.data;
   },
 
@@ -47,10 +36,7 @@ export const worldviewService = {
    * 创建世界观
    */
   async createWorldview(projectId: number, data: CreateWorldviewData): Promise<Worldview> {
-    const response = await api.post<ApiResponse<Worldview>>(
-      `/projects/${projectId}/worldviews`,
-      data
-    );
+    const response = await api.post<Worldview>(`/projects/${projectId}/worldviews`, data);
     return response.data;
   },
 
@@ -58,10 +44,7 @@ export const worldviewService = {
    * 更新世界观
    */
   async updateWorldview(id: number, data: UpdateWorldviewData): Promise<Worldview> {
-    const response = await api.put<ApiResponse<Worldview>>(
-      `/worldviews/${id}`,
-      data
-    );
+    const response = await api.put<Worldview>(`/worldviews/${id}`, data);
     return response.data;
   },
 

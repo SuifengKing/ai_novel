@@ -6,10 +6,11 @@ export interface Chapter {
   project_id: number;
   outline_id?: number;
   detailed_outline_id?: number;
-  version: number;
+  version?: number;
   chapter_number: number;
   title: string;
   content: string;
+  status?: string;
   created_at: string;
   updated_at: string;
 }

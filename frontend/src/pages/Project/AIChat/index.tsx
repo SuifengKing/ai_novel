@@ -104,38 +104,38 @@ export default function AIChat() {
 
     // 发送消息并获取流式响应
     let assistantMessage = '';
-    await aiService.sendMessage(
-      currentSessionId,
-      userMessage,
-      (chunk) => {
-        assistantMessage += chunk;
-        setMessages((prev) => {
-          const newMessages = [...prev];
-          const lastMessage = newMessages[newMessages.length - 1];
-          if (lastMessage && lastMessage.role === 'assistant') {
-            lastMessage.content = assistantMessage;
-          } else {
-            newMessages.push({
-              id: Date.now(),
-              session_id: currentSessionId,
-              role: 'assistant',
-              content: assistantMessage,
-              created_at: new Date().toISOString(),
-            });
-          }
-          return newMessages;
-        });
-      },
-      () => {
-        setIsLoading(false);
-        setIsTyping(false);
-      },
-      () => {
-        toast.error('发送消息失败');
-        setIsLoading(false);
-        setIsTyping(false);
-      }
-    );
+    try {
+      await aiService.sendMessage(
+        currentSessionId,
+        userMessage,
+        'gpt-3.5-turbo',
+        (chunk: string) => {
+          assistantMessage += chunk;
+          setMessages((prev) => {
+            const newMessages = [...prev];
+            const lastMessage = newMessages[newMessages.length - 1];
+            if (lastMessage && lastMessage.role === 'assistant') {
+              lastMessage.content = assistantMessage;
+            } else {
+              newMessages.push({
+                id: Date.now(),
+                session_id: currentSessionId,
+                role: 'assistant',
+                content: assistantMessage,
+                created_at: new Date().toISOString(),
+              });
+            }
+            return newMessages;
+          });
+        }
+      );
+      setIsLoading(false);
+      setIsTyping(false);
+    } catch (error) {
+      toast.error('发送消息失败');
+      setIsLoading(false);
+      setIsTyping(false);
+    }
   };
 
   // 复制消息

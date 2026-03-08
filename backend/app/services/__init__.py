@@ -11,6 +11,7 @@ from app.services.outline_service import OutlineService
 from app.services.detailed_outline_service import DetailedOutlineService
 from app.services.chapter_service import ChapterService
 from app.services.ai_service import AIService
+from app.services.role_template_service import RoleTemplateService
 
 __all__ = [
     "ProjectService",
@@ -21,4 +22,5 @@ __all__ = [
     "DetailedOutlineService",
     "ChapterService",
     "AIService",
+    "RoleTemplateService",
 ]

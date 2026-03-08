@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
-import type { DetailedOutline } from '@/types';
+import type { DetailedOutline, CreateDetailedOutlineData } from '@/types';
 
 /**
  * 细纲状态管理
@@ -63,7 +63,7 @@ export const useDetailedOutlineStore = create<DetailedOutlineState>()(
           set({ loading: true, error: null });
           try {
             const { detailedOutlineService } = await import('@/services/detailedOutlineService');
-            const newDetailedOutline = await detailedOutlineService.createDetailedOutline(projectId, data);
+            const newDetailedOutline = await detailedOutlineService.createDetailedOutline(projectId, data as CreateDetailedOutlineData);
             set({ detailedOutlines: [...get().detailedOutlines, newDetailedOutline], loading: false });
             return newDetailedOutline;
           } catch (error: unknown) {

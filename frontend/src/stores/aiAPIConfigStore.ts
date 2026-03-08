@@ -9,6 +9,7 @@ interface AIAPIConfig {
   id: number;
   provider_name: string;
   api_url: string;
+  api_key?: string;
   model_name: string;
   is_enabled: boolean;
   created_at: string;

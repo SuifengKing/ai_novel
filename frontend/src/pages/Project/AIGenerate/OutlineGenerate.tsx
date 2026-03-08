@@ -42,7 +42,6 @@ export default function OutlineGenerate() {
       await createOutline(Number(projectId), {
         title: 'AI生成的大纲',
         content: generatedData,
-        version: 1,
       });
       
       toast.success('创建成功');

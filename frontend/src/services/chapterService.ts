@@ -9,9 +9,7 @@ export const chapterService = {
    * 获取章节列表
    */
   async getChapters(projectId: number): Promise<Chapter[]> {
-    const response = await api.get<{ code: number; message: string; data: { items: Chapter[] } }>(
-      `/projects/${projectId}/chapters`
-    );
+    const response = await api.get<{ items: Chapter[] }>(`/projects/${projectId}/chapters`);
     return response.data.items;
   },
 
@@ -19,7 +17,7 @@ export const chapterService = {
    * 获取章节详情
    */
   async getChapter(id: number): Promise<Chapter> {
-    const response = await api.get<{ code: number; message: string; data: Chapter }>(`/chapters/${id}`);
+    const response = await api.get<Chapter>(`/chapters/${id}`);
     return response.data;
   },
 
@@ -27,10 +25,7 @@ export const chapterService = {
    * 创建章节
    */
   async createChapter(projectId: number, data: Partial<Chapter>): Promise<Chapter> {
-    const response = await api.post<{ code: number; message: string; data: Chapter }>(
-      `/projects/${projectId}/chapters`,
-      data
-    );
+    const response = await api.post<Chapter>(`/projects/${projectId}/chapters`, data);
     return response.data;
   },
 
@@ -38,7 +33,7 @@ export const chapterService = {
    * 更新章节
    */
   async updateChapter(id: number, data: Partial<Chapter>): Promise<Chapter> {
-    const response = await api.put<{ code: number; message: string; data: Chapter }>(`/chapters/${id}`, data);
+    const response = await api.put<Chapter>(`/chapters/${id}`, data);
     return response.data;
   },
 
@@ -53,10 +48,7 @@ export const chapterService = {
    * 切换章节版本
    */
   async switchVersion(id: number, version: number): Promise<Chapter> {
-    const response = await api.post<{ code: number; message: string; data: Chapter }>(
-      `/chapters/${id}/switch-version`,
-      { version }
-    );
+    const response = await api.post<Chapter>(`/chapters/${id}/switch-version`, { version });
     return response.data;
   },
 
@@ -64,9 +56,7 @@ export const chapterService = {
    * 获取章节版本列表
    */
   async getVersions(id: number): Promise<Chapter[]> {
-    const response = await api.get<{ code: number; message: string; data: { items: Chapter[] } }>(
-      `/chapters/${id}/versions`
-    );
+    const response = await api.get<{ items: Chapter[] }>(`/chapters/${id}/versions`);
     return response.data.items;
   },
 };

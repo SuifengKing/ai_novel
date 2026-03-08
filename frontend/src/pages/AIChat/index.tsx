@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useCallback } from 'react';
-import { ChevronDown, Settings, BookOpen, Book, Lightbulb } from 'lucide-react';
+import { ChevronDown, Settings, BookOpen, Book, Lightbulb, UserCircle } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import toast from '@/utils/toast';
@@ -47,10 +47,11 @@ export default function AIChat() {
 
   // 全局菜单项
   const globalMenuItems: MenuItem[] = [
-    { id: 'home', label: '首页', icon: <BookOpen className="w-5 h-5" />, path: ROUTES.HOME },
-    { id: 'inspiration', label: '灵感生成器', icon: <Lightbulb className="w-5 h-5" />, path: ROUTES.INSPIRATION },
-    { id: 'ai-chat', label: 'AI对话', icon: <Book className="w-5 h-5" />, path: ROUTES.AI_CHAT },
-    { id: 'settings', label: '设置', icon: <Settings className="w-5 h-5" />, path: ROUTES.SETTINGS },
+    { id: 'home', label: '首页', icon: <span className="text-xl">🏠</span>, path: ROUTES.HOME },
+    { id: 'inspiration', label: '灵感生成器', icon: <span className="text-xl">💡</span>, path: ROUTES.INSPIRATION },
+    { id: 'ai-chat', label: 'AI对话', icon: <span className="text-xl">💬</span>, path: ROUTES.AI_CHAT },
+    { id: 'role-templates', label: '角色模板', icon: <span className="text-xl">🎭</span>, path: ROUTES.ROLE_TEMPLATES },
+    { id: 'settings', label: '设置', icon: <span className="text-xl">⚙️</span>, path: ROUTES.SETTINGS },
   ];
 
   // 加载会话列表
@@ -109,7 +110,7 @@ export default function AIChat() {
     }
 
     try {
-      const session = await aiService.createSession(0, selectedTemplateId, selectedConfigId);
+      const session = await aiService.createSession(selectedTemplateId, selectedConfigId);
       setSessions([session, ...sessions]);
       setCurrentSessionId(session.id);
       setMessages([]);
@@ -179,39 +180,39 @@ export default function AIChat() {
 
     // 发送消息并获取流式响应
     let assistantMessage = '';
-    await aiService.sendMessage(
-      currentSessionId,
-      userMessage,
-      selectedModel.id,
-      (chunk) => {
-        assistantMessage += chunk;
-        setMessages((prev) => {
-          const newMessages = [...prev];
-          const lastMessage = newMessages[newMessages.length - 1];
-          if (lastMessage && lastMessage.role === 'assistant') {
-            lastMessage.content = assistantMessage;
-          } else {
-            newMessages.push({
-              id: Date.now(),
-              session_id: currentSessionId,
-              role: 'assistant',
-              content: assistantMessage,
-              created_at: new Date().toISOString(),
-            });
-          }
-          return newMessages;
-        });
-      },
-      () => {
-        setIsLoading(false);
-        setIsTyping(false);
-      },
-      () => {
-        toast.error('发送消息失败');
-        setIsLoading(false);
-        setIsTyping(false);
-      }
-    );
+    try {
+      await aiService.sendMessage(
+        currentSessionId,
+        userMessage,
+        selectedModel.id,
+        (chunk) => {
+          assistantMessage += chunk;
+          setMessages((prev) => {
+            const newMessages = [...prev];
+            const lastMessage = newMessages[newMessages.length - 1];
+            if (lastMessage && lastMessage.role === 'assistant') {
+              lastMessage.content = assistantMessage;
+            } else {
+              newMessages.push({
+                id: Date.now(),
+                session_id: currentSessionId,
+                role: 'assistant',
+                content: assistantMessage,
+                created_at: new Date().toISOString(),
+              });
+            }
+            return newMessages;
+          });
+        },
+        selectedConfigId
+      );
+      setIsLoading(false);
+      setIsTyping(false);
+    } catch (error) {
+      toast.error('发送消息失败');
+      setIsLoading(false);
+      setIsTyping(false);
+    }
   };
 
   // 复制消息
@@ -261,6 +262,8 @@ export default function AIChat() {
               window.location.href = ROUTES.HOME;
             } else if (menuId === 'inspiration') {
               window.location.href = ROUTES.INSPIRATION;
+            } else if (menuId === 'role-templates') {
+              window.location.href = ROUTES.ROLE_TEMPLATES;
             } else if (menuId === 'settings') {
               window.location.href = ROUTES.SETTINGS;
             }

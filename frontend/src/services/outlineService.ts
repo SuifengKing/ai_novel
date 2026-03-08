@@ -2,15 +2,6 @@ import api from './api';
 import type { Outline, CreateOutlineData, UpdateOutlineData } from '@/types';
 
 /**
- * API响应类型
- */
-interface ApiResponse<T> {
-  code: number;
-  message: string;
-  data: T;
-}
-
-/**
  * 大纲列表响应类型
  */
 interface OutlineListResponse {
@@ -29,9 +20,7 @@ export const outlineService = {
    * 获取大纲列表
    */
   async getOutlines(projectId: number): Promise<Outline[]> {
-    const response = await api.get<ApiResponse<OutlineListResponse>>(
-      `/projects/${projectId}/outlines`
-    );
+    const response = await api.get<OutlineListResponse>(`/projects/${projectId}/outlines`);
     return response.data.items;
   },
 
@@ -39,7 +28,7 @@ export const outlineService = {
    * 获取大纲详情
    */
   async getOutline(id: number): Promise<Outline> {
-    const response = await api.get<ApiResponse<Outline>>(`/outlines/${id}`);
+    const response = await api.get<Outline>(`/outlines/${id}`);
     return response.data;
   },
 
@@ -47,10 +36,7 @@ export const outlineService = {
    * 创建大纲
    */
   async createOutline(projectId: number, data: CreateOutlineData): Promise<Outline> {
-    const response = await api.post<ApiResponse<Outline>>(
-      `/projects/${projectId}/outlines`,
-      data
-    );
+    const response = await api.post<Outline>(`/projects/${projectId}/outlines`, data);
     return response.data;
   },
 
@@ -58,10 +44,7 @@ export const outlineService = {
    * 更新大纲
    */
   async updateOutline(id: number, data: UpdateOutlineData): Promise<Outline> {
-    const response = await api.put<ApiResponse<Outline>>(
-      `/outlines/${id}`,
-      data
-    );
+    const response = await api.put<Outline>(`/outlines/${id}`, data);
     return response.data;
   },
 

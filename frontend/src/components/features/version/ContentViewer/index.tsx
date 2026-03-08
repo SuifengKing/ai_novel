@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card } from '@/components/common/Card';
-import { Version } from './VersionList';
+import type { Version } from '@/components/features/version/VersionList';
 
 interface ContentViewerProps {
   version: Version | null;
@@ -12,7 +12,7 @@ export const ContentViewer: React.FC<ContentViewerProps> = ({ version }) => {
       <Card className='h-full flex items-center justify-center'>
         <div className='text-center text-gray-500 dark:text-gray-400'>
           <div className='text-6xl mb-4'>??</div>
-          <p>Ñ¡ÔñÒ»¸ö°æ±¾²é¿´ÄÚÈÝ</p>
+          <p>Ñ¡ï¿½ï¿½Ò»ï¿½ï¿½ï¿½æ±¾ï¿½é¿´ï¿½ï¿½ï¿½ï¿½</p>
         </div>
       </Card>
     );
@@ -22,10 +22,10 @@ export const ContentViewer: React.FC<ContentViewerProps> = ({ version }) => {
     <div className='h-full flex flex-col'>
       <div className='mb-4'>
         <h2 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
-          °æ±¾ v{version.version}
+          ï¿½æ±¾ v{version.version}
         </h2>
         <p className='text-sm text-gray-600 dark:text-gray-400'>
-          {version.created_at} ¡¤ {version.created_by}
+          {version.created_at} ï¿½ï¿½ {version.created_by}
         </p>
         {version.note && (
           <p className='text-sm text-gray-500 dark:text-gray-400 mt-1 italic'>

@@ -22,6 +22,7 @@ export const ROUTES = {
   // AI功能
   AI_CHAT: '/ai/chat',
   INSPIRATION: '/inspiration',
+  ROLE_TEMPLATES: '/role-templates',
 
   // 历史版本
   VERSION: '/version',
@@ -49,6 +50,7 @@ export const ROUTE_NAMES = {
   PROJECT_SETTINGS: '项目设置',
   AI_CHAT: 'AI对话',
   INSPIRATION: '灵感生成器',
+  ROLE_TEMPLATES: '角色模板',
   VERSION: '历史版本',
   SETTINGS: '设置',
 } as const;
@@ -61,6 +63,7 @@ export const MENU_ITEMS = {
     { id: 'home', label: '首页', path: ROUTES.HOME },
     { id: 'inspiration', label: '灵感生成器', path: ROUTES.INSPIRATION },
     { id: 'ai-chat', label: 'AI对话', path: ROUTES.AI_CHAT },
+    { id: 'role-templates', label: '角色模板', path: ROUTES.ROLE_TEMPLATES },
     { id: 'settings', label: '设置', path: ROUTES.SETTINGS },
   ],
   PROJECT: (projectId: number) => [
@@ -78,8 +81,26 @@ export const MENU_ITEMS = {
   ],
 } as const;
 
+/**
+ * 生成器类型选项
+ * 用于角色模板筛选和表单选择
+ */
+export const GENERATOR_TYPES = [
+  { value: '', label: '通用' },
+  { value: 'inspiration', label: '灵感生成' },
+  { value: 'worldview', label: '世界观' },
+  { value: 'character', label: '角色' },
+  { value: 'scene', label: '场景' },
+  { value: 'outline', label: '大纲' },
+  { value: 'detailed_outline', label: '细纲' },
+  { value: 'chapter', label: '章节' },
+] as const;
+
+export type GeneratorType = typeof GENERATOR_TYPES[number]['value'];
+
 export default {
   ROUTES,
   ROUTE_NAMES,
   MENU_ITEMS,
+  GENERATOR_TYPES,
 };

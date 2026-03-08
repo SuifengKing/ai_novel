@@ -1,10 +1,17 @@
-﻿import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { type AxiosInstance, type AxiosError, type InternalAxiosRequestConfig, type AxiosRequestConfig } from 'axios';
 
 // API基础配置
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
+// API响应类型
+export interface ApiResponse<T = unknown> {
+  code: number;
+  message: string;
+  data: T;
+}
+
 // 创建Axios实例
-const api: AxiosInstance = axios.create({
+const axiosInstance: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: 600000, // 10分钟，用于AI生成等长时间操作
   headers: {
@@ -13,7 +20,7 @@ const api: AxiosInstance = axios.create({
 });
 
 // 请求拦截器
-api.interceptors.request.use(
+axiosInstance.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     // 可以在这里添加token等认证信息
     // const token = localStorage.getItem('token');
@@ -28,8 +35,9 @@ api.interceptors.request.use(
 );
 
 // 响应拦截器
-api.interceptors.response.use(
-  (response) => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+axiosInstance.interceptors.response.use(
+  (response): any => {
     return response.data;
   },
   (error: AxiosError) => {
@@ -70,5 +78,28 @@ api.interceptors.response.use(
     }
   }
 );
+
+// 封装API方法，让TypeScript知道返回的是ApiResponse<T>而不是AxiosResponse<T>
+const api = {
+  get: <T>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> => {
+    return axiosInstance.get(url, config) as unknown as Promise<ApiResponse<T>>;
+  },
+
+  post: <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<ApiResponse<T>> => {
+    return axiosInstance.post(url, data, config) as unknown as Promise<ApiResponse<T>>;
+  },
+
+  put: <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<ApiResponse<T>> => {
+    return axiosInstance.put(url, data, config) as unknown as Promise<ApiResponse<T>>;
+  },
+
+  patch: <T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<ApiResponse<T>> => {
+    return axiosInstance.patch(url, data, config) as unknown as Promise<ApiResponse<T>>;
+  },
+
+  delete: <T>(url: string, config?: AxiosRequestConfig): Promise<ApiResponse<T>> => {
+    return axiosInstance.delete(url, config) as unknown as Promise<ApiResponse<T>>;
+  },
+};
 
 export default api;

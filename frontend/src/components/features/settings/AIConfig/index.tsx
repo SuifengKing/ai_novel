@@ -9,7 +9,7 @@ export interface AIConfig {
   id: number;
   provider_name: string;
   api_url: string;
-  api_key: string;
+  api_key?: string;
   is_enabled: boolean;
 }
 
@@ -67,7 +67,7 @@ export const AIConfig: React.FC<AIConfigProps> = ({
     setFormData({
       provider_name: config.provider_name,
       api_url: config.api_url,
-      api_key: config.api_key,
+      api_key: config.api_key || '',
     });
   };
 
@@ -188,7 +188,7 @@ export const AIConfig: React.FC<AIConfigProps> = ({
                 </div>
                 <div className='text-sm text-gray-600 dark:text-gray-400 space-y-1'>
                   <div>URL: {config.api_url}</div>
-                  <div>Key: {config.api_key.substring(0, 8)}...</div>
+                  <div>Key: {config.api_key?.substring(0, 8) || '未设置'}...</div>
                 </div>
               </div>
 

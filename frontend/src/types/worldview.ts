@@ -20,6 +20,7 @@ export interface Worldview {
  * 创建世界观数据类型
  */
 export interface CreateWorldviewData {
+  version?: number;
   era_background?: string;
   geography?: string;
   social_structure?: string;

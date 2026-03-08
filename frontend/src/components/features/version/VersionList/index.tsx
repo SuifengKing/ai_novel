@@ -17,7 +17,7 @@ interface VersionListProps {
   versions: Version[];
   currentVersionId: number;
   onVersionSelect: (version: Version) => void;
-  onVersionRestore: (versionId: number) => void;
+  onVersionRestore?: (versionId: number) => void;
 }
 
 export const VersionList: React.FC<VersionListProps> = ({
@@ -30,10 +30,10 @@ export const VersionList: React.FC<VersionListProps> = ({
     <div className='h-full flex flex-col'>
       <div className='mb-4'>
         <h2 className='text-lg font-semibold text-gray-900 dark:text-white mb-2'>
-          °æ±¾ÀúÊ·
+          ç‰ˆæœ¬å†å²
         </h2>
         <p className='text-sm text-gray-600 dark:text-gray-400'>
-          ¹² {versions.length} ¸ö°æ±¾
+          å…± {versions.length} ä¸ªç‰ˆæœ¬
         </p>
       </div>
 
@@ -45,7 +45,7 @@ export const VersionList: React.FC<VersionListProps> = ({
             index={index}
             isCurrent={version.id === currentVersionId}
             onSelect={() => onVersionSelect(version)}
-            onRestore={() => onVersionRestore(version.id)}
+            onRestore={() => onVersionRestore?.(version.id)}
           />
         ))}
       </div>
@@ -70,7 +70,7 @@ const VersionItem: React.FC<VersionItemProps> = ({
 }) => {
   return (
     <Card
-      className={p-4 cursor-pointer transition-all hover:shadow-md }
+      className={`p-4 cursor-pointer transition-all hover:shadow-md ${isCurrent ? 'ring-2 ring-blue-500' : ''}`}
       onClick={onSelect}
     >
       <div className='flex items-start justify-between'>
@@ -81,7 +81,7 @@ const VersionItem: React.FC<VersionItemProps> = ({
             </span>
             {isCurrent && (
               <span className='px-2 py-1 text-xs bg-blue-500 text-white rounded'>
-                µ±Ç°°æ±¾
+                å½“å‰ç‰ˆæœ¬
               </span>
             )}
           </div>
@@ -97,7 +97,7 @@ const VersionItem: React.FC<VersionItemProps> = ({
             </div>
             <div className='flex items-center gap-2'>
               <FileText className='w-4 h-4' />
-              <span>{version.content.length} ×Ö·û</span>
+              <span>{version.content.length} å­—ç¬¦</span>
             </div>
           </div>
 
@@ -117,7 +117,7 @@ const VersionItem: React.FC<VersionItemProps> = ({
               onRestore();
             }}
           >
-            »Ö¸´
+            æ¢å¤
           </Button>
         )}
       </div>

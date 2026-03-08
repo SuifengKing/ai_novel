@@ -17,7 +17,7 @@ interface Template {
  * 对话模板选择器组件
  */
 interface TemplateSelectorProps {
-  templates: Template[];
+  templates?: Template[];
   selectedTemplateId?: number;
   onSelectTemplate: (templateId: number) => void;
 }

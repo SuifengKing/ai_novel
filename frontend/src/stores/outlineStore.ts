@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
-import type { Outline } from '@/types';
+import type { Outline, CreateOutlineData, UpdateOutlineData } from '@/types';
 
 /**
  * 大纲状态管理
@@ -64,7 +64,7 @@ export const useOutlineStore = create<OutlineState>()(
           set({ loading: true, error: null });
           try {
             const { outlineService } = await import('@/services/outlineService');
-            const newOutline = await outlineService.createOutline(projectId, data);
+            const newOutline = await outlineService.createOutline(projectId, data as CreateOutlineData);
             set({ outlines: [...get().outlines, newOutline], loading: false });
             return newOutline;
           } catch (error: unknown) {
@@ -79,7 +79,7 @@ export const useOutlineStore = create<OutlineState>()(
           set({ loading: true, error: null });
           try {
             const { outlineService } = await import('@/services/outlineService');
-            const updatedOutline = await outlineService.updateOutline(id, data);
+            const updatedOutline = await outlineService.updateOutline(id, data as UpdateOutlineData);
             set({
               outlines: get().outlines.map(o => o.id === id ? updatedOutline : o),
               currentOutline: get().currentOutline?.id === id ? updatedOutline : get().currentOutline,

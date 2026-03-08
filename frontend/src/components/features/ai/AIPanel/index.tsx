@@ -81,7 +81,7 @@ export const AIPanel: React.FC<{ projectId: number; activePage: string }> = ({ p
     setIsGenerating(true);
     try {
       // TODO: 获取当前编辑器内容
-      const content = '待润色的内容'; // 这里应该从编辑器获取实际内容
+      // const content = '待润色的内容'; // 这里应该从编辑器获取实际内容
 
       // 调用润色API（需要后端实现）
       toast.info('AI润色功能开发中...');

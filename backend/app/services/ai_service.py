@@ -678,9 +678,17 @@ class AIService:
                 print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
-    def generate_inspirations(db: Session, api_config_id: int, custom_prompt: str, count: int, model_name: str) -> str:
+    def generate_inspirations(
+        db: Session, 
+        api_config_id: int, 
+        custom_prompt: str, 
+        count: int, 
+        model_name: str
+    ) -> str:
         """
         生成灵感
+        
+        使用系统预设的"网文主编"角色模板生成灵感内容
 
         Args:
             db: 数据库会话
@@ -695,15 +703,150 @@ class AIService:
         Raises:
             Exception: 生成失败时抛出异常
         """
+        # 获取默认角色模板（网文主编）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "inspiration")
+        
         # 构建提示词
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_inpiration_prompt(custom_prompt, count)
+        
+        if role_template:
+            # 使用角色模板：系统提示词 + 用户消息
+            system_prompt = role_template.system_prompt
+            user_prompt = PromptBuilder.build_inpiration_user_prompt(custom_prompt, count)
+            
+            # 使用带系统提示词的调用方式
+            content = AIService._call_ai_with_system_prompt(
+                db=db,
+                api_config_id=api_config_id,
+                model_name=model_name,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                call_type="inspiration"
+            )
+        else:
+            # 没有角色模板，使用原来的完整提示词
+            prompt = PromptBuilder.build_inpiration_prompt(custom_prompt, count)
+            content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="inspiration")
 
-        # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="inspiration")
-
-        # 直接返回完整内容
         return content
+    
+    @staticmethod
+    def _call_ai_with_system_prompt(
+        db: Session,
+        api_config_id: int,
+        model_name: str,
+        system_prompt: str,
+        user_prompt: str,
+        call_type: str = "chat",
+        project_id: Optional[int] = None
+    ) -> str:
+        """
+        使用系统提示词调用AI API（内部方法）
+        
+        Args:
+            db: 数据库会话
+            api_config_id: AI配置ID
+            model_name: 模型名称
+            system_prompt: 系统提示词（角色定义）
+            user_prompt: 用户消息（任务数据）
+            call_type: 调用类型
+            project_id: 项目ID
+            
+        Returns:
+            str: AI生成的内容
+            
+        Raises:
+            Exception: API调用失败时抛出异常
+        """
+        import time
+        from datetime import datetime
+        
+        # 记录开始时间
+        start_time = time.time()
+        
+        # 获取API配置
+        config = AIService.get_ai_config_by_id(db, api_config_id)
+        if not config:
+            raise Exception("AI配置不存在")
+        
+        # 初始化记录变量
+        ai_response_raw = None
+        status = "success"
+        error_message = None
+        prompt_tokens = None
+        completion_tokens = None
+        total_tokens = None
+        
+        # 组合完整提示词用于记录
+        full_prompt = f"[System]\n{system_prompt}\n\n[User]\n{user_prompt}"
+        
+        # 使用OpenAI库调用API
+        try:
+            from openai import OpenAI
+            
+            # 创建OpenAI客户端
+            client = OpenAI(
+                api_key=config.api_key,
+                base_url=config.api_url
+            )
+            
+            # 调用API（使用系统提示词）
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt}
+                ],
+                temperature=0.7
+            )
+            
+            # 检查响应
+            if not hasattr(response, 'choices') or response.choices is None or len(response.choices) == 0:
+                raise Exception("AI API返回了无效的响应")
+            
+            # 获取生成的内容
+            content = response.choices[0].message.content
+            if content is None:
+                content = ""
+            
+            ai_response_raw = content
+            
+            # 获取token使用情况
+            if hasattr(response, 'usage') and response.usage:
+                prompt_tokens = response.usage.prompt_tokens
+                completion_tokens = response.usage.completion_tokens
+                total_tokens = response.usage.total_tokens
+            
+            return content
+        except Exception as e:
+            status = "failed"
+            error_message = str(e)
+            raise Exception(f"AI API调用失败: {str(e)}")
+        finally:
+            # 计算耗时
+            duration_ms = int((time.time() - start_time) * 1000)
+            
+            # 记录AI调用
+            try:
+                AIService.create_ai_call_record(
+                    db=db,
+                    api_config_id=api_config_id,
+                    project_id=project_id,
+                    call_type=call_type,
+                    model_name=model_name,
+                    ai_response_raw=ai_response_raw,
+                    prompt_used=full_prompt,
+                    status=status,
+                    error_message=error_message,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    duration_ms=duration_ms
+                )
+            except Exception as record_error:
+                # 记录失败不影响主流程
+                print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
     def generate_worldview(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
@@ -1133,132 +1276,6 @@ class AIService:
         }
         
         return scene
-    
-    @staticmethod
-    def _parse_scene_response(content: str) -> List[Dict[str, Any]]:
-        """
-        解析场景生成器的响应
-        
-        Args:
-            content: AI返回的原始内容
-            
-        Returns:
-            List[Dict[str, Any]]: 解析后的场景列表
-        """
-        scenes = []
-        lines = content.split('\n')
-        current_scene = None
-        current_section = None
-        current_subsection = None
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
-            # 检测场景标题
-            if line.startswith('##') and '场景' in line:
-                if current_scene:
-                    scenes.append(current_scene)
-                # 提取场景名称
-                scene_name = line.replace('##', '').replace('[', '').replace(']', '').strip()
-                if ':' in scene_name:
-                    scene_name = scene_name.split(':')[-1].strip()
-                current_scene = {
-                    'name': scene_name or '未命名场景',
-                    'scene_type': '',
-                    'description': '',
-                    'geography': '',
-                    'atmosphere': '',
-                    'environment_features': '',
-                    'visual_architecture': '',
-                    'sensory_details': '',
-                    'controlling_force': '',
-                    'survival_rules': '',
-                    'resources_output': '',
-                    'core_function': '',
-                    'potential_crisis': '',
-                    'hidden_secret': '',
-                    'entry_conditions': '',
-                    'time_flow': '',
-                    'scene_evolution': '',
-                    'others': ''
-                }
-                current_section = None
-                current_subsection = None
-            
-            elif current_scene:
-                # 检测章节
-                if line.startswith('###'):
-                    current_section = line.replace('###', '').replace('[', '').replace(']', '').strip()
-                    current_subsection = None
-                elif line.startswith('####'):
-                    current_subsection = line.replace('####', '').replace('[', '').replace(']', '').strip()
-                elif line.startswith('-') or line.startswith('**'):
-                    # 提取内容
-                    content_line = line.lstrip('-').lstrip('*').strip()
-                    if content_line.endswith(':'):
-                        continue  # 跳过标题行
-                    if content_line:
-                        # 根据当前章节和子章节，将内容添加到对应字段
-                        if current_subsection:
-                            if '地理坐标' in current_subsection or '整体氛围' in current_subsection or '环境特征' in current_subsection:
-                                key = 'environment_features'
-                            elif '建筑风格' in current_subsection or '标志性景观' in current_subsection or '感官细节' in current_subsection:
-                                key = 'sensory_details'
-                            elif '控制势力' in current_subsection or '生存法则' in current_subsection or '资源与产出' in current_subsection:
-                                key = 'survival_rules'
-                            elif '核心功能' in current_subsection or '潜在危机' in current_subsection or '隐藏秘密' in current_subsection:
-                                key = 'potential_crisis'
-                            elif '进出条件' in current_subsection or '时间流速' in current_subsection or '场景演化' in current_subsection:
-                                key = 'scene_evolution'
-                            else:
-                                key = 'description'
-                        elif current_section:
-                            if '场景类型' in current_section:
-                                key = 'scene_type'
-                            elif '场景详细信息' in current_section:
-                                key = 'description'
-                            elif '其他补充信息' in current_section:
-                                key = 'others'
-                            else:
-                                key = 'description'
-                        else:
-                            key = 'description'
-                        
-                        if current_scene[key]:
-                            current_scene[key] += '\n' + content_line
-                        else:
-                            current_scene[key] = content_line
-        
-        # 添加最后一个场景
-        if current_scene:
-            scenes.append(current_scene)
-        
-        # 如果解析失败，返回原始内容
-        if not scenes:
-            scenes.append({
-                'name': '生成的场景',
-                'scene_type': '',
-                'description': content,
-                'geography': '',
-                'atmosphere': '',
-                'environment_features': '',
-                'visual_architecture': '',
-                'sensory_details': '',
-                'controlling_force': '',
-                'survival_rules': '',
-                'resources_output': '',
-                'core_function': '',
-                'potential_crisis': '',
-                'hidden_secret': '',
-                'entry_conditions': '',
-                'time_flow': '',
-                'scene_evolution': '',
-                'others': ''
-            })
-        
-        return scenes
     
     # ==================== AI调用记录管理 ====================
     

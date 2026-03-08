@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from 'react';
-import { useChapterStore } from '@/stores/chapterStore';
 import Button from '@/components/common/Button';
 import toast from '@/utils/toast';
 import ChapterEditor from '@/components/features/chapter/ChapterEditor';

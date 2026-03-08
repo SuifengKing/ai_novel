@@ -4,10 +4,11 @@
 export interface Scene {
   id: number;
   project_id: number;
-  version: number;
+  version?: number;
   name: string;
   description?: string;
   scene_type?: string;
+  others?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }

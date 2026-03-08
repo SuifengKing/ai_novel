@@ -39,6 +39,10 @@ export interface GenerateParams {
   length?: number;
   style?: string;
   temperature?: number;
+  api_config_id?: number;
+  model_name?: string;
+  custom_prompt?: string;
+  chapter_count?: number;
 }
 
 /**
@@ -57,9 +61,13 @@ export interface AIResponse {
  * 灵感生成参数接口
  */
 export interface InspirationParams {
-  keywords: string[];
-  count: number;
-  style: string;
+  keywords?: string[];
+  count?: number;
+  style?: string;
+  api_config_id?: number;
+  custom_prompt?: string;
+  input?: string;
+  model_name?: string;
 }
 
 /**

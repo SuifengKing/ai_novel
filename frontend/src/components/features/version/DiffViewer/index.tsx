@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ReactDiffViewer, { DiffMethod } from 'react-diff-viewer-continued';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
-import { Version } from './VersionList';
+import type { Version } from '@/components/features/version/VersionList';
 
 interface DiffViewerProps {
   version1: Version | null;
@@ -16,8 +16,8 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ version1, version2 }) =>
     return (
       <Card className='h-full flex items-center justify-center'>
         <div className='text-center text-gray-500 dark:text-gray-400'>
-          <div className='text-6xl mb-4'>??</div>
-          <p>选择两个版本进行对比</p>
+          <div className='text-6xl mb-4'>馃摑</div>
+          <p>閫夋嫨涓や釜鐗堟湰杩涜瀵规瘮</p>
         </div>
       </Card>
     );
@@ -28,10 +28,10 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ version1, version2 }) =>
       <div className='flex items-center justify-between mb-4'>
         <div>
           <h2 className='text-lg font-semibold text-gray-900 dark:text-white'>
-            版本对比
+            鐗堟湰瀵规瘮
           </h2>
           <p className='text-sm text-gray-600 dark:text-gray-400'>
-            v{version1.version} → v{version2.version}
+            v{version1.version} vs v{version2.version}
           </p>
         </div>
         <Button
@@ -39,7 +39,7 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ version1, version2 }) =>
           size='sm'
           onClick={() => setSplitView(!splitView)}
         >
-          {splitView ? '并排' : '统一'}
+          {splitView ? '鍚堝苟' : '鎷嗗垎'}
         </Button>
       </div>
 
@@ -50,8 +50,8 @@ export const DiffViewer: React.FC<DiffViewerProps> = ({ version1, version2 }) =>
           splitView={splitView}
           useDarkTheme={document.documentElement.classList.contains('dark')}
           compareMethod={DiffMethod.WORDS}
-          leftTitle={ ()}
-          rightTitle={ ()}
+          leftTitle={`v${version1.version}`}
+          rightTitle={`v${version2.version}`}
         />
       </Card>
     </div>

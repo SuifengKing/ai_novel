@@ -12,6 +12,7 @@ from app.routers.detailed_outlines import router as detailed_outlines_router
 from app.routers.chapters import router as chapters_router
 from app.routers.ai import router as ai_router
 from app.routers.inspirations import router as inspirations_router
+from app.routers.role_templates import router as role_templates_router
 
 __all__ = [
     "projects_router",
@@ -23,4 +24,5 @@ __all__ = [
     "chapters_router",
     "ai_router",
     "inspirations_router",
+    "role_templates_router",
 ]

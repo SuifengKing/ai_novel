@@ -16,3 +16,4 @@ export * from './scene';
 export * from './outline';
 export * from './chapter';
 export * from './ai';
+export * from './roleTemplate';

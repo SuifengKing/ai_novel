@@ -17,18 +17,6 @@ interface SessionListProps {
   onUpdateSession?: (sessionId: number, data: { session_name?: string }) => void;
 }
 
-/**
- * 会话列表组件
- */
-interface SessionListProps {
-  sessions: Session[];
-  currentSessionId: number | null;
-  onSelectSession: (sessionId: number) => void;
-  onCreateSession: () => void;
-  onDeleteSession: (sessionId: number) => void;
-  onUpdateSession?: (sessionId: number, data: { session_name?: string }) => void;
-}
-
 export const SessionList: React.FC<SessionListProps> = ({
   sessions,
   currentSessionId,

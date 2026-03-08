@@ -110,6 +110,15 @@ from app.schemas.ai_call_record import (
     AICallRecordQueryParams
 )
 
+# 角色模板相关
+from app.schemas.role_template import (
+    RoleTemplateCreate,
+    RoleTemplateUpdate,
+    RoleTemplateResponse,
+    RoleTemplateListResponse,
+    RoleTemplateQueryParams
+)
+
 __all__ = [
     # 小说项目
     "NovelProjectCreate",
@@ -193,4 +202,11 @@ __all__ = [
     "AICallRecordResponse",
     "AICallRecordListResponse",
     "AICallRecordQueryParams",
+    
+    # 角色模板
+    "RoleTemplateCreate",
+    "RoleTemplateUpdate",
+    "RoleTemplateResponse",
+    "RoleTemplateListResponse",
+    "RoleTemplateQueryParams",
 ]

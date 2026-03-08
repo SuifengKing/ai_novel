@@ -4,6 +4,7 @@
 export interface Outline {
   id: number;
   project_id: number;
+  title?: string;
   content: string;
   structure: Record<string, unknown> | null;
   is_active: boolean;
@@ -24,9 +25,15 @@ export interface CreateOutlineData {
  * 更新大纲数据类型
  */
 export interface UpdateOutlineData {
+  title?: string;
   content?: string;
   structure?: Record<string, unknown>;
   is_active?: boolean;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+interface _Outline extends Outline {
+  version?: number;
 }
 
 /**
@@ -38,6 +45,7 @@ export interface DetailedOutline {
   outline_id?: number;
   version: number;
   chapter_number: number;
+  title?: string;
   content: string;
   created_at: string;
   updated_at: string;

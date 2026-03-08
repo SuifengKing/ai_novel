@@ -15,10 +15,7 @@ export const inspirationService = {
    * 创建灵感（生成并保存）
    */
   async create(params: CreateInspirationParams): Promise<Inspiration> {
-    const response = await api.post<{ code: number; message: string; data: Inspiration }>(
-      '/inspirations',
-      params
-    );
+    const response = await api.post<Inspiration>('/inspirations', params);
     return response.data;
   },
 
@@ -26,10 +23,7 @@ export const inspirationService = {
    * 获取灵感列表
    */
   async getList(params?: InspirationQueryParams): Promise<InspirationListResponse> {
-    const response = await api.get<{ code: number; message: string; data: InspirationListResponse }>(
-      '/inspirations',
-      { params }
-    );
+    const response = await api.get<InspirationListResponse>('/inspirations', { params });
     return response.data;
   },
 
@@ -37,9 +31,7 @@ export const inspirationService = {
    * 获取灵感详情
    */
   async getById(id: number): Promise<Inspiration> {
-    const response = await api.get<{ code: number; message: string; data: Inspiration }>(
-      `/inspirations/${id}`
-    );
+    const response = await api.get<Inspiration>(`/inspirations/${id}`);
     return response.data;
   },
 
@@ -47,10 +39,7 @@ export const inspirationService = {
    * 更新灵感
    */
   async update(id: number, params: UpdateInspirationParams): Promise<Inspiration> {
-    const response = await api.put<{ code: number; message: string; data: Inspiration }>(
-      `/inspirations/${id}`,
-      params
-    );
+    const response = await api.put<Inspiration>(`/inspirations/${id}`, params);
     return response.data;
   },
 
@@ -58,10 +47,9 @@ export const inspirationService = {
    * 切换收藏状态
    */
   async toggleFavorite(id: number, isFavorite: boolean): Promise<{ id: number; is_favorite: boolean }> {
-    const response = await api.put<{ code: number; message: string; data: { id: number; is_favorite: boolean } }>(
-      `/inspirations/${id}/favorite`,
-      { is_favorite: isFavorite }
-    );
+    const response = await api.put<{ id: number; is_favorite: boolean }>(`/inspirations/${id}/favorite`, {
+      is_favorite: isFavorite,
+    });
     return response.data;
   },
 

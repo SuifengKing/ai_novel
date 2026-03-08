@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
-import type { Scene } from '@/types';
+import type { Scene, CreateSceneData } from '@/types';
 
 /**
  * 场景状态管理
@@ -63,7 +63,7 @@ export const useSceneStore = create<SceneState>()(
           set({ loading: true, error: null });
           try {
             const { sceneService } = await import('@/services/sceneService');
-            const newScene = await sceneService.createScene(projectId, data);
+            const newScene = await sceneService.createScene(projectId, data as CreateSceneData);
             set({ scenes: [...get().scenes, newScene], loading: false });
             return newScene;
           } catch (error: unknown) {

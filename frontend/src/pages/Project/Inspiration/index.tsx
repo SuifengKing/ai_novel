@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import 'highlight.js/styles/github-dark.css';
-import { Lightbulb, FolderOpen, Book, Settings, Sparkles, Heart, Trash2, Plus, Wand2, X } from 'lucide-react';
+import { Lightbulb, FolderOpen, Book, Settings, Sparkles, Heart, Trash2, Plus, Wand2, X, UserCircle } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import Button from '@/components/common/Button';
@@ -113,10 +113,11 @@ export default function Inspiration() {
 
   // 全局菜单项
   const globalMenuItems: MenuItem[] = [
-    { id: 'home', label: '首页', icon: <FolderOpen className="w-5 h-5" />, path: ROUTES.HOME },
-    { id: 'inspiration', label: '灵感生成器', icon: <Lightbulb className="w-5 h-5" />, path: ROUTES.INSPIRATION },
-    { id: 'ai-chat', label: 'AI对话', icon: <Book className="w-5 h-5" />, path: ROUTES.AI_CHAT },
-    { id: 'settings', label: '设置', icon: <Settings className="w-5 h-5" />, path: ROUTES.SETTINGS },
+    { id: 'home', label: '首页', icon: <span className="text-xl">🏠</span>, path: ROUTES.HOME },
+    { id: 'inspiration', label: '灵感生成器', icon: <span className="text-xl">💡</span>, path: ROUTES.INSPIRATION },
+    { id: 'ai-chat', label: 'AI对话', icon: <span className="text-xl">💬</span>, path: ROUTES.AI_CHAT },
+    { id: 'role-templates', label: '角色模板', icon: <span className="text-xl">🎭</span>, path: ROUTES.ROLE_TEMPLATES },
+    { id: 'settings', label: '设置', icon: <span className="text-xl">⚙️</span>, path: ROUTES.SETTINGS },
   ];
 
   /**
@@ -296,6 +297,8 @@ export default function Inspiration() {
               window.location.href = ROUTES.HOME;
             } else if (menuId === 'ai-chat') {
               window.location.href = ROUTES.AI_CHAT;
+            } else if (menuId === 'role-templates') {
+              window.location.href = ROUTES.ROLE_TEMPLATES;
             } else if (menuId === 'settings') {
               window.location.href = ROUTES.SETTINGS;
             }

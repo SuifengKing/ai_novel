@@ -5,6 +5,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { Footer } from '@/components/layout/Footer';
 import { useProjectStore } from '@/stores/projectStore';
 import { ROUTES } from '@/constants/routes';
+import toast from '@/utils/toast';
 import type { MenuItem } from '@/types';
 
 /**
@@ -82,12 +83,12 @@ export const ProjectLayout: React.FC = () => {
 
   // 处理AI生成
   const handleAIGenerate = () => {
-    navigate(ROUTES.AI_GENERATE);
+    navigate(ROUTES.PROJECT_AI_GENERATOR(Number(projectId)));
   };
 
   // 处理AI润色
   const handleAIPolish = () => {
-    navigate(ROUTES.AI_POLISH);
+    navigate(ROUTES.PROJECT_AI_POLISH(Number(projectId)));
   };
 
   // 处理AI建议

@@ -47,23 +47,17 @@ export default function AIGenerator() {
 
       if (contentType === 'chapter') {
         // 章节使用流式输出
-        await aiService.generateChapter(
-          Number(projectId),
-          params,
-          (chunk) => {
-            setGeneratedContent((prev) => prev + chunk);
-          },
-          () => {
-            setIsLoading(false);
-            setIsStreaming(false);
-            toast.success('生成完成');
-          },
-          () => {
-            toast.error('生成失败');
-            setIsLoading(false);
-            setIsStreaming(false);
-          }
-        );
+        try {
+          const response = await aiService.generateChapterStream(Number(projectId), params);
+          setGeneratedContent(response.content || '');
+          setIsLoading(false);
+          setIsStreaming(false);
+          toast.success('生成完成');
+        } catch (error) {
+          toast.error('生成失败');
+          setIsLoading(false);
+          setIsStreaming(false);
+        }
       } else {
         // 其他类型使用普通输出
         let response;

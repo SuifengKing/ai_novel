@@ -3,6 +3,7 @@ import { ToastContainer } from './components/common/Toast';
 import Home from './pages/Home';
 import Settings from './pages/Settings';
 import AIChat from './pages/AIChat';
+import RoleTemplates from './pages/RoleTemplates';
 import Inspiration from './pages/Project/Inspiration';
 import ProjectLayout from './pages/Project';
 import BasicInfo from './pages/Project/BasicInfo';
@@ -39,6 +40,7 @@ function App() {
           <Route path="/settings" element={<Settings />} />
           <Route path="/ai/chat" element={<AIChat />} />
           <Route path="/inspiration" element={<Inspiration />} />
+          <Route path="/role-templates" element={<RoleTemplates />} />
           <Route path="/project/:projectId/*" element={<ProjectLayout />}>
             <Route index element={<Navigate to="basic-info" replace />} />
             <Route path="basic-info" element={<BasicInfo />} />
