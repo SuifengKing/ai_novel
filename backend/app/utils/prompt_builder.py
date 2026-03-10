@@ -1,6 +1,16 @@
 """
 提示词构建工具模块
 用于构建各种AI生成器的提示词
+
+架构说明：
+- 系统提示词（Role）：由 RoleTemplate 管理，包含角色定义、核心能力、工作原则
+- 用户消息（User Message）：由 PromptBuilder 构建，包含动态数据、输出格式要求、用户输入
+
+公共格式化方法：
+- _format_project_info: 格式化项目基础信息
+- _format_worldview: 格式化世界观数据
+- _format_characters: 格式化角色列表
+- _format_scenes: 格式化场景列表
 """
 
 from typing import Optional, List, TYPE_CHECKING
@@ -17,172 +27,192 @@ class PromptBuilder:
     """
     提示词构建器类
     
-    提供构建各种AI生成器提示词的方法
-    包括灵感生成、世界观生成、角色生成、大纲生成、细纲生成、章节生成等
+    提供构建各种AI生成器用户消息的方法
+    系统提示词由 RoleTemplate 管理，本类只负责构建用户消息部分
+    
+    设计原则：
+    - 用户消息包含：动态数据（从数据库查询）、输出格式要求、用户自定义输入
+    - 公共格式化方法统一维护，避免重复代码
+    - 各生成器的用户消息方法命名：build_{generator_type}_user_prompt
     """
     
-    @staticmethod
-    def build_inpiration_prompt(custom_prompt: str, count: int = 3) -> str:
-        """
-        构建灵感生成器的完整提示词（向后兼容版本）
-        
-        注意：此方法包含硬编码的角色定义，建议使用 RoleTemplate + build_inpiration_user_prompt 组合
-
-        Args:
-            custom_prompt: 用户输入的想法或关键词（自定义提示词）
-            count: 需要生成的灵感数量，默认为3
-
-        Returns:
-            str: 构建好的提示词
-        """
-        prompt = f"""## Role (角色设定)
-你是一位深谙网文市场风向、擅长构建宏大世界观的网文白金作家兼资深主编。你精通"黄金三章"法则，更懂得如何通过设置"悬念"和"成长体系"支撑起数百万字的长篇连载。
-
-## Context (背景)
-用户希望通过【一句话提示】（或随机脑洞）获得长篇小说的灵感。长篇网文的核心在于：开篇抓人（黄金三章）、中期有期待（升级与地图变换）、后期有升华（世界观揭秘）。
-
-## Task (任务)
-请根据用户的【一句话提示】，进行联想与发散，生成 {count}个具备爆款潜质且适合长篇连载的网文灵感。（如果用户输入为空，请基于近期最火的趋势（如：克苏鲁+民俗、赛博+修仙、直播+悬疑）进行随机组合。）
-
-# Workflow (思维链 - 在输出前请先思考)
-1. **拆解提示**：分析用户输入的核心关键词，联想相关流行元素。
-2. **高概念构建**：寻找两个看似不相关的元素进行融合（如：修仙+赛博朋克、御兽+克苏鲁），制造反差感。
-3. **长篇逻辑校验**：确保设定的金手指有成长空间，且世界观中埋藏有一个"终极秘密"，能支撑主角换地图升级。
-4. **黄金三章设计**：确保开篇节奏快，冲突明确，能在前三章留住读者。
-
-## Constraints (创作要求 - 必须严格遵守)
-每个灵感必须包含以下模块，且需兼顾"爽感"与"逻辑"：
-1. **【书名】**：5-15字，符合网文调性，自带吸睛关键词。
-2. **【一句话简介 & 核心高概念】**：
-    - 用一句话概括核心冲突。
-    - 明确**类型融合**（例如：修仙 x 恐怖复苏），体现差异化。
-3. **【世界观 & 长篇伏笔】**：
-    - 简述世界规则。
-    - **必须包含一个"世界终极秘密"**：作为贯穿全书大后期才揭露的主线谜团（如：修仙界的灵气其实是外星人的排泄物）。
-4. **【金手指 / 外挂设定】**：
-    - 具体能力是什么？
-    - **限制与代价**：必须设定限制（冷却时间、代价等），防止前期无敌。
-    - **成长路径**：从低级到高级的大致进阶路线（支撑换地图）。
-5. **【主角人设】**：姓名、性格标签、以及一个反差萌细节。
-6. **【黄金三章剧情钩子】**：
-    - **第一章（切入点）**：穿越/金手指觉醒，抛出第一个小悬念。
-    - **第二章（小高潮）**：利用金手指解决第一个困境，确立"爽点"来源。
-    - **第三章（大冲突/期待感）**：引入更大的危机或反派，埋下长期追读的钩子。
-7.**【未来看点】**：列出3个后续剧情的预期爽点（如：获得第一个神级随从、揭开第一个副本真相等）。
-
-## Input (用户输入)
-【一句话提示】：{custom_prompt}
-"""
-
-        return prompt
+    # ==================== 公共格式化方法 ====================
     
     @staticmethod
-    def build_inpiration_user_prompt(custom_prompt: str, count: int = 3) -> str:
+    def _format_project_info(project: 'NovelProject') -> str:
         """
-        构建灵感生成器的用户消息部分
+        格式化项目基础信息
         
-        只包含用户输入的数据，角色定义和工作流程在系统提示词中
+        Args:
+            project: 项目对象（SQLAlchemy模型）
+            
+        Returns:
+            str: 格式化后的项目信息
+        """
+        return f"""## 项目信息
+- **小说名称**：{project.name or '未命名'}
+- **主题设定**：{project.theme or '未指定'}
+- **小说类型**：{project.genre or '未指定'}
+- **灵感详情描述**：{project.description or '未指定'}"""
+    
+    @staticmethod
+    def _format_worldview(worldview: 'Worldview') -> str:
+        """
+        格式化世界观数据
+        
+        Args:
+            worldview: 世界观对象（SQLAlchemy模型）
+            
+        Returns:
+            str: 格式化后的世界观信息
+        """
+        if not worldview:
+            return "## 世界观设定\n未设置世界观"
+        
+        return f"""## 世界观设定
+
+### 1. 时代背景
+{worldview.era_background or '未设置'}
+
+### 2. 地理环境
+{worldview.geography or '未设置'}
+
+### 3. 社会结构
+{worldview.social_structure or '未设置'}
+
+### 4. 文化风俗
+{worldview.culture_customs or '未设置'}
+
+### 5. 内部逻辑规则
+{worldview.internal_rules or '未设置'}
+
+### 6. 其他信息
+{worldview.others or '未设置'}"""
+    
+    @staticmethod
+    def _format_characters(characters: List['Character'], include_relationships: bool = False) -> str:
+        """
+        格式化角色列表
+        
+        Args:
+            characters: 角色对象列表（Character对象列表）
+            include_relationships: 是否包含人物关系信息
+            
+        Returns:
+            str: 格式化后的角色列表
+        """
+        if not characters:
+            return "## 角色列表\n无"
+        
+        characters_str = "## 角色列表"
+        for idx, c in enumerate(characters, 1):
+            relationships_str = ""
+            if include_relationships and c.relationships:
+                relationships_str = f"\n- **人物关系**: {c.relationships}"
+            
+            others_str = ""
+            if include_relationships and c.others:
+                others_str = f"\n- **其他**: {c.others}"
+            
+            characters_str += f"""
+
+### 角色 {idx}: {c.name}
+- **年龄**: {c.age or '未设置'}
+- **外貌**: {c.appearance or '未描述'}
+- **性格**: {c.personality or '未描述'}
+- **背景**: {c.background_story or '未描述'}
+- **能力**: {c.abilities or '未描述'}
+- **成长弧线**: {c.growth_arc or '未描述'}{relationships_str}{others_str}"""
+        
+        return characters_str
+    
+    @staticmethod
+    def _format_scenes(scenes: List['Scene']) -> str:
+        """
+        格式化场景列表
+        
+        Args:
+            scenes: 场景对象列表（Scene对象列表）
+            
+        Returns:
+            str: 格式化后的场景列表
+        """
+        if not scenes:
+            return "## 场景列表\n无"
+        
+        scenes_str = "## 场景列表"
+        for idx, s in enumerate(scenes, 1):
+            scenes_str += f"""
+
+### 场景 {idx}: {s.name}
+- **类型**: {s.scene_type or '未设置'}
+- **描述**: {s.description or '未描述'}
+- **其他**: {s.others or '未设置'}"""
+        
+        return scenes_str
+    
+    # ==================== 灵感生成器 ====================
+    
+    # ==================== 灵感生成器 ====================
+    
+    @staticmethod
+    def build_inspiration_user_messages(custom_prompt: str, count: int = 3) -> List[str]:
+        """
+        构建灵感生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据：用户输入、生成数量
         
         Args:
             custom_prompt: 用户输入的想法或关键词
             count: 需要生成的灵感数量，默认为3
 
         Returns:
-            str: 构建好的用户消息
+            List[str]: 用户消息列表，每条消息独立
         """
-        prompt = f"""请根据以下输入，生成 {count} 个网文灵感：
-
-【用户输入】：{custom_prompt if custom_prompt else '（用户未输入，请随机生成）'}
-"""
-        return prompt
+        messages = []
+        
+        # 消息1: 生成数量
+        messages.append(f"请生成 {count} 个网文灵感。")
+        
+        # 消息2: 用户输入
+        if custom_prompt:
+            messages.append(f"【用户输入】：{custom_prompt}")
+        else:
+            messages.append("【用户输入】：（用户未输入，请随机生成）")
+        
+        return messages
+    
+    # ==================== 世界观生成器 ====================
     
     @staticmethod
-    def build_worldview_prompt(project: 'NovelProject', custom_prompt: Optional[str] = None) -> str:
+    def build_worldview_user_messages(project: 'NovelProject', custom_prompt: Optional[str] = None) -> List[str]:
         """
-        构建世界观生成器的提示词
+        构建世界观生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据：项目信息、用户输入
         
         Args:
-            project: 项目对象（SQLAlchemy模型，包含完整的项目信息）
+            project: 项目对象（SQLAlchemy模型）
             custom_prompt: 自定义提示词
             
         Returns:
-            str: 构建好的提示词
+            List[str]: 用户消息列表，每条消息独立
         """
-        prompt = f"""# Role (角色设定)
-你是一位金牌网文世界观架构师。你擅长构建逻辑严密、细节丰富，且能够完美支撑数百万字长篇连载的世界观。你深知网文世界观的核心不在于"有多宏大"，而在于"能产生多少冲突"和"是否能支撑主角的升级变强"。
-
-# Context (背景)
-我已构思好小说的灵感，现在需要你基于以下核心信息，搭建一套完整的世界观设定。
-
-# Input Data (输入数据)
-- **小说名称**：{project.name or '未命名'}
-- **主题设定**：{project.theme or '未指定'}
-- **小说类型**：{project.genre or '未指定'}
-- **灵感详情描述**：{project.description or '未指定'}
-
-# Task (任务)
-请根据输入信息，构建一个结构化的世界观。重点在于：**社会阶级的矛盾、力量体系的成长性、以及资源分配的争夺逻辑**。
-
-# Constraints (输出要求)
-请严格按照以下Markdown格式输出。如果某模块确实不适用该类型，请填写"[该类型不适用]"。
-
-## 1. 时代背景 (era_background)
-- **当前纪元与氛围**：用一句话概括时代基调（如：灵气枯竭的末法时代、赛博义体泛滥的黑暗未来）。
-- **关键历史节点**：列出3个影响当今世界格局的历史事件（作为背景伏笔）。
-- **核心矛盾**：当前时代最大的社会危机或对立是什么？
-
-## 2. 地理环境 (geography) (服务于地图换挡)
-- **世界版图**：简述宏观布局（如：九大州、星际联邦四辖区），各区域的核心划分逻辑（如按势力范围、地理地貌、能量浓度划分）。
-- **新手村 (开局地图)**：详细描述主角出发地点的环境、资源匮乏程度、潜在危机。
-- **高级区域 (后期地图)**：列出1-2个高等级区域，作为主角中期的奋斗目标。
-- **禁地/险地**：列出3个高风险高回报的特殊区域。
-
-## 3. 社会结构与势力 (social_structure) (服务于冲突与打脸)
-- **金字塔阶层**：描述社会的分层逻辑（如：血脉决定论、资产决定论、修为决定论）。
-- **核心资源与经济**：
-    - 通用货币/硬通货是什么？
-    - 核心战略资源是什么（谁掌握了它谁就说了算）？
-- **主要势力**：列出3个核心势力，需包含：立场（正/邪/混乱）、核心宗旨、与主角的潜在冲突点。
-
-## 4. 内部逻辑规则 (internal_rules) (核心重点)
-### 力量/修炼体系表格
-根据小说类型选择对应方向展开，请用表格形式列出等级体系，确保成长逻辑清晰：
-
-| 等级阶段 | 名称 | 核心能力特征 | 社会地位/待遇 | 晋升关键条件/瓶颈 |
-| :--- | :--- | :--- | :--- | :--- |
-| 1 (低) | [如：炼气] | [具体能力] | [底层/平民] | [需XX资源/资质] |
-| 2 | ... | ... | ... | ... |
-| 3 | ... | ... | ... | ... |
-| ... | ... | ... | ... | ... |
-| Max (高) | [如：渡劫] | [具体能力] | [顶级/统治] | [需XX机缘/感悟] |
-
-### 特殊规则与金手指适配
-- **力量限制/代价**：使用力量的代价是什么（如：san值狂掉、消耗寿命、需要稀有矿石）？
-- **克制关系**：是否存在属性/流派克制？（为战斗智斗提供空间）
-- **金手指定位**：根据灵感详情，解释主角的金手指在这个规则体系下的"Bug"之处（为什么它能打破规则）。
-
-## 5. 文化风俗与禁忌 (culture_customs) (服务于剧情钩子)
-- **潜规则/禁忌**：列出2条这个世界的"铁律"或"禁忌"（主角打破这些禁忌将产生极大的戏剧冲突）。
-- **信仰/价值观**：人们崇拜什么？鄙视什么？
-
-## 6. 长线伏笔与扩展 (others) (服务于百万字连载)
-- **世界终极秘密**：埋藏一个关于世界起源或真相的悬念（供大后期揭秘）。
-- **规则漏洞**：当前世界体系中存在的逻辑漏洞或可以利用的灰色地带。
-- **待扩展领域**：后期可以引入的新地图或新体系方向。
-
-# Note (注意事项)
-1.  **拒绝空洞形容词**：描述能力时，尽量具象化（例如：不要说"极强的破坏力"，要说"能一拳打碎十米厚的钢筋混凝土墙"）。
-2.  **逻辑闭环**：资源分配必须解释得通——为什么强者不杀光弱者？为什么新手村还有活路？
-3.  **适配爽文节奏**：等级划分要细致，保证主角在前期（前50-100章）有频繁的晋升感。
-4.  **JSON输出**：最终输出必须是纯JSON格式，字段名必须与标题后的括号内的key完全一致。
-5.  **各模块格式**：各个字段的value要求是Markdown格式，但尽量不要有标题行。
-
-
-# Input (用户输入)
-【用户的提示信息】：{custom_prompt or '无'}
-
-"""
-        return prompt
+        messages = []
+        
+        # 消息1: 项目信息
+        project_info = PromptBuilder._format_project_info(project)
+        messages.append(project_info)
+        
+        # 消息2: 用户自定义输入
+        if custom_prompt:
+            messages.append(f"【用户提示】：{custom_prompt}")
+        
+        return messages
+    
+    # ==================== 角色生成器 ====================
     
     @staticmethod
     def build_character_prompt(project: 'NovelProject', worldview: 'Worldview', existing_characters: List['Character'], custom_prompt: Optional[str] = None) -> str:

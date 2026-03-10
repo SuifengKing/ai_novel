@@ -318,37 +318,3 @@ def rollback_template_version(
         return success_response(data=template_response, message="回滚成功", code=200)
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-
-# ==================== 系统模板管理 ====================
-
-@router.post(
-    "/ai/role-templates/{template_key}/reset",
-    summary="重置系统模板",
-    description="将系统模板重置为默认值"
-)
-def reset_system_template(
-    template_key: str,
-    db: Session = Depends(get_db)
-):
-    """
-    重置系统模板
-    
-    将指定的系统模板重置为默认内容（创建新版本）
-    
-    Args:
-        template_key: 模板标识键（如：inspiration-default）
-        db: 数据库会话
-        
-    Returns:
-        重置后的模板信息
-    """
-    try:
-        template = RoleTemplateService.reset_system_template(db, template_key)
-        if not template:
-            raise HTTPException(status_code=404, detail=f"模板 '{template_key}' 不存在")
-
-        template_response = RoleTemplateResponse.model_validate(template)
-        return success_response(data=template_response, message="重置成功", code=200)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))

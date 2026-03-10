@@ -370,75 +370,6 @@ class RoleTemplateService:
     # ==================== 系统模板操作 ====================
     
     @staticmethod
-    def reset_system_template(db: Session, template_key: str) -> Optional[RoleTemplate]:
-        """
-        重置系统模板为默认值
-        
-        重置机制：
-        1. 获取默认模板数据
-        2. 创建新版本，内容为默认值
-        3. 旧版本保留为历史
-        
-        Args:
-            db: 数据库会话
-            template_key: 模板标识键
-            
-        Returns:
-            Optional[RoleTemplate]: 重置后的模板，不存在则返回None
-            
-        Raises:
-            Exception: 重置失败时抛出异常
-        """
-        try:
-            # 获取当前版本
-            current = db.query(RoleTemplate).filter(
-                RoleTemplate.template_key == template_key,
-                RoleTemplate.is_current == True,
-                RoleTemplate.deleted_at.is_(None)
-            ).first()
-            
-            if not current:
-                return None
-            
-            # 获取默认数据
-            default_data = RoleTemplateService._get_default_template_data(template_key)
-            if not default_data:
-                raise Exception(f"未找到模板 '{template_key}' 的默认数据")
-            
-            # 将当前版本标记为历史
-            current.is_current = False
-            
-            # 计算新版本号
-            max_version = db.query(RoleTemplate).filter(
-                RoleTemplate.template_key == template_key,
-                RoleTemplate.deleted_at.is_(None)
-            ).order_by(desc(RoleTemplate.version)).first()
-            
-            new_version = (max_version.version + 1) if max_version else 1
-            
-            # 创建新版本（使用默认数据）
-            new_template = RoleTemplate(
-                name=default_data["name"],
-                description=default_data["description"],
-                system_prompt=default_data["system_prompt"],
-                default_for=current.default_for,
-                template_key=template_key,
-                version=new_version,
-                is_current=True,
-                is_system=True,
-                is_active=True
-            )
-            
-            db.add(new_template)
-            db.commit()
-            db.refresh(new_template)
-            
-            return new_template
-        except Exception as e:
-            db.rollback()
-            raise Exception(f"重置系统模板失败: {str(e)}")
-    
-    @staticmethod
     def _get_default_template_data(template_key: str) -> Optional[dict]:
         """
         获取默认模板数据
@@ -467,7 +398,27 @@ class RoleTemplateService:
 - 每个创意必须有明确的"爽点"来源和成长路径
 - 世界观必须埋藏有"终极秘密"支撑后期剧情
 - 角色设计必须有"反差萌"和"性格缺陷"
-- 拒绝空洞形容词，用具体细节说话"""
+- 拒绝空洞形容词，用具体细节说话
+
+## Task (任务)
+根据用户输入的想法或关键词，生成多个具备爆款潜质的网文灵感创意。
+
+## Constraints (创作约束)
+1. **独特性**：每个灵感必须有独特的高概念，避免同质化
+2. **可扩展性**：必须能支撑百万字以上的长篇连载
+3. **市场导向**：符合当下网文市场的流行趋势
+4. **完整性**：每个灵感包含核心设定、主角定位、爽点来源、成长路径
+
+## Output Format (输出格式)
+每个灵感请按以下结构输出：
+
+### 灵感 [序号]：[标题]
+- **核心概念**：一句话概括创意亮点
+- **主角设定**：主角的身份、性格、金手指
+- **世界观概要**：力量体系、核心矛盾、地图跨度
+- **爽点来源**：打脸、升级、复仇、探宝等
+- **成长路径**：从起点到终点的成长规划
+- **开篇钩子**：如何在前三章抓住读者"""
             },
             "worldview-default": {
                 "name": "世界观架构师",
@@ -485,7 +436,55 @@ class RoleTemplateService:
 - 每个区域必须有独特的资源或危机
 - 力量体系必须有明确的晋升条件和瓶颈
 - 社会必须存在核心矛盾，制造冲突机会
-- 世界观必须包含一个"终极秘密"，供大后期揭秘"""
+- 世界观必须包含一个"终极秘密"，供大后期揭秘
+
+## Task (任务)
+根据用户提供的项目信息，构建一个结构化的世界观。重点在于：**社会阶级的矛盾、力量体系的成长性、以及资源分配的争夺逻辑**。
+
+## Constraints (创作约束)
+1. **拒绝空洞形容词**：描述能力时，尽量具象化（例如：不要说"极强的破坏力"，要说"能一拳打碎十米厚的钢筋混凝土墙"）。
+2. **逻辑闭环**：资源分配必须解释得通——为什么强者不杀光弱者？为什么新手村还有活路？
+3. **适配爽文节奏**：等级划分要细致，保证主角在前期（前50-100章）有频繁的晋升感。
+4. **一致性**：所有设定必须相互支撑，不能自相矛盾。
+
+## Output Format (输出格式)
+请严格按照以下结构输出JSON格式的内容，各字段说明如下：
+
+### 字段说明
+1. **era_background** (时代背景)
+   - 当前纪元与氛围：用一句话概括时代基调
+   - 关键历史节点：列出3个影响当今世界格局的历史事件
+   - 核心矛盾：当前时代最大的社会危机或对立是什么
+
+2. **geography** (地理环境)
+   - 世界版图：简述宏观布局和区域划分逻辑
+   - 新手村：详细描述主角出发地点的环境、资源、危机
+   - 高级区域：列出1-2个高等级区域
+   - 禁地/险地：列出3个高风险高回报的特殊区域
+
+3. **social_structure** (社会结构与势力)
+   - 金字塔阶层：描述社会的分层逻辑
+   - 核心资源与经济：货币、战略资源
+   - 主要势力：列出3个核心势力及其立场
+
+4. **internal_rules** (内部逻辑规则) - 核心重点
+   - 力量体系表格：等级、能力特征、社会地位、晋升条件
+   - 特殊规则：力量限制、克制关系、金手指定位
+
+5. **culture_customs** (文化风俗与禁忌)
+   - 潜规则/禁忌：2条铁律
+   - 信仰/价值观：人们崇拜和鄙视什么
+
+6. **others** (长线伏笔与扩展)
+   - 世界终极秘密
+   - 规则漏洞
+   - 待扩展领域
+
+### 输出要求
+- 最终输出必须是纯JSON格式
+- 字段名必须与上述key完全一致
+- 各字段的value可以是Markdown格式的字符串
+- 不要包裹在代码块中"""
             },
             "character-default": {
                 "name": "角色设计师",

@@ -35,8 +35,10 @@ export default function WorldviewGenerate() {
   ];
 
   // 处理生成结果
+  // 注意：aiService.generateWorldview 返回的已经是世界观数据对象本身
+  // 不需要再取 .data（api 响应拦截器已经处理了一层，aiService 又取了 data）
   const handleGenerate = (result: any) => {
-    setGeneratedData(result.data);
+    setGeneratedData(result);
   };
 
   // 应用生成的结果并返回编辑器

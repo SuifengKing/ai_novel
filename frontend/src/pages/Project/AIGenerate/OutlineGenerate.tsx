@@ -25,8 +25,10 @@ export default function OutlineGenerate() {
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
 
   // 处理生成结果
+  // 注意：aiService.generateOutline 返回的是 { content: "..." } 格式
+  // 后端 OutlineGeneratorResponse 定义了 content 字段
   const handleGenerate = (result: any) => {
-    setGeneratedData(result.data?.content || '');
+    setGeneratedData(result.content || '');
   };
 
   // 应用生成的结果

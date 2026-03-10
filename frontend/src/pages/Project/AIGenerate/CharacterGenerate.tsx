@@ -31,18 +31,19 @@ export default function CharacterGenerate() {
   });
 
   // 处理生成结果
+  // 注意：aiService.generateCharacter 返回的已经是角色数据对象本身
+  // 不需要再取 .data（api 响应拦截器已经处理了一层，aiService 又取了 data）
   const handleGenerate = (result: any) => {
-    const data = result.data || {};
     setGeneratedData({
-      name: data.name || '',
-      age: data.age || '',
-      appearance: data.appearance || '',
-      personality: data.personality || '',
-      background_story: data.background_story || '',
-      abilities: data.abilities || '',
-      growth_arc: data.growth_arc || '',
-      relationships: typeof data.relationships === 'string' ? data.relationships : JSON.stringify(data.relationships || ''),
-      others: data.others || '',
+      name: result.name || '',
+      age: result.age || '',
+      appearance: result.appearance || '',
+      personality: result.personality || '',
+      background_story: result.background_story || '',
+      abilities: result.abilities || '',
+      growth_arc: result.growth_arc || '',
+      relationships: typeof result.relationships === 'string' ? result.relationships : JSON.stringify(result.relationships || ''),
+      others: result.others || '',
     });
   };
 

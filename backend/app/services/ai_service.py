@@ -701,33 +701,29 @@ class AIService:
             str: AI生成的完整灵感内容
 
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取默认角色模板（网文主编）
         from app.services.role_template_service import RoleTemplateService
         role_template = RoleTemplateService.get_default_role_template_by_generator(db, "inspiration")
         
-        # 构建提示词
-        from app.utils.prompt_builder import PromptBuilder
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到灵感生成的默认角色模板，请先初始化系统模板")
         
-        if role_template:
-            # 使用角色模板：系统提示词 + 用户消息
-            system_prompt = role_template.system_prompt
-            user_prompt = PromptBuilder.build_inpiration_user_prompt(custom_prompt, count)
-            
-            # 使用带系统提示词的调用方式
-            content = AIService._call_ai_with_system_prompt(
-                db=db,
-                api_config_id=api_config_id,
-                model_name=model_name,
-                system_prompt=system_prompt,
-                user_prompt=user_prompt,
-                call_type="inspiration"
-            )
-        else:
-            # 没有角色模板，使用原来的完整提示词
-            prompt = PromptBuilder.build_inpiration_prompt(custom_prompt, count)
-            content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="inspiration")
+        # 构建用户消息列表
+        from app.utils.prompt_builder import PromptBuilder
+        user_messages = PromptBuilder.build_inspiration_user_messages(custom_prompt, count)
+        
+        # 使用带系统提示词的调用方式（支持多条用户消息）
+        content = AIService._call_ai_with_system_prompt(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
+            call_type="inspiration"
+        )
 
         return content
     
@@ -737,19 +733,21 @@ class AIService:
         api_config_id: int,
         model_name: str,
         system_prompt: str,
-        user_prompt: str,
+        user_messages: List[str],
         call_type: str = "chat",
         project_id: Optional[int] = None
     ) -> str:
         """
         使用系统提示词调用AI API（内部方法）
         
+        支持多条用户消息，每条消息独立发送
+        
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
             model_name: 模型名称
-            system_prompt: 系统提示词（角色定义）
-            user_prompt: 用户消息（任务数据）
+            system_prompt: 系统提示词（角色定义、任务、约束、输出格式）
+            user_messages: 用户消息列表（动态数据，如用户输入、项目信息等）
             call_type: 调用类型
             project_id: 项目ID
             
@@ -778,8 +776,14 @@ class AIService:
         completion_tokens = None
         total_tokens = None
         
+        # 构建消息列表：系统消息 + 多条用户消息
+        messages = [{"role": "system", "content": system_prompt}]
+        for msg in user_messages:
+            messages.append({"role": "user", "content": msg})
+        
         # 组合完整提示词用于记录
-        full_prompt = f"[System]\n{system_prompt}\n\n[User]\n{user_prompt}"
+        user_messages_str = "\n\n".join([f"[User Message {i+1}]\n{msg}" for i, msg in enumerate(user_messages)])
+        full_prompt = f"[System]\n{system_prompt}\n\n{user_messages_str}"
         
         # 使用OpenAI库调用API
         try:
@@ -791,13 +795,10 @@ class AIService:
                 base_url=config.api_url
             )
             
-            # 调用API（使用系统提示词）
+            # 调用API（使用系统提示词 + 多条用户消息）
             response = client.chat.completions.create(
                 model=model_name,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt}
-                ],
+                messages=messages,
                 temperature=0.7
             )
             
@@ -849,10 +850,150 @@ class AIService:
                 print(f"记录AI调用失败: {str(record_error)}")
     
     @staticmethod
+    def _call_ai_structured_with_system_prompt(
+        db: Session,
+        api_config_id: int,
+        model_name: str,
+        system_prompt: str,
+        user_messages: List[str],
+        response_format,
+        call_type: str = "chat",
+        project_id: Optional[int] = None
+    ):
+        """
+        使用系统提示词调用AI API生成结构化输出（内部方法）
+        
+        支持多条用户消息，每条消息独立发送
+        
+        Args:
+            db: 数据库会话
+            api_config_id: AI配置ID
+            model_name: 模型名称
+            system_prompt: 系统提示词（角色定义、任务、约束、输出格式）
+            user_messages: 用户消息列表（动态数据，如项目信息、世界观数据等）
+            response_format: 响应格式（Pydantic模型）
+            call_type: 调用类型
+            project_id: 项目ID
+            
+        Returns:
+            解析后的结构化数据
+            
+        Raises:
+            Exception: API调用失败时抛出异常
+        """
+        import time
+        import json
+        from pydantic import ValidationError
+        
+        # 记录开始时间
+        start_time = time.time()
+        
+        # 获取API配置
+        config = AIService.get_ai_config_by_id(db, api_config_id)
+        if not config:
+            raise Exception("AI配置不存在")
+        
+        # 初始化记录变量
+        ai_response_raw = None
+        status = "success"
+        error_message = None
+        prompt_tokens = None
+        completion_tokens = None
+        total_tokens = None
+        
+        # 构建消息列表：系统消息 + 多条用户消息
+        messages = [{"role": "system", "content": system_prompt}]
+        for msg in user_messages:
+            messages.append({"role": "user", "content": msg})
+        
+        # 组合完整提示词用于记录
+        user_messages_str = "\n\n".join([f"[User Message {i+1}]\n{msg}" for i, msg in enumerate(user_messages)])
+        full_prompt = f"[System]\n{system_prompt}\n\n{user_messages_str}"
+        
+        # 使用OpenAI库调用API
+        try:
+            from openai import OpenAI
+            
+            # 创建OpenAI客户端
+            client = OpenAI(
+                api_key=config.api_key,
+                base_url=config.api_url
+            )
+            
+            # 生成 response_format 配置
+            response_format_config = AIService.get_response_format(response_format)
+            
+            # 调用API（使用系统提示词 + 多条用户消息 + 结构化输出）
+            response = client.chat.completions.create(
+                model=model_name,
+                messages=messages,
+                temperature=1.0,
+                response_format=response_format_config
+            )
+            
+            # 获取模型返回的原始内容
+            content_origin = response.choices[0].message.content
+            ai_response_raw = content_origin
+            
+            # 获取token使用情况
+            if hasattr(response, 'usage') and response.usage:
+                prompt_tokens = response.usage.prompt_tokens
+                completion_tokens = response.usage.completion_tokens
+                total_tokens = response.usage.total_tokens
+            
+            # 手动解析JSON内容
+            try:
+                parsed_data = json.loads(content_origin)
+                parsed_content = response_format.model_validate(parsed_data)
+                return parsed_content
+            except (json.JSONDecodeError, ValidationError) as e:
+                # 解析失败，但原始内容已保存
+                status = "parse_failed"
+                error_message = f"解析失败: {str(e)}"
+                raise Exception(f"AI返回内容解析失败: {str(e)}")
+                
+        except Exception as e:
+            # 区分是API调用失败还是解析失败
+            if ai_response_raw is None:
+                # API调用失败
+                status = "failed"
+                error_message = str(e)
+                raise Exception(f"AI API调用失败: {str(e)}")
+            else:
+                # 解析失败，已经在上面处理了
+                raise
+        finally:
+            # 计算耗时
+            duration_ms = int((time.time() - start_time) * 1000)
+            
+            # 记录AI调用
+            try:
+                AIService.create_ai_call_record(
+                    db=db,
+                    api_config_id=api_config_id,
+                    project_id=project_id,
+                    call_type=call_type,
+                    model_name=model_name,
+                    ai_response_raw=ai_response_raw,
+                    prompt_used=full_prompt,
+                    status=status,
+                    error_message=error_message,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    duration_ms=duration_ms
+                )
+            except Exception as record_error:
+                # 记录失败不影响主流程
+                print(f"记录AI调用失败: {str(record_error)}")
+    
+    @staticmethod
     def generate_worldview(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
         """
         生成世界观（使用结构化输出）
         
+        使用系统预设的"世界观架构师"角色模板生成世界观内容
+
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
@@ -864,7 +1005,7 @@ class AIService:
             Dict[str, str]: 世界观信息
             
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取项目信息
         from app.services.project_service import ProjectService
@@ -872,19 +1013,28 @@ class AIService:
         if not project:
             raise Exception("项目不存在")
         
-        # 构建提示词（传递完整对象）
+        # 获取默认角色模板（世界观架构师）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "worldview")
+        
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到世界观生成的默认角色模板，请先初始化系统模板")
+        
+        # 构建用户消息列表
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_worldview_prompt(project, custom_prompt)
+        user_messages = PromptBuilder.build_worldview_user_messages(project, custom_prompt)
         
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import WorldviewStructuredOutput
         
-        # 调用AI API（使用结构化输出）
-        parsed_content = AIService.call_ai_api_structured(
+        # 使用带系统提示词的结构化输出调用（支持多条用户消息）
+        parsed_content = AIService._call_ai_structured_with_system_prompt(
             db=db,
             api_config_id=api_config_id,
             model_name=model_name,
-            prompt=prompt,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
             response_format=WorldviewStructuredOutput,
             call_type="worldview",
             project_id=project_id

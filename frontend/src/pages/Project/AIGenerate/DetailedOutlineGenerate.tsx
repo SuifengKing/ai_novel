@@ -26,8 +26,10 @@ export default function DetailedOutlineGenerate() {
   const [chapterCount, setChapterCount] = useState(3);
 
   // 处理生成结果
+  // 注意：aiService.generateDetailedOutline 返回的是 { content: "..." } 格式
+  // 后端 DetailedOutlineGeneratorResponse 定义了 content 字段
   const handleGenerate = (result: any) => {
-    setGeneratedData(result.data?.content || '');
+    setGeneratedData(result.content || '');
   };
 
   // 应用生成的结果

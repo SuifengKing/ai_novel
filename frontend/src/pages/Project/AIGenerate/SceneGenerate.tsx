@@ -26,8 +26,10 @@ export default function SceneGenerate() {
   });
 
   // 处理生成结果
+  // 注意：aiService.generateScene 返回的是 { scene: {...} } 格式
+  // 后端 SceneGeneratorResponse 定义了 scene 字段
   const handleGenerate = (result: any) => {
-    const data = result.data?.scene || {};
+    const data = result.scene || {};
     setGeneratedData({
       name: data.name || '',
       scene_type: data.scene_type || '',
