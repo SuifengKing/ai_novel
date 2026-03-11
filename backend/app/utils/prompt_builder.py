@@ -362,6 +362,54 @@ class PromptBuilder:
         return prompt
     
     @staticmethod
+    def build_character_user_messages(
+        project: 'NovelProject', 
+        worldview: 'Worldview', 
+        existing_characters: List['Character'], 
+        custom_prompt: Optional[str] = None
+    ) -> List[str]:
+        """
+        构建角色生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据：项目信息、世界观设定、已有角色列表、用户输入
+        
+        Args:
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型）
+            existing_characters: 已有角色对象列表（用于参考）
+            custom_prompt: 自定义提示词
+            
+        Returns:
+            List[str]: 用户消息列表，每条消息独立
+        """
+        messages = []
+        
+        # 消息1: 项目信息
+        project_info = PromptBuilder._format_project_info(project)
+        messages.append(project_info)
+        
+        # 消息2: 世界观设定
+        worldview_info = PromptBuilder._format_worldview(worldview)
+        messages.append(worldview_info)
+        
+        # 消息3: 已有角色列表
+        if existing_characters:
+            # 使用公共格式化方法，包含人物关系信息
+            characters_info = PromptBuilder._format_characters(existing_characters, include_relationships=True)
+            messages.append(characters_info)
+        
+        # 消息4: 用户自定义输入
+        if custom_prompt:
+            messages.append(f"【用户提示】：{custom_prompt}")
+        else:
+            messages.append("【用户提示】：无（请默认设计核心三人组：1位主角、1位核心配角/盟友、1位关键反派）")
+        
+        return messages
+    
+    # ==================== 大纲生成器 ====================
+    
+    @staticmethod
     def build_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
         """
         构建大纲生成器的提示词
@@ -524,6 +572,60 @@ class PromptBuilder:
 """
 
         return prompt
+    
+    @staticmethod
+    def build_outline_user_messages(
+        project: 'NovelProject', 
+        worldview: 'Worldview', 
+        characters: List['Character'], 
+        scenes: List['Scene'], 
+        custom_prompt: Optional[str] = None
+    ) -> List[str]:
+        """
+        构建大纲生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据：项目信息、世界观设定、角色列表、场景列表、用户输入
+        
+        Args:
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型）
+            characters: 角色对象列表
+            scenes: 场景对象列表
+            custom_prompt: 自定义提示词
+            
+        Returns:
+            List[str]: 用户消息列表，每条消息独立
+        """
+        messages = []
+        
+        # 消息1: 项目信息
+        project_info = PromptBuilder._format_project_info(project)
+        messages.append(project_info)
+        
+        # 消息2: 世界观设定
+        worldview_info = PromptBuilder._format_worldview(worldview)
+        messages.append(worldview_info)
+        
+        # 消息3: 角色列表
+        if characters:
+            characters_info = PromptBuilder._format_characters(characters, include_relationships=False)
+            messages.append(characters_info)
+        
+        # 消息4: 场景列表
+        if scenes:
+            scenes_info = PromptBuilder._format_scenes(scenes)
+            messages.append(scenes_info)
+        
+        # 消息5: 用户自定义输入
+        if custom_prompt:
+            messages.append(f"【用户提示】：{custom_prompt}")
+        else:
+            messages.append("【用户提示】：无（请默认设计全书大纲）")
+        
+        return messages
+    
+    # ==================== 细纲生成器 ====================
     
     @staticmethod
     def build_detailed_outline_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], scenes: List['Scene'], outline: str, custom_prompt: Optional[str] = None) -> str:
@@ -698,6 +800,65 @@ class PromptBuilder:
         return prompt
 
     @staticmethod
+    def build_detailed_outline_user_messages(
+        project: 'NovelProject', 
+        worldview: 'Worldview', 
+        characters: List['Character'], 
+        scenes: List['Scene'], 
+        outline: str,
+        custom_prompt: Optional[str] = None
+    ) -> List[str]:
+        """
+        构建细纲生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据：项目信息、世界观设定、角色列表、场景列表、大纲内容、用户输入
+        
+        Args:
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型）
+            characters: 角色对象列表
+            scenes: 场景对象列表
+            outline: 大纲内容（必需）
+            custom_prompt: 自定义提示词
+            
+        Returns:
+            List[str]: 用户消息列表，每条消息独立
+        """
+        messages = []
+        
+        # 消息1: 项目信息
+        project_info = PromptBuilder._format_project_info(project)
+        messages.append(project_info)
+        
+        # 消息2: 世界观设定
+        worldview_info = PromptBuilder._format_worldview(worldview)
+        messages.append(worldview_info)
+        
+        # 消息3: 角色列表（包含人物关系，细纲需要追踪人物互动）
+        if characters:
+            characters_info = PromptBuilder._format_characters(characters, include_relationships=True)
+            messages.append(characters_info)
+        
+        # 消息4: 场景列表
+        if scenes:
+            scenes_info = PromptBuilder._format_scenes(scenes)
+            messages.append(scenes_info)
+        
+        # 消息5: 大纲内容（细纲必须基于大纲生成）
+        messages.append(f"## 总体大纲\n\n{outline}")
+        
+        # 消息6: 用户自定义输入
+        if custom_prompt:
+            messages.append(f"【用户提示】：{custom_prompt}")
+        else:
+            messages.append("【用户提示】：无（请默认生成第一卷的前10-15章细纲）")
+        
+        return messages
+    
+    # ==================== 章节生成器 ====================
+    
+    @staticmethod
     def build_chapter_prompt(project: 'NovelProject', worldview: 'Worldview', characters: List['Character'], scenes: List['Scene'], outline: str, detailed_outline: str, previous_chapters: str = "", future_outlines: str = "", custom_prompt: Optional[str] = None) -> str:
         """
         构建章节生成器的提示词
@@ -840,6 +1001,79 @@ class PromptBuilder:
         return prompt
 
     @staticmethod
+    def build_chapter_user_messages(
+        project: 'NovelProject', 
+        worldview: 'Worldview', 
+        characters: List['Character'], 
+        scenes: List['Scene'], 
+        outline: str,
+        detailed_outline: str,
+        previous_chapters: str = "",
+        future_outlines: str = "",
+        custom_prompt: Optional[str] = None
+    ) -> List[str]:
+        """
+        构建章节生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据
+        
+        Args:
+            project: 项目对象
+            worldview: 世界观对象
+            characters: 角色对象列表
+            scenes: 场景对象列表
+            outline: 大纲内容
+            detailed_outline: 本章细纲（核心依据）
+            previous_chapters: 前几章内容
+            future_outlines: 后续细纲
+            custom_prompt: 自定义提示词
+            
+        Returns:
+            List[str]: 用户消息列表
+        """
+        messages = []
+        
+        # 消息1: 项目信息
+        project_info = PromptBuilder._format_project_info(project)
+        messages.append(project_info)
+        
+        # 消息2: 世界观设定
+        worldview_info = PromptBuilder._format_worldview(worldview)
+        messages.append(worldview_info)
+        
+        # 消息3: 角色列表（包含人物关系）
+        if characters:
+            characters_info = PromptBuilder._format_characters(characters, include_relationships=True)
+            messages.append(characters_info)
+        
+        # 消息4: 场景列表
+        if scenes:
+            scenes_info = PromptBuilder._format_scenes(scenes)
+            messages.append(scenes_info)
+        
+        # 消息5: 总体大纲
+        if outline:
+            messages.append(f"## 总体大纲\n\n{outline}")
+        
+        # 消息6: 前文回顾（如果有）
+        if previous_chapters:
+            messages.append(f"## 前文回顾\n\n{previous_chapters}")
+        
+        # 消息7: 本章细纲（核心依据）
+        messages.append(f"## 本章细纲\n\n{detailed_outline}")
+        
+        # 消息8: 后续规划（如果有）
+        if future_outlines:
+            messages.append(f"## 后续规划\n\n{future_outlines}")
+        
+        # 消息9: 用户自定义输入
+        if custom_prompt:
+            messages.append(f"【用户提示】：{custom_prompt}")
+        
+        return messages
+
+    @staticmethod
     def build_scene_prompt(project: 'NovelProject', worldview: 'Worldview', existing_scenes: List['Scene'], custom_prompt: Optional[str] = None) -> str:
         """
         构建场景生成器的提示词
@@ -961,3 +1195,48 @@ class PromptBuilder:
 """
         
         return base_prompt
+
+    @staticmethod
+    def build_scene_user_messages(
+        project: 'NovelProject', 
+        worldview: 'Worldview', 
+        existing_scenes: List['Scene'], 
+        custom_prompt: Optional[str] = None
+    ) -> List[str]:
+        """
+        构建场景生成器的用户消息列表
+        
+        系统提示词（RoleTemplate）包含：角色定义、任务、约束、输出格式
+        用户消息只包含动态数据：项目信息、世界观设定、已有场景列表、用户输入
+        
+        Args:
+            project: 项目对象（SQLAlchemy模型）
+            worldview: 世界观对象（SQLAlchemy模型）
+            existing_scenes: 已有场景对象列表
+            custom_prompt: 自定义提示词
+            
+        Returns:
+            List[str]: 用户消息列表，每条消息独立
+        """
+        messages = []
+        
+        # 消息1: 项目信息
+        project_info = PromptBuilder._format_project_info(project)
+        messages.append(project_info)
+        
+        # 消息2: 世界观设定
+        worldview_info = PromptBuilder._format_worldview(worldview)
+        messages.append(worldview_info)
+        
+        # 消息3: 已有场景列表
+        if existing_scenes:
+            scenes_info = PromptBuilder._format_scenes(existing_scenes)
+            messages.append(scenes_info)
+        
+        # 消息4: 用户自定义输入
+        if custom_prompt:
+            messages.append(f"【用户提示】：{custom_prompt}")
+        else:
+            messages.append("【用户提示】：无（请设计3个关键场景：1个初始核心场景 + 1个中期的冲突/探险场景 + 1个高等级/终极场景）")
+        
+        return messages

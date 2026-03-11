@@ -1056,6 +1056,8 @@ class AIService:
     def generate_character(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
         """
         生成角色（使用结构化输出）
+        
+        使用系统预设的"角色设计师"角色模板生成角色信息
 
         Args:
             db: 数据库会话
@@ -1068,7 +1070,7 @@ class AIService:
             Dict[str, Any]: 角色信息
 
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取项目信息
         from app.services.project_service import ProjectService
@@ -1089,19 +1091,28 @@ class AIService:
             CharacterQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
 
-        # 构建提示词（传入已有角色列表和自定义提示词）
+        # 获取默认角色模板（角色设计师）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "character")
+        
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到角色生成的默认角色模板，请先初始化系统模板")
+        
+        # 构建用户消息列表
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_character_prompt(project, worldview, existing_characters, custom_prompt)
+        user_messages = PromptBuilder.build_character_user_messages(project, worldview, existing_characters, custom_prompt)
 
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import CharacterStructuredOutput
 
-        # 调用AI API（使用结构化输出）
-        parsed_content = AIService.call_ai_api_structured(
+        # 使用带系统提示词的结构化输出调用（支持多条用户消息）
+        parsed_content = AIService._call_ai_structured_with_system_prompt(
             db=db,
             api_config_id=api_config_id,
             model_name=model_name,
-            prompt=prompt,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
             response_format=CharacterStructuredOutput,
             call_type="character",
             project_id=project_id
@@ -1126,6 +1137,8 @@ class AIService:
     def generate_outline(db: Session, api_config_id: int, project_id: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, Any]:
         """
         生成大纲
+        
+        使用系统预设的"剧情策划师"角色模板生成大纲内容
 
         Args:
             db: 数据库会话
@@ -1138,7 +1151,7 @@ class AIService:
             Dict[str, Any]: 大纲信息
 
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取项目信息
         from app.services.project_service import ProjectService
@@ -1170,12 +1183,28 @@ class AIService:
             SceneQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
 
-        # 构建提示词
-        from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_outline_prompt(project, worldview, characters, scenes, custom_prompt)
+        # 获取默认角色模板（剧情策划师）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "outline")
+        
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到大纲生成的默认角色模板，请先初始化系统模板")
 
-        # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="outline", project_id=project_id)
+        # 构建用户消息列表
+        from app.utils.prompt_builder import PromptBuilder
+        user_messages = PromptBuilder.build_outline_user_messages(project, worldview, characters, scenes, custom_prompt)
+
+        # 使用带系统提示词的调用方式（支持多条用户消息）
+        content = AIService._call_ai_with_system_prompt(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
+            call_type="outline",
+            project_id=project_id
+        )
 
         # 直接返回内容
         return {
@@ -1192,6 +1221,8 @@ class AIService:
     ) -> str:
         """
         生成细纲
+        
+        使用系统预设的"细纲师"角色模板生成细纲内容
 
         Args:
             db: 数据库会话
@@ -1204,7 +1235,7 @@ class AIService:
             str: 细纲内容（纯文本Markdown格式）
 
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取项目信息
         from app.services.project_service import ProjectService
@@ -1242,13 +1273,30 @@ class AIService:
             SceneQueryParams(page=1, page_size=100, sort_by="created_at", sort_order="desc")
         )
 
-        # 构建提示词并生成细纲
+        # 获取默认角色模板（细纲师）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "detailed_outline")
+        
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到细纲生成的默认角色模板，请先初始化系统模板")
+
+        # 构建用户消息列表
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_detailed_outline_prompt(
+        user_messages = PromptBuilder.build_detailed_outline_user_messages(
             project, worldview, characters, scenes, outline_content, custom_prompt
         )
 
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="detailed_outline", project_id=project_id)
+        # 使用带系统提示词的调用方式（支持多条用户消息）
+        content = AIService._call_ai_with_system_prompt(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
+            call_type="detailed_outline",
+            project_id=project_id
+        )
 
         # 直接返回生成的内容
         return content
@@ -1257,6 +1305,8 @@ class AIService:
     def generate_chapter(db: Session, api_config_id: int, project_id: int, chapter_number: int, context_chapter_count: int, future_outline_count: int, model_name: str, custom_prompt: Optional[str] = None) -> Dict[str, str]:
         """
         生成章节
+        
+        使用系统预设的"网文作家"角色模板生成章节内容
 
         Args:
             db: 数据库会话
@@ -1272,7 +1322,7 @@ class AIService:
             Dict[str, str]: 章节信息
 
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取项目信息
         from app.services.project_service import ProjectService
@@ -1342,14 +1392,30 @@ class AIService:
                 if fo.chapter_number and fo.chapter_number > chapter_number:
                     future_outline_content += f"\n\n第{fo.chapter_number}章细纲：\n{fo.content}"
 
-        # 构建提示词
+        # 获取默认角色模板（网文作家）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "chapter")
+        
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到章节生成的默认角色模板，请先初始化系统模板")
+
+        # 构建用户消息列表
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_chapter_prompt(
+        user_messages = PromptBuilder.build_chapter_user_messages(
             project, worldview, characters, scenes, outline_content, detailed_outline_content, previous_content, future_outline_content, custom_prompt
         )
 
-        # 调用AI API
-        content = AIService.call_ai_api(db, api_config_id, model_name, prompt, call_type="chapter", project_id=project_id)
+        # 使用带系统提示词的调用方式（支持多条用户消息）
+        content = AIService._call_ai_with_system_prompt(
+            db=db,
+            api_config_id=api_config_id,
+            model_name=model_name,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
+            call_type="chapter",
+            project_id=project_id
+        )
 
         # 直接返回纯文本内容
         return content
@@ -1365,6 +1431,8 @@ class AIService:
         """
         生成场景（使用结构化输出）
         
+        使用系统预设的"场景架构师"角色模板生成场景信息
+        
         Args:
             db: 数据库会话
             api_config_id: AI配置ID
@@ -1376,7 +1444,7 @@ class AIService:
             List[Dict[str, Any]]: 场景列表
             
         Raises:
-            Exception: 生成失败时抛出异常
+            Exception: 生成失败或角色模板不存在时抛出异常
         """
         # 获取项目信息
         from app.services.project_service import ProjectService
@@ -1397,21 +1465,30 @@ class AIService:
             SceneQueryParams(page=1, page_size=20, sort_by="created_at", sort_order="desc")
         )
         
-        # 构建提示词（传递完整对象）
+        # 获取默认角色模板（场景架构师）
+        from app.services.role_template_service import RoleTemplateService
+        role_template = RoleTemplateService.get_default_role_template_by_generator(db, "scene")
+        
+        # 检查角色模板是否存在
+        if not role_template:
+            raise Exception("未找到场景生成的默认角色模板，请先初始化系统模板")
+        
+        # 构建用户消息列表
         from app.utils.prompt_builder import PromptBuilder
-        prompt = PromptBuilder.build_scene_prompt(
+        user_messages = PromptBuilder.build_scene_user_messages(
             project, worldview, existing_scenes, custom_prompt
         )
         
         # 导入结构化输出模型
         from app.schemas.ai_structured_output import SceneStructuredOutput
         
-        # 调用AI API（使用结构化输出）
-        parsed_content = AIService.call_ai_api_structured(
+        # 使用带系统提示词的结构化输出调用（支持多条用户消息）
+        parsed_content = AIService._call_ai_structured_with_system_prompt(
             db=db,
             api_config_id=api_config_id,
             model_name=model_name,
-            prompt=prompt,
+            system_prompt=role_template.system_prompt,
+            user_messages=user_messages,
             response_format=SceneStructuredOutput,
             call_type="scene",
             project_id=project_id
